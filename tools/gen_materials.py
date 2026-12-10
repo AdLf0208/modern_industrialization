@@ -140,6 +140,35 @@ ITEMS = [
     # titanium have no raw-metal macerator row in the jar; none invented).
     ("raw_platinum", "Raw Platinum"),
     ("raw_titanium", "Raw Titanium"),
+    # Slice 11: the jar's 25 <mat>_double_ingot items (item model, texture
+    # and lang key each in the jar). The 26th double-ingot lang key,
+    # packer_double_ingot_template, is a packer template item with no
+    # macerator row, so it is not registered here.
+    ("aluminum_double_ingot", "Aluminum Double Ingot"),
+    ("annealed_copper_double_ingot", "Annealed Copper Double Ingot"),
+    ("battery_alloy_double_ingot", "Battery Alloy Double Ingot"),
+    ("beryllium_double_ingot", "Beryllium Double Ingot"),
+    ("bronze_double_ingot", "Bronze Double Ingot"),
+    ("cadmium_double_ingot", "Cadmium Double Ingot"),
+    ("chromium_double_ingot", "Chromium Double Ingot"),
+    ("copper_double_ingot", "Copper Double Ingot"),
+    ("cupronickel_double_ingot", "Cupronickel Double Ingot"),
+    ("electrum_double_ingot", "Electrum Double Ingot"),
+    ("gold_double_ingot", "Gold Double Ingot"),
+    ("invar_double_ingot", "Invar Double Ingot"),
+    ("iron_double_ingot", "Iron Double Ingot"),
+    ("kanthal_double_ingot", "Kanthal Double Ingot"),
+    ("lead_double_ingot", "Lead Double Ingot"),
+    ("nickel_double_ingot", "Nickel Double Ingot"),
+    ("platinum_double_ingot", "Platinum Double Ingot"),
+    ("silicon_double_ingot", "Silicon Double Ingot"),
+    ("silver_double_ingot", "Silver Double Ingot"),
+    ("stainless_steel_double_ingot", "Stainless Steel Double Ingot"),
+    ("steel_double_ingot", "Steel Double Ingot"),
+    ("superconductor_double_ingot", "Superconductor Double Ingot"),
+    ("tin_double_ingot", "Tin Double Ingot"),
+    ("titanium_double_ingot", "Titanium Double Ingot"),
+    ("tungsten_double_ingot", "Tungsten Double Ingot"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

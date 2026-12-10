@@ -442,9 +442,10 @@ impl Macerator {
 /// 32 ingot -> dust and 8 raw-metal -> dust rows. Slice 10 added the fifteen
 /// ore -> raw rows over the registered MI ore blocks (antimony, lead,
 /// nickel, tin, tungsten, uranium in stone and deepslate; iridium,
-/// platinum, titanium in stone only; eu 2 to 3 raw metal). The mod's
-/// other macerator recipes need its own plates, gears, rods and
-/// wires, which this port does not register.
+/// platinum, titanium in stone only; eu 2 to 3 raw metal). Slice 11 added
+/// the 25 double-ingot -> dust rows (eu 2, one `<mat>_double_ingot` to two
+/// `<mat>_dust` certain). The mod's other macerator recipes need its own
+/// plates, gears, rods and wires, which this port does not register.
 pub const RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
         // vanilla_recipes/macerator/stone_to_cobblestone.json
@@ -2357,6 +2358,381 @@ pub const RECIPES: &[MachineRecipe] = &[
         }],
         eu: 2,
         duration: 400,
+    },
+    MachineRecipe {
+        // materials/aluminum/macerator/double_ingot.json
+        id: "modern_industrialization:aluminum_double_ingot_to_aluminum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/annealed_copper/macerator/double_ingot.json
+        id: "modern_industrialization:annealed_copper_double_ingot_to_annealed_copper_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:annealed_copper_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:annealed_copper_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/battery_alloy/macerator/double_ingot.json
+        id: "modern_industrialization:battery_alloy_double_ingot_to_battery_alloy_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:battery_alloy_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:battery_alloy_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/beryllium/macerator/double_ingot.json
+        id: "modern_industrialization:beryllium_double_ingot_to_beryllium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:beryllium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:beryllium_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/bronze/macerator/double_ingot.json
+        id: "modern_industrialization:bronze_double_ingot_to_bronze_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cadmium/macerator/double_ingot.json
+        id: "modern_industrialization:cadmium_double_ingot_to_cadmium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:cadmium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cadmium_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/chromium/macerator/double_ingot.json
+        id: "modern_industrialization:chromium_double_ingot_to_chromium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:chromium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:chromium_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/double_ingot.json
+        id: "modern_industrialization:copper_double_ingot_to_copper_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cupronickel/macerator/double_ingot.json
+        id: "modern_industrialization:cupronickel_double_ingot_to_cupronickel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:cupronickel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cupronickel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/electrum/macerator/double_ingot.json
+        id: "modern_industrialization:electrum_double_ingot_to_electrum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:electrum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:electrum_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/macerator/double_ingot.json
+        id: "modern_industrialization:gold_double_ingot_to_gold_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/invar/macerator/double_ingot.json
+        id: "modern_industrialization:invar_double_ingot_to_invar_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iron/macerator/double_ingot.json
+        id: "modern_industrialization:iron_double_ingot_to_iron_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/kanthal/macerator/double_ingot.json
+        id: "modern_industrialization:kanthal_double_ingot_to_kanthal_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:kanthal_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:kanthal_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/lead/macerator/double_ingot.json
+        id: "modern_industrialization:lead_double_ingot_to_lead_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:lead_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lead_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/nickel/macerator/double_ingot.json
+        id: "modern_industrialization:nickel_double_ingot_to_nickel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:nickel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:nickel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/platinum/macerator/double_ingot.json
+        id: "modern_industrialization:platinum_double_ingot_to_platinum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:platinum_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/silicon/macerator/double_ingot.json
+        id: "modern_industrialization:silicon_double_ingot_to_silicon_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:silicon_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silicon_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silver/macerator/double_ingot.json
+        id: "modern_industrialization:silver_double_ingot_to_silver_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:silver_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silver_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/double_ingot.json
+        id: "modern_industrialization:stainless_steel_double_ingot_to_stainless_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/macerator/double_ingot.json
+        id: "modern_industrialization:steel_double_ingot_to_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/superconductor/macerator/double_ingot.json
+        id: "modern_industrialization:superconductor_double_ingot_to_superconductor_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:superconductor_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:superconductor_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/double_ingot.json
+        id: "modern_industrialization:tin_double_ingot_to_tin_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/double_ingot.json
+        id: "modern_industrialization:titanium_double_ingot_to_titanium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tungsten/macerator/double_ingot.json
+        id: "modern_industrialization:tungsten_double_ingot_to_tungsten_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
     },
 ];
 
@@ -5178,10 +5554,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            117,
-            "102 rows through slice 9 plus the 15 slice-10 ore-to-raw rows \
-             (nine materials: antimony, lead, nickel, tin, tungsten, uranium in stone and \
-             deepslate; iridium, platinum, titanium in stone only)"
+            142,
+            "117 rows through slice 10 plus the 25 slice-11 double-ingot rows \
+             (one per jar materials/<mat>/macerator/double_ingot.json)"
         );
     }
 
@@ -5785,5 +6160,94 @@ mod tests {
         assert_eq!(bench.out("minecraft:iron_ingot"), 1);
         assert_eq!(bench.held("modern_industrialization:iron_dust"), 0);
         assert_eq!(machine.steam_mb(), STEAM_CAPACITY_MB - 400, "400 mB spent");
+    }
+
+    #[test]
+    fn an_aluminum_double_ingot_makes_two_aluminum_dust_for_exactly_400_eu() {
+        // Slice 11. materials/aluminum/macerator/double_ingot.json: eu 2 x
+        // 200 ticks = 400 EU, one aluminum_double_ingot to two
+        // aluminum_dust certain. At the LV tier's 8 EU/t that is 50 ticks.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_double_ingot", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_dust"), 2);
+        assert_eq!(
+            bench.held("modern_industrialization:aluminum_double_ingot"),
+            0
+        );
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_double_ingot_rows_are_the_jars_rows() {
+        // Slice 11. Jar 2.5.12 registers 25
+        // materials/<mat>/macerator/double_ingot.json files (eu 2, one
+        // <mat>_double_ingot in, two <mat>_dust certain out); durations
+        // differ per material as listed. The 26th double-ingot lang key
+        // is packer_double_ingot_template, a packer template item with no
+        // macerator row, so it is not registered here.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("annealed_copper", 100),
+            ("battery_alloy", 100),
+            ("beryllium", 400),
+            ("bronze", 100),
+            ("cadmium", 100),
+            ("chromium", 200),
+            ("copper", 100),
+            ("cupronickel", 100),
+            ("electrum", 100),
+            ("gold", 100),
+            ("invar", 200),
+            ("iron", 200),
+            ("kanthal", 400),
+            ("lead", 200),
+            ("nickel", 200),
+            ("platinum", 200),
+            ("silicon", 100),
+            ("silver", 100),
+            ("stainless_steel", 400),
+            ("steel", 200),
+            ("superconductor", 400),
+            ("tin", 100),
+            ("titanium", 400),
+            ("tungsten", 800),
+        ];
+        assert_eq!(rows.len(), 25, "the jar's 25 double-ingot materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_double_ingot_to_{mat}_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_double_ingot"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one certain output entry");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].amount, 2, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        assert!(
+            recipe(
+                "modern_industrialization:packer_double_ingot_template_to_packer_double_ingot_dust"
+            )
+            .is_none(),
+            "the packer template is no macerator row"
+        );
     }
 }
