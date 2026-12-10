@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the crushed-dust items' and MI ore blocks' content files (slices 6-8).
+"""Generate the crushed-dust items', MI ore blocks' and slice-9 ingot items' content files (slices 6-9).
 
 Slice 6's six crushed dusts -- `coal_crushed_dust`, `diamond_crushed_dust`,
 `emerald_crushed_dust`, `lapis_crushed_dust`, `quartz_crushed_dust` and
@@ -61,6 +61,80 @@ ITEMS = [
     # (jar loot_table/blocks/lignite_coal_ore.json), so the item is registered
     # with the ores that drop it.
     ("lignite_coal", "Lignite Coal"),
+    # Slice 9: the material ingots/dusts/raw-metals of the jar's
+    # ingot->dust and raw-metal->dust macerator rows (chromium_dust
+    # already registered in slice 7; iron/copper/gold ingots are vanilla).
+    ("aluminum_ingot", "Aluminum Ingot"),
+    ("annealed_copper_ingot", "Annealed Copper Ingot"),
+    ("antimony_ingot", "Antimony Ingot"),
+    ("battery_alloy_ingot", "Battery Alloy Ingot"),
+    ("beryllium_ingot", "Beryllium Ingot"),
+    ("bronze_ingot", "Bronze Ingot"),
+    ("cadmium_ingot", "Cadmium Ingot"),
+    ("chromium_ingot", "Chromium Ingot"),
+    ("cupronickel_ingot", "Cupronickel Ingot"),
+    ("electrum_ingot", "Electrum Ingot"),
+    ("he_mox_ingot", "HE Mox Ingot"),
+    ("he_uranium_ingot", "HE Uranium Ingot"),
+    ("invar_ingot", "Invar Ingot"),
+    ("iridium_ingot", "Iridium Ingot"),
+    ("kanthal_ingot", "Kanthal Ingot"),
+    ("le_mox_ingot", "LE Mox Ingot"),
+    ("le_uranium_ingot", "LE Uranium Ingot"),
+    ("lead_ingot", "Lead Ingot"),
+    ("nickel_ingot", "Nickel Ingot"),
+    ("platinum_ingot", "Platinum Ingot"),
+    ("plutonium_ingot", "Plutonium Ingot"),
+    ("silicon_ingot", "Silicon Ingot"),
+    ("silver_ingot", "Silver Ingot"),
+    ("stainless_steel_ingot", "Stainless Steel Ingot"),
+    ("steel_ingot", "Steel Ingot"),
+    ("superconductor_ingot", "Superconductor Ingot"),
+    ("tin_ingot", "Tin Ingot"),
+    ("titanium_ingot", "Titanium Ingot"),
+    ("tungsten_ingot", "Tungsten Ingot"),
+    ("uranium_ingot", "Uranium Ingot"),
+    ("uranium_235_ingot", "Uranium 235 Ingot"),
+    ("uranium_238_ingot", "Uranium 238 Ingot"),
+    ("aluminum_dust", "Aluminum Dust"),
+    ("annealed_copper_dust", "Annealed Copper Dust"),
+    ("antimony_dust", "Antimony Dust"),
+    ("battery_alloy_dust", "Battery Alloy Dust"),
+    ("beryllium_dust", "Beryllium Dust"),
+    ("bronze_dust", "Bronze Dust"),
+    ("cadmium_dust", "Cadmium Dust"),
+    ("cupronickel_dust", "Cupronickel Dust"),
+    ("electrum_dust", "Electrum Dust"),
+    ("he_mox_dust", "HE Mox Dust"),
+    ("he_uranium_dust", "HE Uranium Dust"),
+    ("invar_dust", "Invar Dust"),
+    ("iridium_dust", "Iridium Dust"),
+    ("kanthal_dust", "Kanthal Dust"),
+    ("le_mox_dust", "LE Mox Dust"),
+    ("le_uranium_dust", "LE Uranium Dust"),
+    ("lead_dust", "Lead Dust"),
+    ("nickel_dust", "Nickel Dust"),
+    ("platinum_dust", "Platinum Dust"),
+    ("plutonium_dust", "Plutonium Dust"),
+    ("silicon_dust", "Silicon Dust"),
+    ("silver_dust", "Silver Dust"),
+    ("stainless_steel_dust", "Stainless Steel Dust"),
+    ("steel_dust", "Steel Dust"),
+    ("superconductor_dust", "Superconductor Dust"),
+    ("tin_dust", "Tin Dust"),
+    ("titanium_dust", "Titanium Dust"),
+    ("tungsten_dust", "Tungsten Dust"),
+    ("uranium_dust", "Uranium Dust"),
+    ("uranium_235_dust", "Uranium 235 Dust"),
+    ("uranium_238_dust", "Uranium 238 Dust"),
+    ("raw_antimony", "Raw Antimony"),
+    ("raw_iridium", "Raw Iridium"),
+    ("raw_lead", "Raw Lead"),
+    ("raw_nickel", "Raw Nickel"),
+    ("raw_silver", "Raw Silver"),
+    ("raw_tin", "Raw Tin"),
+    ("raw_tungsten", "Raw Tungsten"),
+    ("raw_uranium", "Raw Uranium"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -82,6 +156,15 @@ ORE_BLOCKS = [
     ("quartz_ore", "Quartz Ore", "quartz", False, "minecraft:quartz"),
 ]
 ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz"]
+
+
+# Slice 9: the per-material c: tag files the jar ships for these items
+# (data/c/tags/item/ingots/<mat>.json naming the ingot, dusts/<mat>.json
+# naming the dust, raw_materials/<mat>.json naming raw_<mat>). Chromium's
+# dust tag is included with its ingot's; chromium_dust itself was slice 7.
+INGOT_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
+DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
+RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium']
 
 
 def dump(value: object) -> str:
@@ -189,6 +272,20 @@ def per_ore_files() -> dict[Path, str]:
     return files
 
 
+def per_tag_files() -> dict[Path, str]:
+    files: dict[Path, str] = {}
+    for mat in INGOT_MATERIALS:
+        path = PORT / f"data/c/tags/item/ingots/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_ingot"]})
+    for mat in DUST_TAG_MATERIALS:
+        path = PORT / f"data/c/tags/item/dusts/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_dust"]})
+    for mat in RAW_MATERIALS:
+        path = PORT / f"data/c/tags/item/raw_materials/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:raw_{mat}"]})
+    return files
+
+
 def jar_textures() -> dict[Path, bytes]:
     """Each crushed dust's texture, as the pack jar ships it (MIT)."""
     out: dict[Path, bytes] = {}
@@ -234,7 +331,7 @@ def merge_lists() -> dict[Path, str]:
 
 def main() -> int:
     check = "--check" in sys.argv[1:]
-    files = {**per_item_files(), **per_ore_files(), **merge_lists()}
+    files = {**per_item_files(), **per_ore_files(), **per_tag_files(), **merge_lists()}
     dirty = []
     for path, text in sorted(files.items()):
         current = path.read_text() if path.exists() else None
