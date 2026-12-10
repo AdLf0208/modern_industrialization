@@ -215,6 +215,26 @@
     "modern_industrialization:stainless_steel_gear",
     "modern_industrialization:steel_gear",
     "modern_industrialization:tin_gear",
-    "modern_industrialization:titanium_gear"
+    "modern_industrialization:titanium_gear",
+    "modern_industrialization:aluminum_bolt",
+    "modern_industrialization:bronze_bolt",
+    "modern_industrialization:copper_bolt",
+    "modern_industrialization:gold_bolt",
+    "modern_industrialization:invar_bolt",
+    "modern_industrialization:iron_bolt",
+    "modern_industrialization:stainless_steel_bolt",
+    "modern_industrialization:steel_bolt",
+    "modern_industrialization:tin_bolt",
+    "modern_industrialization:titanium_bolt",
+    "modern_industrialization:aluminum_tiny_dust",
+    "modern_industrialization:bronze_tiny_dust",
+    "modern_industrialization:copper_tiny_dust",
+    "modern_industrialization:gold_tiny_dust",
+    "modern_industrialization:invar_tiny_dust",
+    "modern_industrialization:iron_tiny_dust",
+    "modern_industrialization:stainless_steel_tiny_dust",
+    "modern_industrialization:steel_tiny_dust",
+    "modern_industrialization:tin_tiny_dust",
+    "modern_industrialization:titanium_tiny_dust"
   ]
 }

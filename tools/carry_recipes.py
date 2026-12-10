@@ -359,6 +359,30 @@ SELECTED = [
      "tin_gear_to_tin_dust"),
     ("materials/titanium/macerator/gear.json", "c:gears/titanium",
      "titanium_gear_to_titanium_dust"),
+    # Slice 14: the jar's 10 materials/<mat>/macerator/bolt.json rows
+    # (eu 2, one <mat>_bolt in, two <mat>_tiny_dust certain out; the
+    # bolt items and their tiny-dust outputs are registered in
+    # gen_materials.py with this slice).
+    ("materials/aluminum/macerator/bolt.json", None,
+     "aluminum_bolt_to_aluminum_tiny_dust"),
+    ("materials/bronze/macerator/bolt.json", None,
+     "bronze_bolt_to_bronze_tiny_dust"),
+    ("materials/copper/macerator/bolt.json", None,
+     "copper_bolt_to_copper_tiny_dust"),
+    ("materials/gold/macerator/bolt.json", None,
+     "gold_bolt_to_gold_tiny_dust"),
+    ("materials/invar/macerator/bolt.json", None,
+     "invar_bolt_to_invar_tiny_dust"),
+    ("materials/iron/macerator/bolt.json", None,
+     "iron_bolt_to_iron_tiny_dust"),
+    ("materials/stainless_steel/macerator/bolt.json", None,
+     "stainless_steel_bolt_to_stainless_steel_tiny_dust"),
+    ("materials/steel/macerator/bolt.json", None,
+     "steel_bolt_to_steel_tiny_dust"),
+    ("materials/tin/macerator/bolt.json", None,
+     "tin_bolt_to_tin_tiny_dust"),
+    ("materials/titanium/macerator/bolt.json", None,
+     "titanium_bolt_to_titanium_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

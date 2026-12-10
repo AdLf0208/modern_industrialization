@@ -222,6 +222,32 @@ ITEMS = [
     ("steel_gear", "Steel Gear"),
     ("tin_gear", "Tin Gear"),
     ("titanium_gear", "Titanium Gear"),
+    # Slice 14: the jar's 10 plain <mat>_bolt items and the 10
+    # <mat>_tiny_dust items their macerator rows output (item model,
+    # texture and lang key each in the jar). Only these ten tiny dusts
+    # are registered here -- the ones a carried row outputs; the jar's
+    # 44 other tiny dusts wait for the rows that produce them. The jar
+    # ships no c:bolts tag; c:tiny_dusts/<mat> tags are added below.
+    ("aluminum_bolt", "Aluminum Bolt"),
+    ("bronze_bolt", "Bronze Bolt"),
+    ("copper_bolt", "Copper Bolt"),
+    ("gold_bolt", "Gold Bolt"),
+    ("invar_bolt", "Invar Bolt"),
+    ("iron_bolt", "Iron Bolt"),
+    ("stainless_steel_bolt", "Stainless Steel Bolt"),
+    ("steel_bolt", "Steel Bolt"),
+    ("tin_bolt", "Tin Bolt"),
+    ("titanium_bolt", "Titanium Bolt"),
+    ("aluminum_tiny_dust", "Aluminum Tiny Dust"),
+    ("bronze_tiny_dust", "Bronze Tiny Dust"),
+    ("copper_tiny_dust", "Copper Tiny Dust"),
+    ("gold_tiny_dust", "Gold Tiny Dust"),
+    ("invar_tiny_dust", "Invar Tiny Dust"),
+    ("iron_tiny_dust", "Iron Tiny Dust"),
+    ("stainless_steel_tiny_dust", "Stainless Steel Tiny Dust"),
+    ("steel_tiny_dust", "Steel Tiny Dust"),
+    ("tin_tiny_dust", "Tin Tiny Dust"),
+    ("titanium_tiny_dust", "Titanium Tiny Dust"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -280,6 +306,10 @@ PLATE_MATERIALS = ['aluminum', 'annealed_copper', 'battery_alloy', 'beryllium', 
 # plain gears registered here (data/c/tags/item/gears/<mat>.json naming
 # the gear alone).
 GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stainless_steel', 'steel', 'tin', 'titanium']
+# Slice 14: the per-material c:tiny_dusts/<mat> tags the jar ships for
+# the 10 tiny dusts registered here (data/c/tags/item/tiny_dusts/<mat>.json
+# naming the tiny dust alone). The jar ships no c:bolts tag.
+TINY_DUST_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stainless_steel', 'steel', 'tin', 'titanium']
 RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium', 'platinum', 'titanium']
 
 
@@ -405,6 +435,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in GEAR_MATERIALS:
         path = PORT / f"data/c/tags/item/gears/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_gear"]})
+    for mat in TINY_DUST_MATERIALS:
+        path = PORT / f"data/c/tags/item/tiny_dusts/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_tiny_dust"]})
     return files
 
 
