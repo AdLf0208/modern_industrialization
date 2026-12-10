@@ -169,6 +169,45 @@ ITEMS = [
     ("tin_double_ingot", "Tin Double Ingot"),
     ("titanium_double_ingot", "Titanium Double Ingot"),
     ("tungsten_double_ingot", "Tungsten Double Ingot"),
+    # Slice 12: the jar's 29 plain <mat>_plate items that have a dust
+    # (item model, texture and lang key each in the jar), plus carbon_dust,
+    # the output of the carbon plate macerator row (registered here with
+    # its plate, the slice-9 pattern; every other plate's dust already
+    # exists in this port). blastproof_alloy_plate and
+    # nuclear_alloy_plate are plain jar plates with a c:plates tag but no
+    # dust item and no macerator plate row in the jar, so they are not
+    # registered here. Curved/large/doped plate variants have no
+    # macerator plate row either and are not registered here.
+    ("carbon_dust", "Carbon Dust"),
+    ("aluminum_plate", "Aluminum Plate"),
+    ("annealed_copper_plate", "Annealed Copper Plate"),
+    ("battery_alloy_plate", "Battery Alloy Plate"),
+    ("beryllium_plate", "Beryllium Plate"),
+    ("bronze_plate", "Bronze Plate"),
+    ("cadmium_plate", "Cadmium Plate"),
+    ("carbon_plate", "Carbon Plate"),
+    ("chromium_plate", "Chromium Plate"),
+    ("copper_plate", "Copper Plate"),
+    ("cupronickel_plate", "Cupronickel Plate"),
+    ("diamond_plate", "Diamond Plate"),
+    ("electrum_plate", "Electrum Plate"),
+    ("emerald_plate", "Emerald Plate"),
+    ("gold_plate", "Gold Plate"),
+    ("invar_plate", "Invar Plate"),
+    ("iridium_plate", "Iridium Plate"),
+    ("iron_plate", "Iron Plate"),
+    ("kanthal_plate", "Kanthal Plate"),
+    ("lead_plate", "Lead Plate"),
+    ("nickel_plate", "Nickel Plate"),
+    ("platinum_plate", "Platinum Plate"),
+    ("silicon_plate", "Silicon Plate"),
+    ("silver_plate", "Silver Plate"),
+    ("stainless_steel_plate", "Stainless Steel Plate"),
+    ("steel_plate", "Steel Plate"),
+    ("superconductor_plate", "Superconductor Plate"),
+    ("tin_plate", "Tin Plate"),
+    ("titanium_plate", "Titanium Plate"),
+    ("tungsten_plate", "Tungsten Plate"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -218,7 +257,11 @@ ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz", "antim
 # naming the dust, raw_materials/<mat>.json naming raw_<mat>). Chromium's
 # dust tag is included with its ingot's; chromium_dust itself was slice 7.
 INGOT_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
-DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
+DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'carbon', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
+# Slice 12: the per-material c:plates/<mat> tags the jar ships for the 29
+# plain plates registered here (data/c/tags/item/plates/<mat>.json naming
+# the plate alone; blastproof_alloy/nuclear_alloy excluded with their items).
+PLATE_MATERIALS = ['aluminum', 'annealed_copper', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'carbon', 'chromium', 'copper', 'cupronickel', 'diamond', 'electrum', 'emerald', 'gold', 'invar', 'iridium', 'iron', 'kanthal', 'lead', 'nickel', 'platinum', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten']
 RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium', 'platinum', 'titanium']
 
 
@@ -338,6 +381,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in RAW_MATERIALS:
         path = PORT / f"data/c/tags/item/raw_materials/{mat}.json"
         files[path] = dump({"values": [f"{NS}:raw_{mat}"]})
+    for mat in PLATE_MATERIALS:
+        path = PORT / f"data/c/tags/item/plates/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_plate"]})
     return files
 
 
