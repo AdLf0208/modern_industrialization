@@ -16,6 +16,14 @@ macerator's tags to the items this pack has) and prints
 `src/furnace_recipes.rs`, included by `src/runtime.rs`. Never hand-edit a
 row: change the selection here and regenerate.
 
+Slice 6 adds the jar's own dust-to-ingot smelting rows for the three dusts
+this port registers whose ingot is vanilla (`materials/<mat>/smelting/
+dust_to_ingot_smelting.json` for iron, copper and gold: the MI dust in,
+`minecraft:<mat>_ingot` out, 200 cooking ticks). Upstream's furnace list is
+its own machine recipes plus the converted vanilla rows, and the jar's
+smelting files are how its dusts reach the vanilla smelting result, so the
+bronze furnace converts them at the same eu 2 / cooking-time rate.
+
     python3 tools/carry_furnace_recipes.py            # write src/furnace_recipes.rs
     python3 tools/carry_furnace_recipes.py --check    # exit 1 if it differs
 """
@@ -25,16 +33,26 @@ from __future__ import annotations
 import json
 import os
 import sys
+import zipfile
 from pathlib import Path
 
 PORT = Path(__file__).resolve().parent.parent
 RES = Path(os.environ.get("HORIZON_RES", "/home/adlf/Desktop/horizon/.local/horizon-client/26.3"))
 OUT = PORT / "src/furnace_recipes.rs"
 NS = "modern_industrialization"
+JAR = PORT.parent / "_shared/licence-cache/Modern-Industrialization-2.5.12.jar"
+
+# The jar's dust-to-ingot smelting rows this port carries (slice 6): the three
+# materials whose dust it registers and whose ingot is the vanilla item.
+JAR_DUST_ROWS = [
+    ("iron", "iron_dust_to_iron_ingot"),
+    ("copper", "copper_dust_to_copper_ingot"),
+    ("gold", "gold_dust_to_gold_ingot"),
+]
 
 
-def rows() -> list[tuple[str, str, str, int, int]]:
-    """(file stem, item in, item out, count, cooking ticks) per smelting row."""
+def rows() -> list[tuple[str, str, str, int, int, str]]:
+    """(stem, item in, item out, count, cooking ticks, source comment)."""
     found = []
     for path in sorted((RES / "data/minecraft/recipe").glob("*.json")):
         data = json.loads(path.read_text())
@@ -53,8 +71,31 @@ def rows() -> list[tuple[str, str, str, int, int]]:
                 result["id"],
                 int(result.get("count", 1)),
                 int(data.get("cookingtime", 200)),
+                f"minecraft/recipe/{path.stem}.json (smelting)",
             )
         )
+    with zipfile.ZipFile(JAR) as jar:
+        for material, stem in JAR_DUST_ROWS:
+            entry = (
+                "data/modern_industrialization/recipe/materials/"
+                f"{material}/smelting/dust_to_ingot_smelting.json"
+            )
+            data = json.loads(jar.read(entry))
+            assert data["type"] == "minecraft:smelting", entry
+            ingredient = data["ingredient"]["item"]
+            assert ingredient == f"{NS}:{material}_dust", entry
+            result = data["result"]
+            assert result["id"] == f"minecraft:{material}_ingot", entry
+            found.append(
+                (
+                    stem,
+                    ingredient,
+                    result["id"],
+                    int(result.get("count", 1)),
+                    int(data.get("cookingtime", 200)),
+                    f"jar materials/{material}/smelting/dust_to_ingot_smelting.json",
+                )
+            )
     return found
 
 
@@ -69,17 +110,18 @@ def render() -> str:
         "// recipe's cooking time (`machines/recipe/RecipeConversions.java`),",
         "// which is the bronze tier's own rate, so a row runs 200 ticks and",
         "// takes 400 EU = 400 mB of steam (1 mB is 1 EU). The tag-ingredient",
-        "// smelting rows and the jar's own MI-item smelting recipes are not",
-        "// carried (see notes.md).",
+        "// smelting rows are not carried (see notes.md); since slice 6 the",
+        "// jar's iron/copper/gold dust-to-ingot smelting rows ride along.",
         "",
-        "/// The bronze furnace recipes this slice carries: vanilla's 26.3",
-        "/// smelting rows with a plain item ingredient, at the bronze rate.",
+        "/// The bronze furnace recipes this port carries: vanilla's 26.3",
+        "/// smelting rows with a plain item ingredient, plus the jar's dust",
+        "/// smelting rows, all at the bronze rate.",
         "pub const FURNACE_RECIPES: &[MachineRecipe] = &[",
     ]
-    for stem, item_in, item_out, count, ticks in rows():
+    for stem, item_in, item_out, count, ticks, source in rows():
         lines += [
             "    MachineRecipe {",
-            f"        // minecraft/recipe/{stem}.json (smelting)",
+            f"        // {source}",
             f'        id: "{NS}:furnace_{stem}",',
             "        inputs: &[Input {",
             f'            item: "{item_in}",',

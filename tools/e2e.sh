@@ -69,6 +69,13 @@
 # SELFTEST=steam runs only leg U with its steam-less control assertion inverted
 # (the steam-less macerator must be seen to have run, so it FAILs), so this
 # slice's counterfactual is its own run at the bronze rate.
+#  W..X the material chains (slice 6): the jar's iron chain is ore -> raw iron
+#     -> iron dust -> (bronze furnace) iron ingot -- the jar registers no
+#     crushed-iron item, so leg W runs its raw-metal row (eu 2 x 100 ticks =
+#     200 EU) in the electric macerator and leg X smelts the dust in the
+#     bronze furnace for exactly 400 mB; leg W2 runs a crushed-dust row the
+#     jar does register (coal_crushed_dust -> coal dust, 100 EU).
+# SELFTEST=material runs only leg W with its dust assertion inverted.
 set -Eeuo pipefail
 export LC_ALL=C
 [ -z "${MI_DEBUG:-}" ] || set -x
@@ -128,6 +135,9 @@ STEAM_CAPACITY_MB=2000
 STEAM_RATE=20               # 2 EU/t x 10
 STEAM_STONE_MB=200          # the macerator's stone row: 2 EU/t x 100 ticks
 STEAM_FURNACE_MB=400        # a smelting row: 2 EU/t x 200 ticks
+# The material chains' numbers (slice 6, the jar's own rows).
+RAW_IRON_FE=2000            # iron raw metal -> dust: 2 EU/t x 100 ticks = 200 EU
+CRUSHED_COAL_FE=1000        # coal crushed -> dust: 2 EU/t x 50 ticks = 100 EU
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -1049,6 +1059,72 @@ steam_legs() {
     expect_info 4 100 -4 active none
 }
 
+# ---------------------------------------------------------------------------
+# The material chains (slice 6): crushed dusts and the iron dust row
+# ---------------------------------------------------------------------------
+
+material_legs() {
+    echo "== W: the jar's iron chain — raw iron to iron dust for exactly $RAW_IRON_FE FE =="
+    # The jar registers no crushed-iron item: materials/iron/macerator/
+    # raw_metal.json (eu 2, 100 ticks) is the ore-processing row that makes
+    # the dust, one certain and a second at 50%, so the count asserted is
+    # "at least one" and the FE is exact.
+    place 12 100 -4 modern_industrialization:electric_macerator
+    expect_slots 12 100 -4 5
+    set_energy 12 100 -4 10000
+    ctl container 12 100 -4 minecraft:raw_iron 1 >/dev/null
+    ctl wait 40
+    line=$(info 12 100 -4)
+    echo "  $line"
+    dust=$(slots 12 100 -4 | jq '[.[] | select(.item == "modern_industrialization:iron_dust") | .count] | add // 0')
+    echo "  iron_dust count = $dust"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the raw iron to have made no iron dust (this must fail)"
+        if [ "$dust" -ge 1 ] && [ "$(energy_of "$line")" = $((10000 - RAW_IRON_FE)) ]; then
+            fail "SELFTEST flipped: the macerator made its iron dust for exactly $RAW_IRON_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - RAW_IRON_FE)) ] \
+        || fail "the raw-iron run did not cost exactly $RAW_IRON_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the raw-iron run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the raw-iron run did not end: $line"
+    [ "$dust" -ge 1 ] || fail "the raw-iron run made no iron dust: $line"
+    has 12 100 -4 minecraft:raw_iron 0
+
+    echo "== W2: a crushed dust the jar registers — coal crushed to coal dust for exactly $CRUSHED_COAL_FE FE =="
+    given=$(ctl give modern_industrialization:coal_crushed_dust 1)
+    echo "  give(coal_crushed_dust) = $given"
+    jq -e '.ok == true' <<<"$given" >/dev/null || fail "give coal_crushed_dust failed: $given"
+    place 12 100 4 modern_industrialization:electric_macerator
+    expect_slots 12 100 4 5
+    set_energy 12 100 4 10000
+    ctl container 12 100 4 modern_industrialization:coal_crushed_dust 1 >/dev/null
+    ctl wait 40
+    line=$(info 12 100 4)
+    echo "  $line"
+    [ "$(energy_of "$line")" = $((10000 - CRUSHED_COAL_FE)) ] \
+        || fail "the crushed-coal run did not cost exactly $CRUSHED_COAL_FE FE: $line"
+    coal_dust=$(slots 12 100 4 | jq '[.[] | select(.item == "modern_industrialization:coal_dust") | .count] | add // 0')
+    echo "  coal_dust count = $coal_dust"
+    [ "$coal_dust" -ge 1 ] || fail "the crushed-coal run made no coal dust: $line"
+    has 12 100 4 modern_industrialization:coal_crushed_dust 0
+
+    echo "== X: the bronze furnace smelts iron dust to an iron ingot for exactly $STEAM_FURNACE_MB mB =="
+    place 16 100 -4 modern_industrialization:bronze_furnace
+    expect_slots 16 100 -4 2
+    set_energy 16 100 -4 $STEAM_CAPACITY
+    ctl container 16 100 -4 modern_industrialization:iron_dust 1 >/dev/null
+    ctl wait 220
+    line=$(info 16 100 -4)
+    echo "  $line"
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_FURNACE_MB * 10)) ] \
+        || fail "the iron dust smelt did not cost exactly $STEAM_FURNACE_MB mB: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - STEAM_FURNACE_MB)) ] \
+        || fail "the furnace steam buffer did not fall by $STEAM_FURNACE_MB mB: $line"
+    has 16 100 -4 minecraft:iron_ingot 1
+    has 16 100 -4 modern_industrialization:iron_dust 0
+}
+
 echo "== launch (Overworld arena at y=100, the launcher-built game carrying the package) =="
 launch
 arena
@@ -1056,6 +1132,11 @@ arena
 if [ "$SELFTEST" = steam ]; then
     echo "== SELFTEST=steam: only the steam legs run, with the steam-less control inverted =="
     steam_legs
+    echo "SELFTEST finished without failing (this is a bug in the test)"
+    exit 1
+elif [ "$SELFTEST" = material ]; then
+    echo "== SELFTEST=material: only the material legs run, with the iron dust assertion inverted =="
+    material_legs
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 elif [ "$SELFTEST" = 1 ]; then
@@ -1069,7 +1150,7 @@ elif [ "$NEGATIVE" = 1 ]; then
 else
     macerator_legs
 fi
-if [ "$NEGATIVE" != 1 ] && [ "$SELFTEST" != steam ]; then
+if [ "$NEGATIVE" != 1 ] && [ "$SELFTEST" != steam ] && [ "$SELFTEST" != material ]; then
     oven_legs
 fi
 if [ "$SELFTEST" = 0 ] && [ "$NEGATIVE" = 0 ]; then
@@ -1077,10 +1158,11 @@ if [ "$SELFTEST" = 0 ] && [ "$NEGATIVE" = 0 ]; then
     shape_legs
     energy_legs
     steam_legs
+    material_legs
 fi
 
 if [ "$SELFTEST" = 1 ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 fi
-echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each while a fed but empty furnace burns nothing; one .hmod carries the blocks, the data and the behaviour"
+echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each while a fed but empty furnace burns nothing; the material chains — raw iron to at least one iron dust for exactly $RAW_IRON_FE FE in the electric macerator, coal crushed dust to at least one coal dust for exactly $CRUSHED_COAL_FE FE, and iron dust to one iron ingot for exactly $STEAM_FURNACE_MB mB in the bronze furnace; one .hmod carries the blocks, the data and the behaviour"

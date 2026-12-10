@@ -7,11 +7,12 @@
 // recipe's cooking time (`machines/recipe/RecipeConversions.java`),
 // which is the bronze tier's own rate, so a row runs 200 ticks and
 // takes 400 EU = 400 mB of steam (1 mB is 1 EU). The tag-ingredient
-// smelting rows and the jar's own MI-item smelting recipes are not
-// carried (see notes.md).
+// smelting rows are not carried (see notes.md); since slice 6 the
+// jar's iron/copper/gold dust-to-ingot smelting rows ride along.
 
-/// The bronze furnace recipes this slice carries: vanilla's 26.3
-/// smelting rows with a plain item ingredient, at the bronze rate.
+/// The bronze furnace recipes this port carries: vanilla's 26.3
+/// smelting rows with a plain item ingredient, plus the jar's dust
+/// smelting rows, all at the bronze rate.
 pub const FURNACE_RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
         // minecraft/recipe/baked_potato.json (smelting)
@@ -1012,6 +1013,51 @@ pub const FURNACE_RECIPES: &[MachineRecipe] = &[
         }],
         outputs: &[Output {
             item: "minecraft:yellow_glazed_terracotta",
+            amount: 1,
+            permille: PROBABILITY_SCALE,
+        }],
+        eu: STEAM_EU,
+        duration: 200,
+    },
+    MachineRecipe {
+        // jar materials/iron/smelting/dust_to_ingot_smelting.json
+        id: "modern_industrialization:furnace_iron_dust_to_iron_ingot",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:iron_ingot",
+            amount: 1,
+            permille: PROBABILITY_SCALE,
+        }],
+        eu: STEAM_EU,
+        duration: 200,
+    },
+    MachineRecipe {
+        // jar materials/copper/smelting/dust_to_ingot_smelting.json
+        id: "modern_industrialization:furnace_copper_dust_to_copper_ingot",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:copper_ingot",
+            amount: 1,
+            permille: PROBABILITY_SCALE,
+        }],
+        eu: STEAM_EU,
+        duration: 200,
+    },
+    MachineRecipe {
+        // jar materials/gold/smelting/dust_to_ingot_smelting.json
+        id: "modern_industrialization:furnace_gold_dust_to_gold_ingot",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:gold_ingot",
             amount: 1,
             permille: PROBABILITY_SCALE,
         }],

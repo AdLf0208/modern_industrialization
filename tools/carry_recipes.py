@@ -54,6 +54,35 @@ SELECTED = [
     ("materials/gold/macerator/raw_metal.json", "c:raw_materials/gold", "raw_gold_to_gold_dust"),
     ("materials/iron/macerator/ore_to_raw.json", "c:ores/iron", "iron_ore_to_raw_iron"),
     ("materials/gold/macerator/ore_to_raw.json", "c:ores/gold", "gold_ore_to_raw_gold"),
+    # Slice 6: the crushed-dust chain. The jar registers twelve
+    # `<mat>_crushed_dust` items; these six are the ones whose dust output this
+    # port already registers (coal, diamond, emerald, lapis, quartz) or is
+    # vanilla (redstone). Iron has no crushed item in the jar -- its chain is
+    # ore -> raw iron -> iron dust, both rows above -- so no iron row is
+    # invented here. Quartz's ore row is not carried: the jar's c:ores/quartz
+    # tag names only the mod's own quartz ore blocks, which this port does
+    # not register, so only its crushed -> dust row is.
+    ("materials/coal/macerator/ore_to_crushed.json", "c:ores/coal",
+     "coal_ore_to_coal_crushed_dust"),
+    ("materials/coal/macerator/crushed_dust.json", None, "coal_crushed_dust_to_coal_dust"),
+    ("materials/diamond/macerator/ore_to_crushed.json", "c:ores/diamond",
+     "diamond_ore_to_diamond_crushed_dust"),
+    ("materials/diamond/macerator/crushed_dust.json", None,
+     "diamond_crushed_dust_to_diamond_dust"),
+    ("materials/emerald/macerator/ore_to_crushed.json", "c:ores/emerald",
+     "emerald_ore_to_emerald_crushed_dust"),
+    ("materials/emerald/macerator/crushed_dust.json", None,
+     "emerald_crushed_dust_to_emerald_dust"),
+    ("materials/macerator/lapis_ore_to_crushed.json", "c:ores/lapis",
+     "lapis_ore_to_lapis_crushed_dust"),
+    ("materials/lapis/macerator/crushed_dust.json", None,
+     "lapis_crushed_dust_to_lapis_dust"),
+    ("materials/quartz/macerator/crushed_dust.json", None,
+     "quartz_crushed_dust_to_quartz_dust"),
+    ("materials/macerator/redstone_ore_to_crushed.json", "c:ores/redstone",
+     "redstone_ore_to_redstone_crushed_dust"),
+    ("materials/redstone/macerator/crushed_dust.json", None,
+     "redstone_crushed_dust_to_redstone"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -69,6 +98,11 @@ TAG_ITEMS = {
     "c:raw_materials/iron": ["minecraft:raw_iron"],
     "c:raw_materials/copper": ["minecraft:raw_copper"],
     "c:raw_materials/gold": ["minecraft:raw_gold"],
+    "c:ores/coal": ["minecraft:coal_ore", "minecraft:deepslate_coal_ore"],
+    "c:ores/diamond": ["minecraft:diamond_ore", "minecraft:deepslate_diamond_ore"],
+    "c:ores/emerald": ["minecraft:emerald_ore", "minecraft:deepslate_emerald_ore"],
+    "c:ores/lapis": ["minecraft:lapis_ore", "minecraft:deepslate_lapis_ore"],
+    "c:ores/redstone": ["minecraft:redstone_ore", "minecraft:deepslate_redstone_ore"],
 }
 
 

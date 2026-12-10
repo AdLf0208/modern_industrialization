@@ -33,6 +33,12 @@
     "modern_industrialization:superconductor_energy_input_hatch",
     "modern_industrialization:superconductor_energy_output_hatch",
     "modern_industrialization:bronze_macerator",
-    "modern_industrialization:bronze_furnace"
+    "modern_industrialization:bronze_furnace",
+    "modern_industrialization:coal_crushed_dust",
+    "modern_industrialization:diamond_crushed_dust",
+    "modern_industrialization:emerald_crushed_dust",
+    "modern_industrialization:lapis_crushed_dust",
+    "modern_industrialization:quartz_crushed_dust",
+    "modern_industrialization:redstone_crushed_dust"
   ]
 }
