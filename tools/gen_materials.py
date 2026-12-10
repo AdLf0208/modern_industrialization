@@ -208,6 +208,20 @@ ITEMS = [
     ("tin_plate", "Tin Plate"),
     ("titanium_plate", "Titanium Plate"),
     ("tungsten_plate", "Tungsten Plate"),
+    # Slice 13: the jar's 10 plain <mat>_gear items (item model, texture
+    # and lang key each in the jar; data/c/tags/item/gears/<mat>.json
+    # naming the gear alone). Every gear's dust output already exists
+    # in this port.
+    ("aluminum_gear", "Aluminum Gear"),
+    ("bronze_gear", "Bronze Gear"),
+    ("copper_gear", "Copper Gear"),
+    ("gold_gear", "Gold Gear"),
+    ("invar_gear", "Invar Gear"),
+    ("iron_gear", "Iron Gear"),
+    ("stainless_steel_gear", "Stainless Steel Gear"),
+    ("steel_gear", "Steel Gear"),
+    ("tin_gear", "Tin Gear"),
+    ("titanium_gear", "Titanium Gear"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -262,6 +276,10 @@ DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy'
 # plain plates registered here (data/c/tags/item/plates/<mat>.json naming
 # the plate alone; blastproof_alloy/nuclear_alloy excluded with their items).
 PLATE_MATERIALS = ['aluminum', 'annealed_copper', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'carbon', 'chromium', 'copper', 'cupronickel', 'diamond', 'electrum', 'emerald', 'gold', 'invar', 'iridium', 'iron', 'kanthal', 'lead', 'nickel', 'platinum', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten']
+# Slice 13: the per-material c:gears/<mat> tags the jar ships for the 10
+# plain gears registered here (data/c/tags/item/gears/<mat>.json naming
+# the gear alone).
+GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stainless_steel', 'steel', 'tin', 'titanium']
 RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium', 'platinum', 'titanium']
 
 
@@ -384,6 +402,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in PLATE_MATERIALS:
         path = PORT / f"data/c/tags/item/plates/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_plate"]})
+    for mat in GEAR_MATERIALS:
+        path = PORT / f"data/c/tags/item/gears/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_gear"]})
     return files
 
 

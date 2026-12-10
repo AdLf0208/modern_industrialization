@@ -205,6 +205,16 @@
     "modern_industrialization:superconductor_plate",
     "modern_industrialization:tin_plate",
     "modern_industrialization:titanium_plate",
-    "modern_industrialization:tungsten_plate"
+    "modern_industrialization:tungsten_plate",
+    "modern_industrialization:aluminum_gear",
+    "modern_industrialization:bronze_gear",
+    "modern_industrialization:copper_gear",
+    "modern_industrialization:gold_gear",
+    "modern_industrialization:invar_gear",
+    "modern_industrialization:iron_gear",
+    "modern_industrialization:stainless_steel_gear",
+    "modern_industrialization:steel_gear",
+    "modern_industrialization:tin_gear",
+    "modern_industrialization:titanium_gear"
   ]
 }

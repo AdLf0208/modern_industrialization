@@ -446,8 +446,10 @@ impl Macerator {
 /// the 25 double-ingot -> dust rows (eu 2, one `<mat>_double_ingot` to two
 /// `<mat>_dust` certain). Slice 12 added the 29 plain plate -> dust rows
 /// (eu 2, one `c:plates/<mat>` plate to one `<mat>_dust` certain; carbon_dust
-/// registered with its plate). The mod's other macerator recipes need its own
-/// gears, rods and wires, which this port does not register.
+/// registered with its plate). Slice 13 added the 10 gear -> dust rows
+/// (eu 2, one `c:gears/<mat>` gear to two `<mat>_dust` certain). The mod's
+/// other macerator recipes need its own rods and wires, which this port
+/// does not register.
 pub const RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
         // vanilla_recipes/macerator/stone_to_cobblestone.json
@@ -3170,6 +3172,156 @@ pub const RECIPES: &[MachineRecipe] = &[
         }],
         eu: 2,
         duration: 800,
+    },
+    MachineRecipe {
+        // materials/aluminum/macerator/gear.json (tag c:gears/aluminum)
+        id: "modern_industrialization:aluminum_gear_to_aluminum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/bronze/macerator/gear.json (tag c:gears/bronze)
+        id: "modern_industrialization:bronze_gear_to_bronze_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/gear.json (tag c:gears/copper)
+        id: "modern_industrialization:copper_gear_to_copper_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/macerator/gear.json (tag c:gears/gold)
+        id: "modern_industrialization:gold_gear_to_gold_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/invar/macerator/gear.json (tag c:gears/invar)
+        id: "modern_industrialization:invar_gear_to_invar_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iron/macerator/gear.json (tag c:gears/iron)
+        id: "modern_industrialization:iron_gear_to_iron_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/gear.json (tag c:gears/stainless_steel)
+        id: "modern_industrialization:stainless_steel_gear_to_stainless_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/macerator/gear.json (tag c:gears/steel)
+        id: "modern_industrialization:steel_gear_to_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/gear.json (tag c:gears/tin)
+        id: "modern_industrialization:tin_gear_to_tin_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/gear.json (tag c:gears/titanium)
+        id: "modern_industrialization:titanium_gear_to_titanium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_gear",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_dust",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
     },
 ];
 
@@ -5991,9 +6143,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            171,
-            "142 rows through slice 11 plus the 29 slice-12 plate rows \
-             (one per jar materials/<mat>/macerator/plate.json whose dust exists)"
+            181,
+            "171 rows through slice 12 plus the 10 slice-13 gear rows \
+             (one per jar materials/<mat>/macerator/gear.json)"
         );
     }
 
@@ -6780,5 +6932,67 @@ mod tests {
             recipe("modern_industrialization:nuclear_alloy_plate_to_nuclear_alloy_dust").is_none(),
             "the jar registers no nuclear_alloy plate macerator row"
         );
+    }
+
+    #[test]
+    fn an_aluminum_gear_makes_two_aluminum_dust_for_exactly_400_eu() {
+        // Slice 13. materials/aluminum/macerator/gear.json: eu 2 x 200
+        // ticks = 400 EU, one aluminum_gear (c:gears/aluminum) to two
+        // aluminum_dust certain. At the LV tier's 8 EU/t that is 50 ticks.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_gear", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_dust"), 2);
+        assert_eq!(bench.held("modern_industrialization:aluminum_gear"), 0);
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_gear_rows_are_the_jars_rows() {
+        // Slice 13. Jar 2.5.12 registers 10
+        // materials/<mat>/macerator/gear.json files (eu 2, one
+        // c:gears/<mat> in, two <mat>_dust certain out); durations per
+        // material as listed. Each gear's dust already exists in this port.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("bronze", 100),
+            ("copper", 100),
+            ("gold", 100),
+            ("invar", 200),
+            ("iron", 200),
+            ("stainless_steel", 400),
+            ("steel", 200),
+            ("tin", 100),
+            ("titanium", 400),
+        ];
+        assert_eq!(rows.len(), 10, "the jar's 10 gear materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_gear_to_{mat}_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_gear"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one certain output entry");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].amount, 2, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
     }
 }

@@ -1,6 +1,6 @@
 id = "modern_industrialization"
 name = "Modern Industrialization"
-version = "0.2.11"
+version = "0.2.12"
 description = """A port of Modern Industrialization for Horizon: the electric macerator and the coke oven,
 the first machine and the first multiblock of the mod's steam and electric ages. The macerator carries
 a 32,000 FE buffer, one item input slot and four item output slots, and runs upstream's
@@ -37,8 +37,9 @@ block to three raw metal for its jar eu x duration. The 25 double ingots the jar
 registered too, so their macerator rows run: one double ingot to two dust for its jar eu x duration.
 The 29 plain plates the jar registers with a dust are registered too (with c:plates tags and
 carbon_dust for the carbon row), so their macerator rows run: one plate to one dust certain for
-its jar eu x duration.
-One hundred and seventy-three of the jar's own recipe rows are carried (171 macerator rows and the two coke oven
+its jar eu x duration. The 10 gears the jar registers are registered too (with c:gears tags), so their
+macerator rows run: one gear to two dust certain for its jar eu x duration.
+One hundred and eighty-three of the jar's own recipe rows are carried (181 macerator rows and the two coke oven
 recipes), the blocks and items load from this package's own content, and
 /modern_industrialization reports a machine's buffer, progress, efficiency and shell. The other
 machine families, the generators and the pipes are not ported yet."""

@@ -335,6 +335,30 @@ SELECTED = [
      "titanium_plate_to_titanium_dust"),
     ("materials/tungsten/macerator/plate.json", "c:plates/tungsten",
      "tungsten_plate_to_tungsten_dust"),
+    # Slice 13: the jar's 10 materials/<mat>/macerator/gear.json rows
+    # (eu 2, one c:gears/<mat> in, two <mat>_dust certain out; durations
+    # 100-400 per material, aluminum 200). Each tag holds this port's
+    # <mat>_gear item alone; every gear's dust already exists here.
+    ("materials/aluminum/macerator/gear.json", "c:gears/aluminum",
+     "aluminum_gear_to_aluminum_dust"),
+    ("materials/bronze/macerator/gear.json", "c:gears/bronze",
+     "bronze_gear_to_bronze_dust"),
+    ("materials/copper/macerator/gear.json", "c:gears/copper",
+     "copper_gear_to_copper_dust"),
+    ("materials/gold/macerator/gear.json", "c:gears/gold",
+     "gold_gear_to_gold_dust"),
+    ("materials/invar/macerator/gear.json", "c:gears/invar",
+     "invar_gear_to_invar_dust"),
+    ("materials/iron/macerator/gear.json", "c:gears/iron",
+     "iron_gear_to_iron_dust"),
+    ("materials/stainless_steel/macerator/gear.json", "c:gears/stainless_steel",
+     "stainless_steel_gear_to_stainless_steel_dust"),
+    ("materials/steel/macerator/gear.json", "c:gears/steel",
+     "steel_gear_to_steel_dust"),
+    ("materials/tin/macerator/gear.json", "c:gears/tin",
+     "tin_gear_to_tin_dust"),
+    ("materials/titanium/macerator/gear.json", "c:gears/titanium",
+     "titanium_gear_to_titanium_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -468,6 +492,16 @@ TAG_ITEMS = {
     "c:plates/tin": ["modern_industrialization:tin_plate"],
     "c:plates/titanium": ["modern_industrialization:titanium_plate"],
     "c:plates/tungsten": ["modern_industrialization:tungsten_plate"],
+    "c:gears/aluminum": ["modern_industrialization:aluminum_gear"],
+    "c:gears/bronze": ["modern_industrialization:bronze_gear"],
+    "c:gears/copper": ["modern_industrialization:copper_gear"],
+    "c:gears/gold": ["modern_industrialization:gold_gear"],
+    "c:gears/invar": ["modern_industrialization:invar_gear"],
+    "c:gears/iron": ["modern_industrialization:iron_gear"],
+    "c:gears/stainless_steel": ["modern_industrialization:stainless_steel_gear"],
+    "c:gears/steel": ["modern_industrialization:steel_gear"],
+    "c:gears/tin": ["modern_industrialization:tin_gear"],
+    "c:gears/titanium": ["modern_industrialization:titanium_gear"],
 }
 
 
