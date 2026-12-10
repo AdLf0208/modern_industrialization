@@ -1833,6 +1833,247 @@ pub fn pyrolyse_shape_fixture() -> Vec<ShellMember> {
         .collect()
 }
 
+// ---------------------------------------------------------------------------
+// Slice 5: the steam pair (bronze macerator and bronze furnace)
+// ---------------------------------------------------------------------------
+
+/// The bronze macerator's block id (`SingleBlockCraftingMachines`, the bronze
+/// tier of the macerator: one item input, four item outputs, no fluid slots
+/// of its own).
+pub const BRONZE_MACERATOR_ID: &str = "modern_industrialization:bronze_macerator";
+
+/// The bronze furnace's block id (the bronze tier of the furnace: one item
+/// input, one item output).
+pub const BRONZE_FURNACE_ID: &str = "modern_industrialization:bronze_furnace";
+
+/// Whether a block entity is the bronze macerator.
+#[must_use]
+pub fn is_bronze_macerator(entity_id: &str) -> bool {
+    entity_id == BRONZE_MACERATOR_ID
+}
+
+/// Whether a block entity is the bronze furnace.
+#[must_use]
+pub fn is_bronze_furnace(entity_id: &str) -> bool {
+    entity_id == BRONZE_FURNACE_ID
+}
+
+/// The bronze tier's rate, EU a tick: `MachineTier.BRONZE("bronze", true, 2,
+/// 2)` sets both `maxEu` and `baseEu` to 2, and `SteamCraftingMachineBlockEntity`
+/// answers both from the tier, so a steam run has no overclock headroom and
+/// takes exactly 2 EU a tick (the gunpowder catalyst is not ported; see
+/// `notes.md`).
+pub const STEAM_EU: i32 = 2;
+
+/// Buckets in the bronze tier's steam slot: `registerMachineTiers` builds
+/// the steam machines with `steamBuckets = 2` for bronze (4 for steel), and
+/// `buildComponent` locks that slot to `1000L * steamBuckets` mB of
+/// `MIFluids.STEAM`.
+pub const STEAM_BUCKETS: i32 = 2;
+
+/// The steam slot's capacity in millibuckets: two buckets, 2,000 mB.
+pub const STEAM_CAPACITY_MB: i32 = STEAM_BUCKETS * 1_000;
+
+/// The steam slot's capacity as this port stores it, in FE: `SteamHelper`
+/// takes 1 mB of steam per EU, so 2,000 mB is 2,000 EU, stored at the mod's
+/// own 1 EU = 10 FE like the coke oven's steam (the pin keeps no mod fluid
+/// in a block-entity tank; `notes.md` slice 5).
+pub const STEAM_CAPACITY_FE: i32 = STEAM_CAPACITY_MB * FE_PER_EU;
+
+/// What a steam machine saves, so a reload resumes its run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SteamSaved {
+    /// Stored FE (the block entity's saved `energy`).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now.
+    pub recipe_max_eu: i64,
+    /// The active recipe's id.
+    pub active: Option<&'static str>,
+}
+
+/// What `/modern_industrialization info` prints for a steam machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SteamStatus {
+    /// Stored FE.
+    pub energy: i32,
+    /// Steam held, in millibuckets (`energy / FE_PER_EU`: 1 mB is 1 EU).
+    pub steam_mb: i32,
+    /// EU a tick the active run takes now.
+    pub recipe_max_eu: i64,
+    /// The active recipe's id.
+    pub active: Option<&'static str>,
+    /// Progress through the active run, in thousandths.
+    pub progress_permille: u16,
+}
+
+/// One steam crafting machine's state: its steam store and its run.
+///
+/// Both bronze machines are `SteamCraftingMachineBlockEntity`s over the same
+/// `CrafterComponent` tick the electric macerator and the coke oven run, at
+/// the bronze tier's fixed 2 EU/t, fed from the locked steam slot instead of
+/// an FE buffer (`SteamHelper.consumeSteamEu` over the fluid stacks). The
+/// table differs per machine -- the macerator's [`RECIPES`], the furnace's
+/// [`FURNACE_RECIPES`] -- so the tick takes it as a parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SteamMachine {
+    /// Stored FE (the saved `energy` key).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now.
+    pub recipe_max_eu: i64,
+    /// The active recipe's id.
+    pub active: Option<&'static str>,
+}
+
+impl SteamMachine {
+    /// The machine a saved compound describes; a recipe the table no longer
+    /// holds resets the run.
+    pub fn from_saved(saved: &SteamSaved, recipes: &'static [MachineRecipe]) -> Self {
+        let active = saved
+            .active
+            .filter(|id| recipes.iter().any(|recipe| recipe.id == *id));
+        let (used_eu, recipe_energy, recipe_max_eu) = match active {
+            Some(_) => (
+                saved.used_eu.max(0),
+                saved.recipe_energy.max(0),
+                saved.recipe_max_eu.max(0),
+            ),
+            None => (0, 0, 0),
+        };
+        Self {
+            energy: saved.energy.clamp(0, STEAM_CAPACITY_FE),
+            used_eu,
+            recipe_energy,
+            recipe_max_eu,
+            active,
+        }
+    }
+
+    /// What to save.
+    pub fn saved(&self) -> SteamSaved {
+        SteamSaved {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+        }
+    }
+
+    /// Takes up to `amount` FE of steam into the slot, answering how many.
+    pub fn insert_fe(&mut self, amount: i32) -> i32 {
+        let taken = amount.clamp(0, STEAM_CAPACITY_FE - self.energy);
+        self.energy += taken;
+        taken
+    }
+
+    /// Steam held, in millibuckets: 1 mB is 1 EU, and the store is FE.
+    #[must_use]
+    pub fn steam_mb(&self) -> i32 {
+        self.energy / FE_PER_EU
+    }
+
+    /// What the info command prints.
+    pub fn status(&self) -> SteamStatus {
+        let progress = if self.recipe_energy > 0 {
+            (self.used_eu * 1_000 / self.recipe_energy).clamp(0, 1_000)
+        } else {
+            0
+        };
+        SteamStatus {
+            energy: self.energy,
+            steam_mb: self.steam_mb(),
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+            progress_permille: u16::try_from(progress).unwrap_or(0),
+        }
+    }
+
+    /// One server tick of `CrafterComponent` at the bronze tier's 2 EU/t,
+    /// drawing steam at 1 mB per EU (`SteamHelper.consumeSteamEu`).
+    ///
+    /// A recipe above the tier's ceiling never starts (`CrafterComponent`
+    /// asks `recipe.eu > getMaxRecipeEu()`), which for the bronze tier is
+    /// every row above 2 EU/t -- the macerator's four 8 EU/t rows included.
+    pub fn tick(
+        &mut self,
+        recipes: &'static [MachineRecipe],
+        slots: &mut dyn Slots,
+        roll: &mut dyn FnMut() -> u32,
+    ) -> Tick {
+        let lookup = |id: &str| recipes.iter().find(|recipe| recipe.id == id);
+        let mut started = false;
+
+        // START, or resume the paused run as upstream's TRYING_TO_RESUME does.
+        if self.used_eu == 0 && self.energy >= FE_PER_EU {
+            let resumable = self
+                .active
+                .and_then(lookup)
+                .filter(|found| found.eu <= STEAM_EU && can_start(found, slots));
+            let found = resumable.or_else(|| {
+                recipes
+                    .iter()
+                    .find(|found| found.eu <= STEAM_EU && can_start(found, slots))
+            });
+            if let Some(found) = found {
+                take_inputs(found, slots);
+                self.active = Some(found.id);
+                self.used_eu = 0;
+                self.recipe_energy = found.total_eu();
+                self.recipe_max_eu = i64::from(STEAM_EU);
+                started = true;
+            }
+        }
+
+        // PROCESS.
+        let mut energy_used_eu = 0;
+        let mut crafted = None;
+        if let Some(found) = self.active.and_then(lookup) {
+            self.recipe_max_eu = i64::from(STEAM_EU);
+            if self.used_eu > 0 || started {
+                let needed_eu = (self.recipe_energy - self.used_eu)
+                    .max(0)
+                    .min(self.recipe_max_eu);
+                let moved_eu = (needed_eu * i64::from(FE_PER_EU)).min(i64::from(self.energy))
+                    / i64::from(FE_PER_EU);
+                self.energy -= i32::try_from(moved_eu * i64::from(FE_PER_EU)).unwrap_or(0);
+                self.used_eu += moved_eu;
+                energy_used_eu = moved_eu;
+                if self.recipe_energy > 0 && self.used_eu == self.recipe_energy {
+                    apply_outputs(found, slots, roll);
+                    self.used_eu = 0;
+                    crafted = Some(found.id);
+                }
+            }
+        }
+        // No efficiency ticks at the bronze tier, so a finished run clears
+        // its recipe at once.
+        if self.used_eu == 0 && crafted.is_some() {
+            self.active = None;
+        }
+
+        Tick {
+            energy_used_eu,
+            crafted,
+            active: energy_used_eu > 0,
+        }
+    }
+}
+
+/// The bronze furnace recipe with this id, if the table holds it.
+pub fn furnace_recipe(id: &str) -> Option<&'static MachineRecipe> {
+    FURNACE_RECIPES.iter().find(|recipe| recipe.id == id)
+}
+
+include!("furnace_recipes.rs");
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3230,5 +3471,185 @@ mod tests {
         let reloaded = CokeOven::from_saved(&oven.saved());
         assert_eq!(reloaded, oven, "the run, the buffer and formed are saved");
         assert!(reloaded.formed);
+    }
+
+    // --- Slice 5: the steam pair (bronze macerator and bronze furnace) ---
+
+    #[test]
+    fn the_steam_numbers_are_the_bronze_tiers() {
+        assert_eq!(
+            BRONZE_MACERATOR_ID,
+            "modern_industrialization:bronze_macerator"
+        );
+        assert_eq!(BRONZE_FURNACE_ID, "modern_industrialization:bronze_furnace");
+        assert!(is_bronze_macerator(BRONZE_MACERATOR_ID));
+        assert!(is_bronze_furnace(BRONZE_FURNACE_ID));
+        assert!(!is_bronze_macerator(BRONZE_FURNACE_ID));
+        assert!(!is_bronze_furnace(BRONZE_MACERATOR_ID));
+        // `MachineTier.BRONZE("bronze", true, 2, 2)`: base and max are both
+        // 2 EU/t, and the bronze steam slot holds two buckets (`steamBuckets
+        // = 2` for the bronze tier, `1000L * steamBuckets` mB).
+        assert_eq!(STEAM_EU, 2);
+        assert_eq!(STEAM_CAPACITY_MB, 2_000);
+        assert_eq!(
+            STEAM_CAPACITY_FE,
+            STEAM_CAPACITY_MB * FE_PER_EU,
+            "1 mB of steam is 1 EU, stored as FE at the mod's own 10 FE/EU"
+        );
+    }
+
+    #[test]
+    fn a_steam_buffer_never_exceeds_the_steam_slot() {
+        let mut machine = SteamMachine::default();
+        assert_eq!(machine.insert_fe(99_999), STEAM_CAPACITY_FE);
+        assert_eq!(machine.energy, STEAM_CAPACITY_FE);
+        assert_eq!(machine.steam_mb(), STEAM_CAPACITY_MB);
+        assert_eq!(machine.insert_fe(1), 0, "a full steam slot takes nothing");
+    }
+
+    #[test]
+    fn a_bronze_macerator_makes_one_cobblestone_for_two_hundred_mb_of_steam() {
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:stone", 1)]);
+        let mut crafted = None;
+        for tick in 1..=100 {
+            if machine
+                .tick(RECIPES, &mut bench, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(100), "200 EU at the bronze tier's 2 EU/t");
+        assert_eq!(bench.out("minecraft:cobblestone"), 1);
+        assert_eq!(bench.held("minecraft:stone"), 0, "the input was consumed");
+        assert_eq!(
+            machine.energy,
+            STEAM_CAPACITY_FE - 200 * FE_PER_EU,
+            "200 EU = 200 mB of steam = 2000 FE"
+        );
+        assert_eq!(machine.steam_mb(), 1_800);
+        assert_eq!(machine.status().steam_mb, 1_800);
+    }
+
+    #[test]
+    fn a_bronze_macerator_without_steam_starts_nothing() {
+        let mut machine = SteamMachine::default();
+        let mut bench = Bench::new(&[("minecraft:stone", 1)]);
+        for _ in 0..150 {
+            machine.tick(RECIPES, &mut bench, &mut always);
+        }
+        assert_eq!(machine.active, None, "no steam means no recipe");
+        assert_eq!(bench.held("minecraft:stone"), 1, "the input is kept");
+        assert_eq!(bench.out("minecraft:cobblestone"), 0);
+        assert_eq!(machine.energy, 0);
+    }
+
+    #[test]
+    fn a_bronze_macerator_with_steam_but_no_input_burns_nothing() {
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[]);
+        for _ in 0..150 {
+            machine.tick(RECIPES, &mut bench, &mut always);
+        }
+        assert_eq!(machine.energy, STEAM_CAPACITY_FE);
+        assert_eq!(machine.active, None);
+    }
+
+    #[test]
+    fn a_bronze_furnace_makes_stone_from_cobblestone_for_four_hundred_mb() {
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:cobblestone", 1)]);
+        let mut crafted = None;
+        for tick in 1..=200 {
+            if machine
+                .tick(FURNACE_RECIPES, &mut bench, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(
+            crafted,
+            Some(200),
+            "a 200-tick smelting row at 2 EU/t, with no overclock"
+        );
+        assert_eq!(bench.out("minecraft:stone"), 1);
+        assert_eq!(bench.held("minecraft:cobblestone"), 0);
+        assert_eq!(machine.steam_mb(), 1_600, "400 EU = 400 mB gone");
+    }
+
+    #[test]
+    fn a_bronze_furnace_makes_an_iron_ingot_from_raw_iron() {
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:raw_iron", 1)]);
+        for _ in 0..200 {
+            machine.tick(FURNACE_RECIPES, &mut bench, &mut always);
+        }
+        assert_eq!(bench.out("minecraft:iron_ingot"), 1);
+        assert_eq!(machine.steam_mb(), 1_600);
+    }
+
+    #[test]
+    fn every_furnace_recipe_is_a_vanilla_smelting_row_at_the_bronze_rate() {
+        assert_eq!(
+            FURNACE_RECIPES.len(),
+            67,
+            "the item-ingredient smelting rows of Minecraft 26.3"
+        );
+        let mut ids: Vec<&str> = FURNACE_RECIPES.iter().map(|recipe| recipe.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), FURNACE_RECIPES.len(), "recipe ids are unique");
+        for recipe in FURNACE_RECIPES {
+            assert_eq!(
+                recipe.eu, STEAM_EU,
+                "{}: RecipeConversions sets eu 2",
+                recipe.id
+            );
+            assert_eq!(
+                recipe.duration, 200,
+                "{}: the smelting cooking time",
+                recipe.id
+            );
+            assert_eq!(recipe.inputs.len(), 1, "{}: one input", recipe.id);
+            assert_eq!(recipe.inputs[0].amount, 1, "{}: one taken", recipe.id);
+            assert_eq!(recipe.outputs.len(), 1, "{}: one output", recipe.id);
+            assert_eq!(
+                recipe.outputs[0].permille, PROBABILITY_SCALE,
+                "{}: a smelting result is certain",
+                recipe.id
+            );
+            assert!(
+                recipe.inputs[0].item.starts_with("minecraft:"),
+                "{}: a vanilla input",
+                recipe.id
+            );
+        }
+        assert!(furnace_recipe("modern_industrialization:furnace_stone").is_some());
+        assert!(furnace_recipe("modern_industrialization:no_such_recipe").is_none());
+    }
+
+    #[test]
+    fn a_steam_run_survives_a_save_and_a_load() {
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:stone", 1)]);
+        for _ in 0..50 {
+            machine.tick(RECIPES, &mut bench, &mut always);
+        }
+        let reloaded = SteamMachine::from_saved(&machine.saved(), RECIPES);
+        assert_eq!(reloaded, machine, "the run and the steam are saved");
+        assert_eq!(reloaded.status().progress_permille, 500);
+        // A saved recipe the table no longer holds resets the run.
+        let gone = SteamMachine::from_saved(&machine.saved(), FURNACE_RECIPES);
+        assert_eq!(gone.active, None);
+        assert_eq!(gone.used_eu, 0);
     }
 }

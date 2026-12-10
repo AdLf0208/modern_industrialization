@@ -1,8 +1,10 @@
 {
   "block.modern_industrialization.bronze_fluid_input_hatch": "Bronze Fluid Input Hatch",
   "block.modern_industrialization.bronze_fluid_output_hatch": "Bronze Fluid Output Hatch",
+  "block.modern_industrialization.bronze_furnace": "Bronze Furnace",
   "block.modern_industrialization.bronze_item_input_hatch": "Bronze Item Input Hatch",
   "block.modern_industrialization.bronze_item_output_hatch": "Bronze Item Output Hatch",
+  "block.modern_industrialization.bronze_macerator": "Bronze Macerator",
   "block.modern_industrialization.bronze_plated_bricks": "Bronze Plated Bricks",
   "block.modern_industrialization.coke_oven": "Coke Oven",
   "block.modern_industrialization.cupronickel_coil": "Cupronickel Coil",

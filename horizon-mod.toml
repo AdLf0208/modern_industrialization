@@ -1,6 +1,6 @@
 id = "modern_industrialization"
 name = "Modern Industrialization"
-version = "0.2.3"
+version = "0.2.4"
 description = """A port of Modern Industrialization for Horizon: the electric macerator and the coke oven,
 the first machine and the first multiblock of the mod's steam and electric ages. The macerator carries
 a 32,000 FE buffer, one item input slot and four item output slots, and runs upstream's
@@ -15,7 +15,10 @@ puts its output into the output hatch, and the bronze-plated bricks and the cupr
 coils the add-on multiblocks build with are registered. The coke oven's recipe kind is also a data
 recipe kind another mod can read. The energy hatch family — LV, MV, HV, EV and superconductor, an
 input and an output block each — may also hold a shell position, and the controller aggregates the
-input hatches' buffer into its own run. Thirty-five of the jar's own recipes are carried, the blocks
+input hatches' buffer into its own run. The steam pair — the bronze macerator (one input, four
+outputs) and the bronze furnace (one input, one output) — run at the bronze tier's 2 EU/t on a
+2,000 mB steam slot (1 mB is 1 EU), the macerator over its carried table and the furnace over
+vanilla's smelting rows. Thirty-five of the jar's own recipes are carried, the blocks
 and items load from this package's own content, and /modern_industrialization reports a machine's
 buffer, progress, efficiency and shell. The other machine families, the generators and the pipes are
 not ported yet."""
@@ -30,5 +33,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
+horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

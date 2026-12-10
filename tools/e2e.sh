@@ -61,13 +61,21 @@
 # NEGATIVE=1 runs only the energy hatch leg R with the 11,980 FE assertion inverted
 # (the stalled run must be seen to have made its coke), so this slice's counterfactual
 # is its own run.
+#  U..V the steam pair (slice 5): the bronze macerator and the bronze furnace on
+#     a 2,000 mB steam slot at the bronze tier's 2 EU/t -- a steam-less control
+#     that runs nothing, an over-fill that clamps at the slot, one stone to one
+#     cobblestone for exactly 200 mB, and the furnace's cobblestone-to-stone and
+#     raw-iron-to-ingot smelting rows for exactly 400 mB each.
+# SELFTEST=steam runs only leg U with its steam-less control assertion inverted
+# (the steam-less macerator must be seen to have run, so it FAILs), so this
+# slice's counterfactual is its own run at the bronze rate.
 set -Eeuo pipefail
 export LC_ALL=C
 [ -z "${MI_DEBUG:-}" ] || set -x
 
 CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
 PORT=$CLONE/ports/modern_industrialization
-PIN_BIN=$CLONE/ports/_shared/bin/horizon-1d63e0a5
+PIN_BIN=$CLONE/ports/_shared/bin/horizon-11cd443
 CTL=${CTL:-$PIN_BIN/horizon-ctl}
 GAME=${GAME:-}
 RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
@@ -112,6 +120,14 @@ E_ITEM_OUT="15 102 2"       # bronze item output hatch, offset [1,1,2]
 E_HATCH_IN="15 100 0"       # lv energy input hatch, offset [1,-1,0]
 # The energy family's numbers (`EnergyHatch`: 30 * 20 * tier.eu EU, 1 EU = 10 FE).
 E_SV_CAP=2147483647         # 768,000,000,000 FE clamped to the 32-bit buffer
+# The steam pair's numbers (slice 5): `MachineTier.BRONZE` is base=max=2 EU/t,
+# the bronze steam slot is two buckets locked to steam (2,000 mB = 2,000 EU,
+# stored as 20,000 FE), and `SteamHelper` takes 1 mB per EU.
+STEAM_CAPACITY=20000        # 2,000 mB x 10 FE
+STEAM_CAPACITY_MB=2000
+STEAM_RATE=20               # 2 EU/t x 10
+STEAM_STONE_MB=200          # the macerator's stone row: 2 EU/t x 100 ticks
+STEAM_FURNACE_MB=400        # a smelting row: 2 EU/t x 200 ticks
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -135,7 +151,7 @@ rm -f "$SOCK"
 
 ctl() { "$CTL" --socket "$SOCK" "$@"; }
 say() { ctl chat "/$1" >/dev/null; }
-fail() { echo "FAIL: $*" >&2; ctl logs --lines 60 >&2 || true; exit 1; }
+fail() { ctl logs --lines 60 >&2 || true; echo "FAIL: $*" >&2; exit 1; }
 on_error() { echo "FAIL: line $1: '$2' exited $?" >&2; ctl logs --lines 40 >&2 || true; }
 trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
 
@@ -301,6 +317,7 @@ active_of() { sed -nE 's/.*active ([^,]*), t=.*/\1/p' <<<"$1"; }
 formed_of() { sed -nE 's/.*formed (true|false).*/\1/p' <<<"$1"; }
 missing_of() { sed -nE 's/.*, missing ([0-9]+),.*/\1/p' <<<"$1"; }
 hatches_of() { sed -nE 's/.*hatches ([0-9]+).*/\1/p' <<<"$1"; }
+steam_of() { sed -nE 's/.*\([0-9]+ EU, ([0-9]+)\/2000 mB steam\).*/\1/p' <<<"$1"; }
 
 expect_info() { # expect_info X Y Z FIELD WANT
     local line got
@@ -931,11 +948,117 @@ macerator_legs() {
     has 0 100 0 modern_industrialization:diamond_dust 1
 }
 
+# ---------------------------------------------------------------------------
+# The steam pair (slice 5): the bronze macerator and the bronze furnace
+# ---------------------------------------------------------------------------
+
+steam_legs() {
+    echo "== U: control — a bronze macerator with no steam runs nothing =="
+    place -4 100 -4 modern_industrialization:bronze_macerator
+    expect_slots -4 100 -4 5
+    ctl container -4 100 -4 minecraft:stone 1 >/dev/null
+    ctl wait 120
+    line=$(info -4 100 -4)
+    echo "  $line"
+    if [ "$SELFTEST" = steam ]; then
+        echo "  SELFTEST: expecting the steam-less macerator to have processed its stone (this must fail)"
+        if [ "$(energy_of "$line")" = 0 ] && [ "$(progress_of "$line")" = 0 ] \
+            && [ "$(active_of "$line")" = none ]; then
+            fail "SELFTEST flipped: the steam-less bronze macerator made nothing, as it should"
+        fi
+    fi
+    [ "$(active_of "$line")" = none ] || fail "a macerator with no steam started a run: $line"
+    [ "$(energy_of "$line")" = 0 ] || fail "a macerator with no steam stored FE: $line"
+    has -4 100 -4 minecraft:stone 1
+    has -4 100 -4 minecraft:cobblestone 0
+
+    echo "== U2: the bronze macerator on steam — one stone to one cobblestone for exactly $STEAM_STONE_MB mB =="
+    place -4 100 0 modern_industrialization:bronze_macerator
+    expect_slots -4 100 0 5
+    line=$(info -4 100 0)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 0 ] || fail "a fresh bronze macerator stored FE: $line"
+    [ "$(steam_of "$line")" = 0 ] || fail "a fresh bronze macerator holds steam: $line"
+    [ "$(active_of "$line")" = none ] || fail "a fresh bronze macerator has a recipe: $line"
+    case "$line" in
+        *"/$STEAM_CAPACITY FE"*) ;;
+        *) fail "the steam slot is not $STEAM_CAPACITY FE: $line" ;;
+    esac
+    set_energy -4 100 0 99999 $STEAM_CAPACITY
+    expect_info -4 100 0 energy $STEAM_CAPACITY
+    line=$(info -4 100 0)
+    [ "$(steam_of "$line")" = $STEAM_CAPACITY_MB ] \
+        || fail "an over-filled steam slot did not clamp at $STEAM_CAPACITY_MB mB: $line"
+    echo "  steam clamped: $line"
+    ctl container -4 100 0 minecraft:stone 1 >/dev/null
+    ctl wait 5
+    line=$(info -4 100 0)
+    echo "  running: $line"
+    [ "$(rate_of "$line")" = $STEAM_RATE ] \
+        || fail "the bronze macerator does not report $STEAM_RATE FE/t: $line"
+    [ "$(progress_of "$line")" -gt 0 ] || fail "the steam run did not start: $line"
+    ctl wait 120
+    line=$(info -4 100 0)
+    echo "  $line"
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_STONE_MB * 10)) ] \
+        || fail "the stone run did not cost exactly $STEAM_STONE_MB mB of steam: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - STEAM_STONE_MB)) ] \
+        || fail "the steam buffer did not fall by $STEAM_STONE_MB mB: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steam run did not finish: $line"
+    has -4 100 0 minecraft:cobblestone 1
+    has -4 100 0 minecraft:stone 0
+
+    echo "== V: the bronze furnace on steam — two smelting rows, $STEAM_FURNACE_MB mB each =="
+    place -4 100 4 modern_industrialization:bronze_furnace
+    expect_slots -4 100 4 2
+    line=$(info -4 100 4)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 0 ] || fail "a fresh bronze furnace stored FE: $line"
+    set_energy -4 100 4 $STEAM_CAPACITY
+    ctl container -4 100 4 minecraft:cobblestone 1 >/dev/null
+    ctl wait 220
+    line=$(info -4 100 4)
+    echo "  $line"
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_FURNACE_MB * 10)) ] \
+        || fail "the cobblestone smelt did not cost exactly $STEAM_FURNACE_MB mB: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - STEAM_FURNACE_MB)) ] \
+        || fail "the furnace steam buffer did not fall by $STEAM_FURNACE_MB mB: $line"
+    has -4 100 4 minecraft:stone 1
+    has -4 100 4 minecraft:cobblestone 0
+    # The stone in the one output slot leaves no room for a different product
+    # (upstream's start check, correctly), so the second smelt runs on a second,
+    # fresh furnace at -4,100,-8.
+    place -4 100 -8 modern_industrialization:bronze_furnace
+    expect_slots -4 100 -8 2
+    set_energy -4 100 -8 $STEAM_CAPACITY
+    ctl container -4 100 -8 minecraft:raw_iron 1 >/dev/null
+    ctl wait 220
+    line=$(info -4 100 -8)
+    echo "  $line"
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_FURNACE_MB * 10)) ] \
+        || fail "the raw iron smelt did not cost exactly $STEAM_FURNACE_MB mB: $line"
+    has -4 100 -8 minecraft:iron_ingot 1
+    has -4 100 -8 minecraft:stone 0
+
+    echo "== V2: control — steam in the furnace, no input, nothing happens =="
+    place 4 100 -4 modern_industrialization:bronze_furnace
+    expect_slots 4 100 -4 2
+    set_energy 4 100 -4 5000
+    ctl wait 40
+    expect_info 4 100 -4 energy 5000
+    expect_info 4 100 -4 active none
+}
+
 echo "== launch (Overworld arena at y=100, the launcher-built game carrying the package) =="
 launch
 arena
 
-if [ "$SELFTEST" = 1 ]; then
+if [ "$SELFTEST" = steam ]; then
+    echo "== SELFTEST=steam: only the steam legs run, with the steam-less control inverted =="
+    steam_legs
+    echo "SELFTEST finished without failing (this is a bug in the test)"
+    exit 1
+elif [ "$SELFTEST" = 1 ]; then
     echo "== SELFTEST: the macerator legs are skipped; the coke oven's unformed assertion runs inverted =="
 elif [ "$NEGATIVE" = 1 ]; then
     echo "== NEGATIVE: the energy hatch legs only, with the 11,980 FE assertion inverted =="
@@ -946,17 +1069,18 @@ elif [ "$NEGATIVE" = 1 ]; then
 else
     macerator_legs
 fi
-if [ "$NEGATIVE" != 1 ]; then
+if [ "$NEGATIVE" != 1 ] && [ "$SELFTEST" != steam ]; then
     oven_legs
 fi
 if [ "$SELFTEST" = 0 ] && [ "$NEGATIVE" = 0 ]; then
     recipes_legs
     shape_legs
     energy_legs
+    steam_legs
 fi
 
 if [ "$SELFTEST" = 1 ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 fi
-echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; one .hmod carries the blocks, the data and the behaviour"
+echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each while a fed but empty furnace burns nothing; one .hmod carries the blocks, the data and the behaviour"

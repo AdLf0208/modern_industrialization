@@ -31,6 +31,8 @@
     "modern_industrialization:ev_energy_input_hatch",
     "modern_industrialization:ev_energy_output_hatch",
     "modern_industrialization:superconductor_energy_input_hatch",
-    "modern_industrialization:superconductor_energy_output_hatch"
+    "modern_industrialization:superconductor_energy_output_hatch",
+    "modern_industrialization:bronze_macerator",
+    "modern_industrialization:bronze_furnace"
   ]
 }

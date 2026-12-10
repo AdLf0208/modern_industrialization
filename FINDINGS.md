@@ -269,3 +269,34 @@ hatch's craft recipe = its tier's cable + its tier's machine hull), and the jar'
 | the coke oven's shell refuses `ENERGY_INPUT` (steam machine) | the coke oven's hatch positions accept the energy family | the port has no electric multiblock yet; the family's aggregation is proven on the controller it owns (`notes.md`) |
 | an output hatch's `tickTransfer` pushes energy out by its orientation | the buffer is what a cable or the pump reaches | no orientation state (slice 1, gap 7) |
 | the hatch's craft recipe is its tier's cable + hull | no craft recipe (neither ingredient is registered here) | the blocks come from the creative tab, as every block of this port |
+
+## Slice 5: the steam pair (bronze macerator and bronze furnace)
+
+Read from tag `2.5.12` (`machines/init/MachineTier.java`,
+`machines/init/SingleBlockCraftingMachines.java`,
+`machines/blockentities/SteamCraftingMachineBlockEntity.java`,
+`machines/helper/SteamHelper.java`, `machines/components/CrafterComponent.java`,
+`machines/components/OverclockComponent.java`,
+`machines/recipe/FurnaceMachineRecipeType.java` +
+`machines/recipe/RecipeConversions.java`) and from the jar's
+`assets/modern_industrialization/models/block/bronze_{macerator,furnace}.json`,
+its `machines/{macerator,furnace}/overlay_front(.png)` and the lang labels.
+
+| What it says | Where |
+|---|---|
+| `BRONZE("bronze", true, 2, 2)` — base and max are both 2 EU/t | `MachineTier.java` |
+| `getBaseRecipeEu`/`getMaxRecipeEu` answer the tier's numbers through the overclock component; `consumeEu` draws from the fluid stacks | `SteamCraftingMachineBlockEntity.java` |
+| 1 mB of steam is 1 EU | `SteamHelper.consumeSteamEu` |
+| bronze `steamBuckets = 2`: a locked fluid input of `1000L * 2` mB of steam, ahead of the recipe fluid slots; Macerator 1 in / 4 out, Furnace 1 in / 1 out | `SingleBlockCraftingMachines.registerMachineTiers` / `buildComponent` |
+| the furnace converts every vanilla smelting recipe at eu 2, duration = cooking time | `RecipeConversions.ofSmelting` |
+| a recipe with `eu > getMaxRecipeEu()` never starts | `CrafterComponent` |
+| the default steam catalyst is gunpowder, ×2 for `120 * 20` ticks | `OverclockComponent.getDefaultCatalysts` |
+
+### Where this slice's rewrite differs
+
+| Upstream | This port | Why |
+|---|---|---|
+| steam in a locked fluid slot, 1 mB = 1 EU | FE in an insert-only buffer, 1 EU = 10 FE (2,000 mB = 20,000 FE) | the pin keeps no mod fluid in a BE tank (`notes.md` 6c), as slice 2 |
+| gunpowder overclocks the steam tier ×2 for 120 s | no catalyst; the rate is always 2 EU/t | no use-item path into the Part at this pin |
+| the furnace's list is the live smelting registry (tags included) | the 67 plain-item smelting rows of 26.3, generated; the 6 tag rows wait | exact-item matching in the pure runtime |
+| a custom `modern_industrialization:machine` model loader | a plain model: bronze casing + the jar's front/top overlays | the loader is a client mod feature, as slice 1 |

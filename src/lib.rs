@@ -40,11 +40,13 @@ use mod_api::{
 };
 
 use runtime::{
-    BRONZE_FLUID_HATCH_CAPACITY, CAPACITY_FE, COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL,
-    COKE_RECIPE_KIND, CokeOven, FE_PER_EU, HatchKind, MACERATOR_ID, Macerator, MachineRecipe,
-    OUTPUT_SLOTS, OvenSaved, PROBABILITY_SCALE, STACK_SIZE, Saved, Shell, ShellMatch, Slots,
-    Status, coke_recipe, hatch_members, is_coke_oven, is_macerator, match_shell, merge_count,
-    move_energy_count, pyrolyse_shape_fixture, recipe, shell_relevant,
+    BRONZE_FLUID_HATCH_CAPACITY, BRONZE_FURNACE_ID, BRONZE_MACERATOR_ID, CAPACITY_FE,
+    COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL, COKE_RECIPE_KIND, CokeOven, FE_PER_EU,
+    FURNACE_RECIPES, HatchKind, MACERATOR_ID, Macerator, MachineRecipe, OUTPUT_SLOTS, OvenSaved,
+    PROBABILITY_SCALE, RECIPES, STACK_SIZE, STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, Saved, Shell,
+    ShellMatch, Slots, Status, SteamMachine, SteamSaved, coke_recipe, furnace_recipe,
+    hatch_members, is_bronze_furnace, is_bronze_macerator, is_coke_oven, is_macerator, match_shell,
+    merge_count, move_energy_count, pyrolyse_shape_fixture, recipe, shell_relevant,
 };
 
 /// The item input slot (`MachineRecipeType.MACERATOR.withItemInputs()`).
@@ -75,6 +77,11 @@ const COKE_OUTPUT_SLOT: u32 = 1;
 
 /// The coke oven's slots in all.
 const COKE_SLOTS: usize = COKE_OUTPUT + 1;
+
+/// The bronze furnace's slots in all: one input and one output
+/// (`registerMachineTiers(.., 1, 1, ..)` for the furnace). The bronze
+/// macerator's are the electric one's: one input and four outputs.
+const FURNACE_SLOTS: usize = 2;
 
 /// The marker this port keeps in its first data slot — no menu shows it — meaning "the engine has
 /// sized this entity's item slots". `data` is the one payload field nothing saves, so it is empty
@@ -156,6 +163,44 @@ impl Hooks for Mod {
                 extract_faces: [false; 6],
             },
         );
+
+        // The steam pair (slice 5): the bronze macerator and the bronze furnace,
+        // `SteamCraftingMachineBlockEntity`s at the bronze tier's fixed 2 EU/t.
+        // Upstream's steam slot is a locked fluid input of two buckets
+        // (`1000L * steamBuckets` mB of steam, 1 mB = 1 EU); the pin keeps no
+        // mod fluid in a block-entity tank, so the same store is the FE buffer
+        // at 1 EU = 10 FE, insert-only, as the coke oven's steam already is.
+        // The macerator keeps the electric one's five slots (1 in, 4 out); the
+        // furnace has one in and one out.
+        for (id, slots, macerator) in [
+            (BRONZE_MACERATOR_ID, SLOTS, true),
+            (BRONZE_FURNACE_ID, FURNACE_SLOTS, false),
+        ] {
+            let path = id.strip_prefix("modern_industrialization:").unwrap_or(id);
+            let block = r.block_key(id);
+            let kind = r.block_entity_type(path).blocks(&[path]).build();
+            let _ = r.block_entity_part(&kind, SteamPart { macerator, slots });
+            r.block_container(
+                &block,
+                ModContainer {
+                    slots,
+                    faces: std::array::from_fn(|_| (0..slots).collect()),
+                    inputs: vec![INPUT_SLOT],
+                    outputs: (FIRST_OUTPUT..slots).collect(),
+                    ..Default::default()
+                },
+            );
+            r.block_energy(
+                &block,
+                ModEnergyBuffer {
+                    capacity: STEAM_CAPACITY_FE,
+                    max_insert: STEAM_CAPACITY_FE,
+                    max_extract: 0,
+                    insert_faces: [true; 6],
+                    extract_faces: [false; 6],
+                },
+            );
+        }
 
         // The four bronze hatches: each is a block a shell position may hold, with
         // one item slot or one 4,000 mB tank (`MultiblockHatches.BRONZE_ITEM` /
@@ -554,6 +599,74 @@ impl BlockEntityPart for CokeOvenPart {
     }
 }
 
+/// A steam machine's block entity Part (slice 5): the bronze macerator or the
+/// bronze furnace, one `SteamCraftingMachineBlockEntity` tick each at the
+/// bronze tier's 2 EU/t over its own table. `slots` is the container's size
+/// (five for the macerator, two for the furnace); the slot layout is the same
+/// in both -- slot 0 in, the rest out.
+struct SteamPart {
+    /// Whether this is the bronze macerator (`true`) or the furnace (`false`).
+    macerator: bool,
+    /// How many item slots the container declares.
+    slots: usize,
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for SteamPart {}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for SteamPart {
+    /// A fresh steam machine starts empty, as its `MachineInventoryComponent`
+    /// and steam slot do.
+    fn block_entity(
+        &self,
+        _level: LevelSide,
+        _event: &mut BlockEntityEvent<'_>,
+    ) -> Option<Compound> {
+        Some(Compound::new())
+    }
+
+    /// The machine ticks on the server.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One tick of the steam machine: start a run if the steam slot can pay
+    /// for it, feed it 2 EU a tick, finish it into the output slots. The
+    /// first-tick write-back grows the slots as `Machine`'s does.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let pos = event.pos;
+        let fields = &mut *event.entity;
+        let fresh = !fields.data.is_empty() && fields.items.len() >= self.slots;
+        if !fresh {
+            fields.items.resize(self.slots, None);
+            fields.data = vec![SLOTS_READY];
+        }
+        let before = steam_state(&fields.nbt, self.macerator);
+        let mut state = before;
+        let mut seed = roll_seed(pos, before.energy);
+        let mut roll = || next_roll(&mut seed);
+        let tick = {
+            let mut slots = SlotsView {
+                host,
+                items: &mut fields.items,
+                input: INPUT_SLOT,
+                first_output: FIRST_OUTPUT,
+            };
+            if self.macerator {
+                state.tick(RECIPES, &mut slots, &mut roll)
+            } else {
+                state.tick(FURNACE_RECIPES, &mut slots, &mut roll)
+            }
+        };
+        if tick.active || tick.crafted.is_some() || state != before {
+            store_steam(&mut fields.nbt, &state);
+        } else if fresh {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
 /// A bronze hatch's block entity Part. It runs no behaviour of its own: it ticks
 /// only so its storage is materialised once (`items` for an item hatch, the
 /// saved `fluids` for a fluid one), which the engine does on a tick that answers
@@ -825,6 +938,33 @@ fn oven_state(nbt: &Compound) -> CokeOven {
         formed: be_int(nbt, "formed") != 0,
         missing: u8::try_from(be_int(nbt, "shellMissing").clamp(0, 25)).unwrap_or(0),
     })
+}
+
+/// The saved steam machine; `macerator` picks its recipe table.
+fn steam_state(nbt: &Compound, macerator: bool) -> SteamMachine {
+    let lookup: fn(&str) -> Option<&'static MachineRecipe> =
+        if macerator { recipe } else { furnace_recipe };
+    let table: &'static [MachineRecipe] = if macerator { RECIPES } else { FURNACE_RECIPES };
+    SteamMachine::from_saved(
+        &SteamSaved {
+            energy: be_int(nbt, "energy"),
+            used_eu: be_long(nbt, "usedEnergy"),
+            recipe_energy: be_long(nbt, "recipeEnergy"),
+            recipe_max_eu: be_long(nbt, "recipeMaxEu"),
+            active: be_recipe_with(nbt, lookup),
+        },
+        table,
+    )
+}
+
+/// Writes the steam machine back under upstream's own keys.
+fn store_steam(nbt: &mut Compound, state: &SteamMachine) {
+    let saved = state.saved();
+    set_be_int(nbt, "energy", saved.energy);
+    set_be_long(nbt, "usedEnergy", saved.used_eu);
+    set_be_long(nbt, "recipeEnergy", saved.recipe_energy);
+    set_be_long(nbt, "recipeMaxEu", saved.recipe_max_eu);
+    set_be_recipe(nbt, saved.active);
 }
 
 /// Writes the oven back under upstream's keys, leaving `formed`/`shellMissing` to the match.
@@ -1245,6 +1385,19 @@ fn machine_id(host: &dyn Host, entity: BlockEntityRef) -> Option<String> {
     is_macerator(&id).then_some(id)
 }
 
+/// Whether the block entity is a steam machine, answering its id and which of
+/// the pair it is (`true` = bronze macerator, `false` = bronze furnace).
+fn steam_machine(host: &dyn Host, entity: BlockEntityRef) -> Option<(String, bool)> {
+    let id = entity.kind(host)?.id(host);
+    if is_bronze_macerator(&id) {
+        Some((id, true))
+    } else if is_bronze_furnace(&id) {
+        Some((id, false))
+    } else {
+        None
+    }
+}
+
 /// Whether the block entity is the coke oven's controller, answering its id when it is.
 fn oven_id(host: &dyn Host, entity: BlockEntityRef) -> Option<String> {
     let id = entity.kind(host)?.id(host);
@@ -1373,6 +1526,23 @@ fn report(host: &mut dyn ServerHost, command: &CommandInvocation) {
                 status.efficiency,
                 status.max_efficiency,
             )
+        } else if let Some((id, macerator)) = steam_machine(base, entity) {
+            let status = steam_state(&nbt, macerator).status();
+            let active = status.active.unwrap_or("none");
+            let eu = status.energy / FE_PER_EU;
+            let fe_per_tick = status.recipe_max_eu * i64::from(FE_PER_EU);
+            format!(
+                "{id} at {},{},{}: {}/{} FE ({} EU, {}/{} mB steam), progress {}/1000, {fe_per_tick} FE/t, active {active}, t={now}",
+                pos[0],
+                pos[1],
+                pos[2],
+                status.energy,
+                STEAM_CAPACITY_FE,
+                eu,
+                status.steam_mb,
+                STEAM_CAPACITY_MB,
+                status.progress_permille,
+            )
         } else if let Some(id) = oven_id(base, entity) {
             let status = oven_state(&nbt).status();
             let active = status.active.unwrap_or("none");
@@ -1445,10 +1615,12 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
     let base: &dyn Host = host;
     let is_oven = oven_id(base, entity).is_some();
     let hatch = energy_hatch_kind(base, entity);
-    // `energy` fills either machine's buffer or an energy hatch's; `efficiency` is the
-    // macerator's overclock only (the coke oven has none — upstream's steam tier caps
-    // its rate at its own 2 EU/t — and a hatch has no run at all).
-    if machine_id(base, entity).is_none() && !is_oven && hatch.is_none() {
+    let steam = steam_machine(base, entity);
+    // `energy` fills either machine's buffer, a steam machine's slot or an energy
+    // hatch's; `efficiency` is the macerator's overclock only (the coke oven has
+    // none — upstream's steam tier caps its rate at its own 2 EU/t — the steam
+    // pair has none either, and a hatch has no run at all).
+    if machine_id(base, entity).is_none() && !is_oven && hatch.is_none() && steam.is_none() {
         say(
             host,
             "That block entity is not one of this port's machines; nothing was changed.",
@@ -1459,7 +1631,7 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
         say(host, "No block entity there.");
         return;
     };
-    if matches!(alter, Alter::Efficiency) && (is_oven || hatch.is_some()) {
+    if matches!(alter, Alter::Efficiency) && (is_oven || hatch.is_some() || steam.is_some()) {
         say(
             host,
             "That block entity is not an electric macerator; nothing was changed.",
@@ -1478,6 +1650,15 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
                 let after = amount.clamp(0, kind.capacity_fe());
                 patch.insert("energy".into(), Tag::Int(after));
                 after
+            }
+            Alter::Efficiency => 0,
+        }
+    } else if let Some((_, macerator)) = steam {
+        let mut state = steam_state(&nbt, macerator);
+        match alter {
+            Alter::Energy => {
+                state.energy = 0;
+                state.insert_fe(amount.max(0))
             }
             Alter::Efficiency => 0,
         }
