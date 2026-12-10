@@ -196,6 +196,28 @@ SELECTED = [
      "raw_tungsten_to_tungsten_dust"),
     ("materials/uranium/macerator/raw_metal.json", "c:raw_materials/uranium",
      "raw_uranium_to_uranium_dust"),
+    # Slice 10: the jar's ore -> raw rows for these nine materials
+    # (materials/<mat>/macerator/ore_to_raw.json, eu 2, 3 raw_<mat> out).
+    # Antimony, lead, nickel, tin, tungsten and uranium tags hold stone +
+    # deepslate ore blocks; iridium, platinum and titanium stone only.
+    ("materials/antimony/macerator/ore_to_raw.json", "c:ores/antimony",
+     "antimony_ore_to_raw_antimony"),
+    ("materials/iridium/macerator/ore_to_raw.json", "c:ores/iridium",
+     "iridium_ore_to_raw_iridium"),
+    ("materials/lead/macerator/ore_to_raw.json", "c:ores/lead",
+     "lead_ore_to_raw_lead"),
+    ("materials/nickel/macerator/ore_to_raw.json", "c:ores/nickel",
+     "nickel_ore_to_raw_nickel"),
+    ("materials/tin/macerator/ore_to_raw.json", "c:ores/tin",
+     "tin_ore_to_raw_tin"),
+    ("materials/tungsten/macerator/ore_to_raw.json", "c:ores/tungsten",
+     "tungsten_ore_to_raw_tungsten"),
+    ("materials/uranium/macerator/ore_to_raw.json", "c:ores/uranium",
+     "uranium_ore_to_raw_uranium"),
+    ("materials/platinum/macerator/ore_to_raw.json", "c:ores/platinum",
+     "platinum_ore_to_raw_platinum"),
+    ("materials/titanium/macerator/ore_to_raw.json", "c:ores/titanium",
+     "titanium_ore_to_raw_titanium"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -273,6 +295,33 @@ TAG_ITEMS = {
     "c:raw_materials/tin": ["modern_industrialization:raw_tin"],
     "c:raw_materials/tungsten": ["modern_industrialization:raw_tungsten"],
     "c:raw_materials/uranium": ["modern_industrialization:raw_uranium"],
+    "c:ores/antimony": [
+        "modern_industrialization:antimony_ore",
+        "modern_industrialization:deepslate_antimony_ore",
+    ],
+    "c:ores/iridium": ["modern_industrialization:iridium_ore"],
+    "c:ores/lead": [
+        "modern_industrialization:lead_ore",
+        "modern_industrialization:deepslate_lead_ore",
+    ],
+    "c:ores/nickel": [
+        "modern_industrialization:nickel_ore",
+        "modern_industrialization:deepslate_nickel_ore",
+    ],
+    "c:ores/tin": [
+        "modern_industrialization:tin_ore",
+        "modern_industrialization:deepslate_tin_ore",
+    ],
+    "c:ores/tungsten": [
+        "modern_industrialization:tungsten_ore",
+        "modern_industrialization:deepslate_tungsten_ore",
+    ],
+    "c:ores/uranium": [
+        "modern_industrialization:uranium_ore",
+        "modern_industrialization:deepslate_uranium_ore",
+    ],
+    "c:ores/platinum": ["modern_industrialization:platinum_ore"],
+    "c:ores/titanium": ["modern_industrialization:titanium_ore"],
 }
 
 

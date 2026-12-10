@@ -135,6 +135,11 @@ ITEMS = [
     ("raw_tin", "Raw Tin"),
     ("raw_tungsten", "Raw Tungsten"),
     ("raw_uranium", "Raw Uranium"),
+    # Slice 10: the raw metals the jar's ore -> raw rows output for the two
+    # materials whose raw item has no raw-metal -> dust row (platinum,
+    # titanium have no raw-metal macerator row in the jar; none invented).
+    ("raw_platinum", "Raw Platinum"),
+    ("raw_titanium", "Raw Titanium"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -154,8 +159,29 @@ ORE_BLOCKS = [
     ("salt_ore", "Salt Ore", "salt", False, "modern_industrialization:salt_dust"),
     ("deepslate_salt_ore", "Deepslate Salt Ore", "salt", True, "modern_industrialization:salt_dust"),
     ("quartz_ore", "Quartz Ore", "quartz", False, "minecraft:quartz"),
+    # Slice 10: the MI ore blocks for the nine ore -> raw materials (jar
+    # data/c/tags/{block,item}/ores/<mat>.json). Antimony, lead, nickel,
+    # tin, tungsten and uranium have stone + deepslate variants; iridium,
+    # platinum and titanium are stone only in the jar (no deepslate variant
+    # anywhere). Each drops its raw metal (jar loot_table/blocks/<ore>.json,
+    # silk touch -> block, else raw_<mat> with fortune ore_drops).
+    ("antimony_ore", "Antimony Ore", "antimony", False, "modern_industrialization:raw_antimony"),
+    ("deepslate_antimony_ore", "Deepslate Antimony Ore", "antimony", True, "modern_industrialization:raw_antimony"),
+    ("iridium_ore", "Iridium Ore", "iridium", False, "modern_industrialization:raw_iridium"),
+    ("lead_ore", "Lead Ore", "lead", False, "modern_industrialization:raw_lead"),
+    ("deepslate_lead_ore", "Deepslate Lead Ore", "lead", True, "modern_industrialization:raw_lead"),
+    ("nickel_ore", "Nickel Ore", "nickel", False, "modern_industrialization:raw_nickel"),
+    ("deepslate_nickel_ore", "Deepslate Nickel Ore", "nickel", True, "modern_industrialization:raw_nickel"),
+    ("tin_ore", "Tin Ore", "tin", False, "modern_industrialization:raw_tin"),
+    ("deepslate_tin_ore", "Deepslate Tin Ore", "tin", True, "modern_industrialization:raw_tin"),
+    ("tungsten_ore", "Tungsten Ore", "tungsten", False, "modern_industrialization:raw_tungsten"),
+    ("deepslate_tungsten_ore", "Deepslate Tungsten Ore", "tungsten", True, "modern_industrialization:raw_tungsten"),
+    ("uranium_ore", "Uranium Ore", "uranium", False, "modern_industrialization:raw_uranium"),
+    ("deepslate_uranium_ore", "Deepslate Uranium Ore", "uranium", True, "modern_industrialization:raw_uranium"),
+    ("platinum_ore", "Platinum Ore", "platinum", False, "modern_industrialization:raw_platinum"),
+    ("titanium_ore", "Titanium Ore", "titanium", False, "modern_industrialization:raw_titanium"),
 ]
-ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz"]
+ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz", "antimony", "iridium", "lead", "nickel", "tin", "tungsten", "uranium", "platinum", "titanium"]
 
 
 # Slice 9: the per-material c: tag files the jar ships for these items
@@ -164,7 +190,7 @@ ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz"]
 # dust tag is included with its ingot's; chromium_dust itself was slice 7.
 INGOT_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
 DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
-RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium']
+RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium', 'platinum', 'titanium']
 
 
 def dump(value: object) -> str:

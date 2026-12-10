@@ -133,6 +133,23 @@
     "modern_industrialization:raw_silver",
     "modern_industrialization:raw_tin",
     "modern_industrialization:raw_tungsten",
-    "modern_industrialization:raw_uranium"
+    "modern_industrialization:raw_uranium",
+    "modern_industrialization:raw_platinum",
+    "modern_industrialization:raw_titanium",
+    "modern_industrialization:antimony_ore",
+    "modern_industrialization:deepslate_antimony_ore",
+    "modern_industrialization:iridium_ore",
+    "modern_industrialization:lead_ore",
+    "modern_industrialization:deepslate_lead_ore",
+    "modern_industrialization:nickel_ore",
+    "modern_industrialization:deepslate_nickel_ore",
+    "modern_industrialization:tin_ore",
+    "modern_industrialization:deepslate_tin_ore",
+    "modern_industrialization:tungsten_ore",
+    "modern_industrialization:deepslate_tungsten_ore",
+    "modern_industrialization:uranium_ore",
+    "modern_industrialization:deepslate_uranium_ore",
+    "modern_industrialization:platinum_ore",
+    "modern_industrialization:titanium_ore"
   ]
 }

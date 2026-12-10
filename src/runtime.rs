@@ -438,8 +438,12 @@ impl Macerator {
 /// and manganese crushed dusts have no macerator row in the jar). Slice 8
 /// added the nine ore -> crushed rows over the registered MI ore blocks
 /// (bauxite, lignite coal, monazite and salt in stone and deepslate, quartz
-/// in stone; eu 2 x 100 to 3 crushed dust, quartz to 4). The mod's
-/// other macerator recipes need its own ingots, plates, gears, rods and
+/// in stone; eu 2 x 100 to 3 crushed dust, quartz to 4). Slice 9 added the
+/// 32 ingot -> dust and 8 raw-metal -> dust rows. Slice 10 added the fifteen
+/// ore -> raw rows over the registered MI ore blocks (antimony, lead,
+/// nickel, tin, tungsten, uranium in stone and deepslate; iridium,
+/// platinum, titanium in stone only; eu 2 to 3 raw metal). The mod's
+/// other macerator recipes need its own plates, gears, rods and
 /// wires, which this port does not register.
 pub const RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
@@ -2128,6 +2132,231 @@ pub const RECIPES: &[MachineRecipe] = &[
         ],
         eu: 2,
         duration: 100,
+    },
+    MachineRecipe {
+        // materials/antimony/macerator/ore_to_raw.json (tag c:ores/antimony)
+        id: "modern_industrialization:antimony_ore_to_raw_antimony",
+        inputs: &[Input {
+            item: "modern_industrialization:antimony_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_antimony",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/antimony/macerator/ore_to_raw.json (tag c:ores/antimony)
+        id: "modern_industrialization:antimony_ore_to_raw_antimony_from_deepslate_antimony_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_antimony_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_antimony",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/iridium/macerator/ore_to_raw.json (tag c:ores/iridium)
+        id: "modern_industrialization:iridium_ore_to_raw_iridium",
+        inputs: &[Input {
+            item: "modern_industrialization:iridium_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_iridium",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/lead/macerator/ore_to_raw.json (tag c:ores/lead)
+        id: "modern_industrialization:lead_ore_to_raw_lead",
+        inputs: &[Input {
+            item: "modern_industrialization:lead_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_lead",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/lead/macerator/ore_to_raw.json (tag c:ores/lead)
+        id: "modern_industrialization:lead_ore_to_raw_lead_from_deepslate_lead_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_lead_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_lead",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/nickel/macerator/ore_to_raw.json (tag c:ores/nickel)
+        id: "modern_industrialization:nickel_ore_to_raw_nickel",
+        inputs: &[Input {
+            item: "modern_industrialization:nickel_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_nickel",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/nickel/macerator/ore_to_raw.json (tag c:ores/nickel)
+        id: "modern_industrialization:nickel_ore_to_raw_nickel_from_deepslate_nickel_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_nickel_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_nickel",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/ore_to_raw.json (tag c:ores/tin)
+        id: "modern_industrialization:tin_ore_to_raw_tin",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_tin",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/ore_to_raw.json (tag c:ores/tin)
+        id: "modern_industrialization:tin_ore_to_raw_tin_from_deepslate_tin_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_tin_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_tin",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/tungsten/macerator/ore_to_raw.json (tag c:ores/tungsten)
+        id: "modern_industrialization:tungsten_ore_to_raw_tungsten",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_tungsten",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/tungsten/macerator/ore_to_raw.json (tag c:ores/tungsten)
+        id: "modern_industrialization:tungsten_ore_to_raw_tungsten_from_deepslate_tungsten_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_tungsten_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_tungsten",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/uranium/macerator/ore_to_raw.json (tag c:ores/uranium)
+        id: "modern_industrialization:uranium_ore_to_raw_uranium",
+        inputs: &[Input {
+            item: "modern_industrialization:uranium_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_uranium",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/uranium/macerator/ore_to_raw.json (tag c:ores/uranium)
+        id: "modern_industrialization:uranium_ore_to_raw_uranium_from_deepslate_uranium_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_uranium_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_uranium",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/platinum/macerator/ore_to_raw.json (tag c:ores/platinum)
+        id: "modern_industrialization:platinum_ore_to_raw_platinum",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_platinum",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/ore_to_raw.json (tag c:ores/titanium)
+        id: "modern_industrialization:titanium_ore_to_raw_titanium",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:raw_titanium",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
     },
 ];
 
@@ -4949,9 +5178,10 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            102,
-            "62 rows through slice 8 plus the 40 slice-9 material ingot/raw-to-dust rows \
-             (32 MI ingots and 8 raw metals)"
+            117,
+            "102 rows through slice 9 plus the 15 slice-10 ore-to-raw rows \
+             (nine materials: antimony, lead, nickel, tin, tungsten, uranium in stone and \
+             deepslate; iridium, platinum, titanium in stone only)"
         );
     }
 
@@ -5333,6 +5563,165 @@ mod tests {
             "the jar's one certain tin dust"
         );
         assert_eq!(bench.held("modern_industrialization:tin_ingot"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn the_mi_ore_to_raw_rows_are_the_jars_rows() {
+        // Slice 10. Jar 2.5.12 registers, for each of antimony, iridium,
+        // lead, nickel, tin, tungsten, uranium, platinum and titanium,
+        // materials/<mat>/macerator/ore_to_raw.json (eu 2, input tag
+        // c:ores/<mat>, 3 raw_<mat> out). Durations differ per material.
+        // Each c:ores/<mat> tag holds the mod's own stone and deepslate
+        // ore blocks -- except iridium, platinum and titanium, whose jar
+        // tags hold the stone block only (no deepslate variant anywhere in
+        // the jar) -- so each jar file is two carried rows (three
+        // materials: one). Platinum and titanium have raw items but no
+        // raw-metal-to-dust row, which is not invented here.
+        let rows: &[(&str, &str, &str, i32)] = &[
+            (
+                "modern_industrialization:antimony_ore_to_raw_antimony",
+                "modern_industrialization:antimony_ore",
+                "modern_industrialization:raw_antimony",
+                100,
+            ),
+            (
+                "modern_industrialization:antimony_ore_to_raw_antimony_from_deepslate_antimony_ore",
+                "modern_industrialization:deepslate_antimony_ore",
+                "modern_industrialization:raw_antimony",
+                100,
+            ),
+            (
+                "modern_industrialization:iridium_ore_to_raw_iridium",
+                "modern_industrialization:iridium_ore",
+                "modern_industrialization:raw_iridium",
+                800,
+            ),
+            (
+                "modern_industrialization:lead_ore_to_raw_lead",
+                "modern_industrialization:lead_ore",
+                "modern_industrialization:raw_lead",
+                200,
+            ),
+            (
+                "modern_industrialization:lead_ore_to_raw_lead_from_deepslate_lead_ore",
+                "modern_industrialization:deepslate_lead_ore",
+                "modern_industrialization:raw_lead",
+                200,
+            ),
+            (
+                "modern_industrialization:nickel_ore_to_raw_nickel",
+                "modern_industrialization:nickel_ore",
+                "modern_industrialization:raw_nickel",
+                200,
+            ),
+            (
+                "modern_industrialization:nickel_ore_to_raw_nickel_from_deepslate_nickel_ore",
+                "modern_industrialization:deepslate_nickel_ore",
+                "modern_industrialization:raw_nickel",
+                200,
+            ),
+            (
+                "modern_industrialization:tin_ore_to_raw_tin",
+                "modern_industrialization:tin_ore",
+                "modern_industrialization:raw_tin",
+                100,
+            ),
+            (
+                "modern_industrialization:tin_ore_to_raw_tin_from_deepslate_tin_ore",
+                "modern_industrialization:deepslate_tin_ore",
+                "modern_industrialization:raw_tin",
+                100,
+            ),
+            (
+                "modern_industrialization:tungsten_ore_to_raw_tungsten",
+                "modern_industrialization:tungsten_ore",
+                "modern_industrialization:raw_tungsten",
+                800,
+            ),
+            (
+                "modern_industrialization:tungsten_ore_to_raw_tungsten_from_deepslate_tungsten_ore",
+                "modern_industrialization:deepslate_tungsten_ore",
+                "modern_industrialization:raw_tungsten",
+                800,
+            ),
+            (
+                "modern_industrialization:uranium_ore_to_raw_uranium",
+                "modern_industrialization:uranium_ore",
+                "modern_industrialization:raw_uranium",
+                200,
+            ),
+            (
+                "modern_industrialization:uranium_ore_to_raw_uranium_from_deepslate_uranium_ore",
+                "modern_industrialization:deepslate_uranium_ore",
+                "modern_industrialization:raw_uranium",
+                200,
+            ),
+            (
+                "modern_industrialization:platinum_ore_to_raw_platinum",
+                "modern_industrialization:platinum_ore",
+                "modern_industrialization:raw_platinum",
+                200,
+            ),
+            (
+                "modern_industrialization:titanium_ore_to_raw_titanium",
+                "modern_industrialization:titanium_ore",
+                "modern_industrialization:raw_titanium",
+                400,
+            ),
+        ];
+        for &(id, input, output, duration) in rows {
+            let row = recipe(id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}: its ore block");
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}");
+            assert_eq!(row.outputs[0].item, output, "{id}: its raw metal");
+            assert_eq!(row.outputs[0].amount, 3, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        assert!(
+            recipe(
+                "modern_industrialization:iridium_ore_to_raw_iridium_from_deepslate_iridium_ore"
+            )
+            .is_none(),
+            "the jar registers no deepslate iridium ore"
+        );
+        assert!(
+            recipe(
+                "modern_industrialization:platinum_ore_to_raw_platinum_from_deepslate_platinum_ore"
+            )
+            .is_none(),
+            "the jar registers no deepslate platinum ore"
+        );
+        assert!(
+            recipe("modern_industrialization:raw_platinum_to_platinum_dust").is_none(),
+            "the jar registers no raw-platinum-to-dust row"
+        );
+        assert!(
+            recipe("modern_industrialization:raw_titanium_to_titanium_dust").is_none(),
+            "the jar registers no raw-titanium-to-dust row"
+        );
+    }
+
+    #[test]
+    fn a_tin_ore_makes_three_raw_tin_for_exactly_200_eu() {
+        // materials/tin/macerator/ore_to_raw.json: eu 2 x 100 ticks =
+        // 200 EU; at the LV tier's 8 EU/t that is 25 ticks.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:tin_ore", 1)]);
+        let mut crafted = None;
+        for tick in 1..=40 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:raw_tin"), 3);
+        assert_eq!(bench.held("modern_industrialization:tin_ore"), 0);
         assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
     }
 
