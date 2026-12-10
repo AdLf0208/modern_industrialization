@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Generate the crushed-dust items' content files (slice 6).
+"""Generate the crushed-dust items' content files (slices 6-7).
 
-Six items -- `coal_crushed_dust`, `diamond_crushed_dust`,
+Slice 6's six crushed dusts -- `coal_crushed_dust`, `diamond_crushed_dust`,
 `emerald_crushed_dust`, `lapis_crushed_dust`, `quartz_crushed_dust` and
-`redstone_crushed_dust` -- the jar's twelve `<mat>_crushed_dust` items whose
-dust output this port already registers (or which is vanilla redstone). Each
-needs the same four files a dust has -- item definition, item model,
-`horizon/item` declaration and its jar texture -- plus its lang key and its
-creative-tab entry.
+`redstone_crushed_dust`. Slice 7 completes the jar's twelve crushed dusts:
+the six crushed dusts and six dusts (`bauxite`, `chromium`, `lignite_coal`,
+`manganese`, `monazite`, `salt`, each as `<mat>_crushed_dust` and
+`<mat>_dust`) plus `sulfur_dust`, the 50% by-product of the jar's lignite
+crushed-to-dust macerator row. Each needs the same four files a dust has --
+item definition, item model, `horizon/item` declaration and its jar
+texture -- plus its lang key and its creative-tab entry.
 
 The jar registers no crushed item for iron, copper or gold (their chain is
 ore -> raw metal -> dust), and no `modern_industrialization:iron_ingot`
 (the jar's dust smelts to `minecraft:iron_ingot`); neither is invented here.
+Nor does the jar register a macerator crushed-to-dust row for chromium or
+manganese (their crushed dusts are centrifuge-made chemical-reactor inputs);
+the items are registered, no row is invented for them.
 
     python3 tools/gen_materials.py            # write
     python3 tools/gen_materials.py --check    # exit 1 if anything differs
@@ -38,6 +43,20 @@ ITEMS = [
     ("lapis_crushed_dust", "Lapis Lazuli Crushed Dust"),
     ("quartz_crushed_dust", "Quartz Crushed Dust"),
     ("redstone_crushed_dust", "Redstone Crushed Dust"),
+    # Slice 7: the other six pairs, plus the lignite row's sulfur by-product.
+    ("bauxite_crushed_dust", "Bauxite Crushed Dust"),
+    ("bauxite_dust", "Bauxite Dust"),
+    ("chromium_crushed_dust", "Chromium Crushed Dust"),
+    ("chromium_dust", "Chromium Dust"),
+    ("lignite_coal_crushed_dust", "Lignite Coal Crushed Dust"),
+    ("lignite_coal_dust", "Lignite Coal Dust"),
+    ("manganese_crushed_dust", "Manganese Crushed Dust"),
+    ("manganese_dust", "Manganese Dust"),
+    ("monazite_crushed_dust", "Monazite Crushed Dust"),
+    ("monazite_dust", "Monazite Dust"),
+    ("salt_crushed_dust", "Salt Crushed Dust"),
+    ("salt_dust", "Salt Dust"),
+    ("sulfur_dust", "Sulfur Dust"),
 ]
 
 

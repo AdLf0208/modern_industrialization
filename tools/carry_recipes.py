@@ -83,6 +83,21 @@ SELECTED = [
      "redstone_ore_to_redstone_crushed_dust"),
     ("materials/redstone/macerator/crushed_dust.json", None,
      "redstone_crushed_dust_to_redstone"),
+    # Slice 7: the other six crushed-dust pairs. Only four of them have a
+    # crushed -> dust macerator row in the jar (bauxite, lignite coal,
+    # monazite, salt); chromium and manganese crushed dusts are made by the
+    # centrifuge and consumed by the chemical reactor, so no row is carried
+    # for them. The four ore -> crushed rows name only the mod's own ore
+    # blocks (c:ores/<mat>), like quartz's in slice 6, so they stay uncarried
+    # until those ores are registered; only the crushed -> dust rows are.
+    ("materials/bauxite/macerator/crushed_dust.json", None,
+     "bauxite_crushed_dust_to_bauxite_dust"),
+    ("materials/macerator/lignite_coal_crushed_to_dust.json", None,
+     "lignite_coal_crushed_dust_to_lignite_coal_dust"),
+    ("materials/monazite/macerator/crushed_dust.json", None,
+     "monazite_crushed_dust_to_monazite_dust"),
+    ("materials/salt/macerator/crushed_dust.json", None,
+     "salt_crushed_dust_to_salt_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

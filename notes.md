@@ -12,7 +12,7 @@ port is a clean-room Rust rewrite. What was read and the numbers extracted:
 **LOCAL-ONLY** until the maintainer approves publishing (ARCHITECTURE.md §8). MIT
 is licence rank 0 (permissive); the approval is still required.
 
-Status: **slices 1–6 implemented and verified in-game** — the electric macerator
+Status: **slices 1–7 implemented and verified in-game** — the electric macerator
 (a 32,000 FE buffer, one input, four outputs, the LV overclock, 33 jar recipes),
 the coke oven (a 3×3×3 brick shell with `formed`/`missing`, the jar's two coke
 recipes), at slice 3 the four bronze hatches (item and fluid, in and out) a
@@ -24,7 +24,10 @@ with the controller aggregating an input hatch's buffer into its own run, and at
 slice 5 the **steam pair** (`bronze_macerator` and `bronze_furnace`) on a 2,000 mB
 steam slot at the bronze tier's 2 EU/t, and at slice 6 the **material chains**:
 six crushed-dust items with their ore → crushed → dust macerator rows and the
-jar's iron/copper/gold dust-to-ingot smelting rows in the bronze furnace.
+jar's iron/copper/gold dust-to-ingot smelting rows in the bronze furnace, and
+at slice 7 the remaining six crushed-dust/dust pairs (bauxite, chromium, lignite
+coal, manganese, monazite, salt, plus the jar's `sulfur_dust` by-product) with the
+four crushed → dust macerator rows the jar registers for them.
 Everything else in the mod (the other machine families, the blast furnace and
 the rest of the multiblocks, the cable tiers, the generators, the pipes, the
 290-odd material recipes) is a planned gap (below).
@@ -1272,6 +1275,158 @@ smelts in the bronze furnace to one `minecraft:iron_ingot` for exactly
 
 Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
 
+## Slice 7 — the other six crushed dusts and their dusts (2026-12-10)
+
+**Pin** `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package version **0.2.6**.
+
+**The gap it closes.** Slice 6's coverage row: *"the other six crushed dusts
+(bauxite, chromium, lignite_coal, manganese, monazite, salt) and their dusts —
+not ported"*, and `## Next slices` item 2's remainder. Class `content`, tier
+`deep`; shape `machines` (content registrations plus generated table rows), as
+`horizon/docs/modpacks.md` asks.
+
+### The jar inventory, and a second correction to the brief
+
+Read from `Modern-Industrialization-2.5.12.jar` directly. All six pairs exist
+as items — `assets/modern_industrialization/models/item/<mat>_crushed_dust.json`
+and `<mat>_dust.json`, their textures, lang keys (`Bauxite Dust`, `Lignite Coal
+Crushed Dust`, …) and `data/c/tags/item/dusts/<mat>.json` (each naming its own
+dust) — so all twelve items are registered. But the crushed → dust macerator
+rows exist for only four of the six:
+
+| pair | jar crushed → dust macerator row | this port |
+|---|---|---|
+| bauxite | `materials/bauxite/macerator/crushed_dust.json`: eu 2 × 50 ticks, 1 `bauxite_dust` certain + 1 at 50% | **carried** |
+| lignite coal | `materials/macerator/lignite_coal_crushed_to_dust.json`: eu 2 × 100 ticks, 1 lignite dust certain + 1 at 50% + 1 `sulfur_dust` at 50% | **carried** (and `sulfur_dust` registered, its jar texture/model/lang) |
+| monazite | `materials/monazite/macerator/crushed_dust.json`: eu 2 × 50, 1 + 1 at 50% | **carried** |
+| salt | `materials/salt/macerator/crushed_dust.json`: eu 2 × 50, 1 + 1 at 50% | **carried** |
+| chromium | **none** — `materials/centrifuge/chromium_crushed_dust.json` makes it (6 ruby dust → 1 chromium crushed + 2 aluminium dust, eu 16 × 2400) and `materials/chemical_reactor/chromium_hydrochloric_solution.json` consumes it | items registered, **no row invented** |
+| manganese | **none** — `materials/centrifuge/manganese_crushed_dust.json` makes it (6 raw iron → 8 iron dust + 1 manganese crushed, eu 8 × 1200) and `materials/chemical_reactor/manganese_sulfuric_solution.json` consumes it | items registered, **no row invented** |
+
+The four ore → crushed rows the jar registers (`materials/<mat>/macerator/
+ore_to_crushed.json`, eu 2 × 100 → 3 crushed, input tag `c:ores/<mat>`) name
+only the mod's own ore blocks (`data/c/tags/item/ores/<mat>.json`:
+`modern_industrialization:<mat>_ore` + `deepslate_<mat>_ore`), which this port
+does not register — the same shape as quartz's skipped ore row in slice 6, so
+they stay uncarried until those ores exist. Chromium and manganese have no ore
+tag and no ore row at all.
+
+**Counted honestly:** the jar holds 300 macerator-recipe JSON files; this port
+carries 53 macerator rows (from 45 selected jar files, tag-expanded), so **271
+rows remain by the notes' 324 denominator** (324 − 53), nearly all gated on MI
+material items and the MI ores this port does not register.
+
+### What was built
+
+| piece | where |
+|---|---|
+| thirteen items — the six `<mat>_crushed_dust` and six `<mat>_dust` (bauxite, chromium, lignite_coal, manganese, monazite, salt) plus `sulfur_dust` | `assets/`, `data/` (written by `tools/gen_materials.py` extended, `--check` green; textures are the jar's, MIT) |
+| 4 new macerator rows (49 → **53**): crushed → dust for bauxite/monazite/salt (eu 2, 50 ticks, 1 certain + 1 at 50%) and lignite coal (eu 2, 100 ticks, 1 certain + 1 at 50% + sulfur dust at 50%) | `src/runtime.rs` `RECIPES`, generated by `tools/carry_recipes.py` (extended `SELECTED`) |
+
+**Hooks:** none added — registrations plus generated rows, as slices 5–6;
+`cargo horizon-mod check` still counts **358 API items**, `Made for 11cd443`.
+
+### The red proofs (verbatim)
+
+Unit (`sdk-test-red-dusts2.log`, exit **101**: 70 passed, 3 failed):
+
+```
+---- runtime::tests::a_bauxite_crushed_dust_makes_bauxite_dust_for_exactly_100_eu stdout ----
+assertion `left == right` failed: 100 EU at the LV tier's 8 EU/t
+  left: None
+---- runtime::tests::the_other_six_crushed_dust_rows_are_the_jars_rows stdout ----
+modern_industrialization:bauxite_crushed_dust_to_bauxite_dust is carried
+test result: FAILED. 70 passed; 3 failed
+```
+
+In game, the first default run also exposed a harness defect (not a port
+defect): leg G's `grep -qx` whole-line check died by SIGPIPE under `pipefail`
+(`grep -q` exits on the header line, the producing `jq` is killed, the pipeline
+reports 141 though the line matched — reproduced standalone: q-form exit 141,
+full-consume form exit 0). The check now uses `grep -x … >/dev/null`, which
+reads all input; the assertion is unchanged in strength. The failed run is kept
+as `e2e-dusts2-default-red.log`.
+
+### Green
+
+| step | evidence | result |
+|---|---|---|
+| tests | `sdk-test-dusts2.log` | **73 passed**, 0 failed (71 + 2 new) |
+| lints | `sdk-clippy-dusts2.log`, `sdk-fmt-check-dusts2.log` | exit 0, 0 warnings; `cargo fmt --check` clean |
+| check (source) | `sdk-check-src-dusts2.log` | exit 0, `Made for 11cd443`, 358 API items |
+| build 1 + 2 | `sdk-build-dusts2.log`, `sdk-build2-dusts2.log` | **byte-identical** (`cmp`), no packed `Cargo.lock` |
+| package | `sdk-check-dusts2.log` | **182,984 B**, SHA-256 `1f8b0d90adfaedd99f4823784beaf8abda3798bbdefbfbd21648ac007cc06d27`, **282 entries**, `0.2.6 (native-mod, format native-1/11cd443…/e59da909…, for 26.3)` |
+| fits | `sdk-fits-dusts2.log` | `11cd443  made for`, exit 0 |
+| gate | `verify-sdk-package.py` | **1/1** |
+| generators | `gen_materials.py --check` | exit 0 (54 files written first run) |
+| in game | `e2e-dusts2-default.log` | **PASS** + `EXIT:0` (launcher build `native-11cd443-611a047e6dad`, `Compiling modern_industrialization (1 of 1)`, version 0.2.6) |
+| fail-capability | `e2e-dusts2-selftest.log` | **FAIL** + `EXIT:1` (`SELFTEST flipped: the macerator made its bauxite dust for exactly 1000 FE, as it should`) |
+
+Every step ran through `ports/tools/build-slot.sh` with `BUILD_LOCAL=1` — all
+steps, not only check/fits (this port's `AGENTS.md`: the SDK path needs the
+local `.horizon/sdk`, the wasm target and the SDK toolchain the second box
+lacks; the scoped exception the brief allows, as slices 5–6 did) — with
+`HORIZON_SDK_BASE=…/sdk/11cd443/channel` for check/fits/build,
+`CARGO_INCREMENTAL=0`, no `--target-dir`, `rm -f Cargo.lock` before each build.
+The scene is headless; no visual claim is made.
+
+### The in-game leg (quoted from `e2e-dusts2-default.log`, leg Y)
+
+```
+== Y: slice 7's six new crushed dusts are accepted, and bauxite crushed runs for exactly 1000 FE ==
+  give(bauxite_crushed_dust) = {"given":1,"ok":true}
+  give(chromium_crushed_dust) = {"given":1,"ok":true}
+  give(lignite_coal_crushed_dust) = {"given":1,"ok":true}
+  give(manganese_crushed_dust) = {"given":1,"ok":true}
+  give(monazite_crushed_dust) = {"given":1,"ok":true}
+  give(salt_crushed_dust) = {"given":1,"ok":true}
+  give(sulfur_dust) = {"given":1,"ok":true}
+  modern_industrialization:electric_macerator at 12,100,8: 9000/32000 FE (900 EU), progress 0/1000, 0 FE/t, efficiency 0/144, active none, t=7681
+  bauxite_dust count = 1
+  has(12,100,8) modern_industrialization:bauxite_crushed_dust x0: ok
+```
+
+What the numbers prove: all six new crushed dusts (and the sulfur by-product)
+are registered — `ctl give` accepts each, which 0.2.5 refused; one
+`bauxite_crushed_dust` runs to ≥1 `bauxite_dust` (1 this run; the jar's row is
+1 certain + 1 at 50%) for **exactly 1,000 FE** (100 EU, eu 2 × 50 ticks), the
+crushed input consumed. Slices 1–6 legs (macerator, coke oven, hatches, energy
+family, steam pair, slice-6 material chains) run green in the same pass.
+`SELFTEST=material` now inverts leg Y's bauxite assertion (leg Y runs first in
+`material_legs`) and fails `EXIT:1` as required.
+
+### Coverage (every family this slice ships)
+
+| family | state |
+|---|---|
+| the six new crushed-dust items + the six dusts + `sulfur_dust` | **tested** — Y gives all six crushed dusts and `sulfur_dust` (`{"given":1,"ok":true}` each); all thirteen are registered with item model/texture/lang/creative-tab entries |
+| macerator crushed → dust rows (bauxite, monazite, salt, lignite coal) | **tested (1 of 4 in game)** — Y: bauxite crushed → ≥1 bauxite dust for exactly 1,000 FE; the other three are unit-pinned (`the_other_six_crushed_dust_rows_are_the_jars_rows`: eu, duration, the 50% rolls, lignite's sulfur third output) |
+| chromium/manganese crushed dusts | **tested (registration only)** — give-accepted in Y; **no row ported and none invented**: the jar's only rows for them are the centrifuge (making them) and the chemical reactor (consuming them), both machines this port does not have |
+| the four ore → crushed rows (bauxite, lignite coal, monazite, salt) | **not ported** — their `c:ores/<mat>` tags name only the mod's own ore blocks, not yet registered (same recorded reason as quartz's ore row in slice 6) |
+| the remaining ~271 macerator rows | **not ported** — they need MI ingots/plates/gears/rods/wires, the MI ores and the other machine families |
+| slices 1–6 (regression) | **tested** — the full default leg PASSes in the same run, steam and slice-6 material legs included |
+
+### Deviations this slice introduces
+
+1. **No macerator row for chromium or manganese crushed dust** — the brief's
+   premise, corrected against the jar (above), as slice 6 corrected iron's.
+   The items are registered and give-accepted; a macerator run of either does
+   nothing, because no such jar row exists to run. A player notices only that
+   the chemical route is not ported yet.
+2. **`sulfur_dust` is registered** although it was not one of the six pairs:
+   the jar's lignite row outputs it at 50%, so carrying the row faithfully
+   needs the item. It is a jar item (model/texture/lang/tag all in the jar),
+   not an invention.
+3. **The four ore → crushed rows stay uncarried** (MI ore blocks unregistered),
+   so the new crushed dusts are obtainable from the creative tab and `ctl give`
+   only — the same recorded state as quartz crushed dust since slice 6.
+4. **Harness repair in leg G** (`grep -qx` → `grep -x … >/dev/null`): a
+   `pipefail` SIGPIPE race in the e2e script, found by the first run of this
+   slice; assertion strength unchanged (whole-line match retained).
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
+
 ## Next slices (in dependency order)
 
 1. ~~**The steam pair** (`bronze_macerator`, `bronze_furnace`) on the same tick: a
@@ -1284,9 +1439,12 @@ Skills: superpowers/using-superpowers,writing-plans,test-driven-development,syst
    **Partly done (slice 6):** the six crushed dusts whose output exists are
    registered with their ore → crushed → dust rows (macerator 33 → 49 rows)
    and the jar's iron/copper/gold dust-to-ingot rows ride in the bronze
-   furnace (67 → 70). What is left: the other six crushed dusts and their
-   dusts (bauxite, chromium, lignite coal, manganese, monazite, salt), the MI
-   ores their rows read, and the ~275 rows gated on MI material parts.
+   furnace (67 → 70). **All twelve crushed dusts and their dusts are now
+   registered (slice 7, 0.2.6)** with the four further crushed → dust rows the
+   jar registers (macerator 49 → 53); chromium/manganese crushed dusts have no
+   macerator row in the jar (centrifuge/chemical-reactor route). What is left:
+   the MI ores their ore → crushed rows read (bauxite, lignite coal, monazite,
+   salt — and quartz's), and the ~271 rows gated on MI material parts.
 3. **A data-driven recipe type** — **half done (slice 3):** the coke oven's kind is registered, shipped
    as data and readable by another mod (`Host::recipes_of_type`); the oven's own table is still a
    constant. What is left: make the tick read the data (then both jar recipes stop being code).
