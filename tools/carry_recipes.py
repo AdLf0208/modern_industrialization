@@ -59,9 +59,8 @@ SELECTED = [
     # port already registers (coal, diamond, emerald, lapis, quartz) or is
     # vanilla (redstone). Iron has no crushed item in the jar -- its chain is
     # ore -> raw iron -> iron dust, both rows above -- so no iron row is
-    # invented here. Quartz's ore row is not carried: the jar's c:ores/quartz
-    # tag names only the mod's own quartz ore blocks, which this port does
-    # not register, so only its crushed -> dust row is.
+    # invented here. Quartz's ore row was not carried then (its ore block was
+    # unregistered); slice 8 registers it with the other MI ores below.
     ("materials/coal/macerator/ore_to_crushed.json", "c:ores/coal",
      "coal_ore_to_coal_crushed_dust"),
     ("materials/coal/macerator/crushed_dust.json", None, "coal_crushed_dust_to_coal_dust"),
@@ -98,6 +97,21 @@ SELECTED = [
      "monazite_crushed_dust_to_monazite_dust"),
     ("materials/salt/macerator/crushed_dust.json", None,
      "salt_crushed_dust_to_salt_dust"),
+    # Slice 8: the MI ore blocks are registered (gen_materials.py), so the
+    # ore -> crushed rows the jar registers over c:ores/<mat> can be carried.
+    # Each tag holds the stone and deepslate ore blocks (quartz: stone only,
+    # and its row makes 4 crushed dust, eu 2 x 100 like the others).
+    # Chromium and manganese have no ore tag or ore row in the jar.
+    ("materials/bauxite/macerator/ore_to_crushed.json", "c:ores/bauxite",
+     "bauxite_ore_to_bauxite_crushed_dust"),
+    ("materials/lignite_coal/macerator/ore_to_crushed.json", "c:ores/lignite_coal",
+     "lignite_coal_ore_to_lignite_coal_crushed_dust"),
+    ("materials/monazite/macerator/ore_to_crushed.json", "c:ores/monazite",
+     "monazite_ore_to_monazite_crushed_dust"),
+    ("materials/salt/macerator/ore_to_crushed.json", "c:ores/salt",
+     "salt_ore_to_salt_crushed_dust"),
+    ("materials/macerator/quartz_ore_to_crushed.json", "c:ores/quartz",
+     "quartz_ore_to_quartz_crushed_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -118,6 +132,23 @@ TAG_ITEMS = {
     "c:ores/emerald": ["minecraft:emerald_ore", "minecraft:deepslate_emerald_ore"],
     "c:ores/lapis": ["minecraft:lapis_ore", "minecraft:deepslate_lapis_ore"],
     "c:ores/redstone": ["minecraft:redstone_ore", "minecraft:deepslate_redstone_ore"],
+    "c:ores/bauxite": [
+        "modern_industrialization:bauxite_ore",
+        "modern_industrialization:deepslate_bauxite_ore",
+    ],
+    "c:ores/lignite_coal": [
+        "modern_industrialization:lignite_coal_ore",
+        "modern_industrialization:deepslate_lignite_coal_ore",
+    ],
+    "c:ores/monazite": [
+        "modern_industrialization:monazite_ore",
+        "modern_industrialization:deepslate_monazite_ore",
+    ],
+    "c:ores/salt": [
+        "modern_industrialization:salt_ore",
+        "modern_industrialization:deepslate_salt_ore",
+    ],
+    "c:ores/quartz": ["modern_industrialization:quartz_ore"],
 }
 
 

@@ -52,6 +52,16 @@
     "modern_industrialization:monazite_dust",
     "modern_industrialization:salt_crushed_dust",
     "modern_industrialization:salt_dust",
-    "modern_industrialization:sulfur_dust"
+    "modern_industrialization:sulfur_dust",
+    "modern_industrialization:lignite_coal",
+    "modern_industrialization:bauxite_ore",
+    "modern_industrialization:deepslate_bauxite_ore",
+    "modern_industrialization:lignite_coal_ore",
+    "modern_industrialization:deepslate_lignite_coal_ore",
+    "modern_industrialization:monazite_ore",
+    "modern_industrialization:deepslate_monazite_ore",
+    "modern_industrialization:salt_ore",
+    "modern_industrialization:deepslate_salt_ore",
+    "modern_industrialization:quartz_ore"
   ]
 }

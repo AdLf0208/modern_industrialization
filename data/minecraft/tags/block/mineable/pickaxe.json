@@ -20,6 +20,15 @@
     "modern_industrialization:superconductor_energy_input_hatch",
     "modern_industrialization:superconductor_energy_output_hatch",
     "modern_industrialization:bronze_macerator",
-    "modern_industrialization:bronze_furnace"
+    "modern_industrialization:bronze_furnace",
+    "modern_industrialization:bauxite_ore",
+    "modern_industrialization:deepslate_bauxite_ore",
+    "modern_industrialization:lignite_coal_ore",
+    "modern_industrialization:deepslate_lignite_coal_ore",
+    "modern_industrialization:monazite_ore",
+    "modern_industrialization:deepslate_monazite_ore",
+    "modern_industrialization:salt_ore",
+    "modern_industrialization:deepslate_salt_ore",
+    "modern_industrialization:quartz_ore"
   ]
 }

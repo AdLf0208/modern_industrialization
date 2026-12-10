@@ -435,7 +435,10 @@ impl Macerator {
 /// `<mat>_crushed_dust` items whose dust this port registers: ore -> crushed
 /// -> dust). Slice 7 added the four crushed -> dust rows the jar registers
 /// for its other six pairs (bauxite, lignite coal, monazite, salt; chromium
-/// and manganese crushed dusts have no macerator row in the jar). The mod's
+/// and manganese crushed dusts have no macerator row in the jar). Slice 8
+/// added the nine ore -> crushed rows over the registered MI ore blocks
+/// (bauxite, lignite coal, monazite and salt in stone and deepslate, quartz
+/// in stone; eu 2 x 100 to 3 crushed dust, quartz to 4). The mod's
 /// other macerator recipes need its own ingots, plates, gears, rods and
 /// wires, which this port does not register.
 pub const RECIPES: &[MachineRecipe] = &[
@@ -1329,6 +1332,141 @@ pub const RECIPES: &[MachineRecipe] = &[
         ],
         eu: 2,
         duration: 50,
+    },
+    MachineRecipe {
+        // materials/bauxite/macerator/ore_to_crushed.json (tag c:ores/bauxite)
+        id: "modern_industrialization:bauxite_ore_to_bauxite_crushed_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bauxite_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bauxite_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/bauxite/macerator/ore_to_crushed.json (tag c:ores/bauxite)
+        id: "modern_industrialization:bauxite_ore_to_bauxite_crushed_dust_from_deepslate_bauxite_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_bauxite_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bauxite_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/lignite_coal/macerator/ore_to_crushed.json (tag c:ores/lignite_coal)
+        id: "modern_industrialization:lignite_coal_ore_to_lignite_coal_crushed_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:lignite_coal_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lignite_coal_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/lignite_coal/macerator/ore_to_crushed.json (tag c:ores/lignite_coal)
+        id: "modern_industrialization:lignite_coal_ore_to_lignite_coal_crushed_dust_from_deepslate_lignite_coal_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_lignite_coal_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lignite_coal_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/monazite/macerator/ore_to_crushed.json (tag c:ores/monazite)
+        id: "modern_industrialization:monazite_ore_to_monazite_crushed_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:monazite_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:monazite_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/monazite/macerator/ore_to_crushed.json (tag c:ores/monazite)
+        id: "modern_industrialization:monazite_ore_to_monazite_crushed_dust_from_deepslate_monazite_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_monazite_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:monazite_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/salt/macerator/ore_to_crushed.json (tag c:ores/salt)
+        id: "modern_industrialization:salt_ore_to_salt_crushed_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:salt_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:salt_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/salt/macerator/ore_to_crushed.json (tag c:ores/salt)
+        id: "modern_industrialization:salt_ore_to_salt_crushed_dust_from_deepslate_salt_ore",
+        inputs: &[Input {
+            item: "modern_industrialization:deepslate_salt_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:salt_crushed_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/quartz_ore_to_crushed.json (tag c:ores/quartz)
+        id: "modern_industrialization:quartz_ore_to_quartz_crushed_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:quartz_ore",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:quartz_crushed_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
     },
 ];
 
@@ -4150,9 +4288,10 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            53,
+            62,
             "33 carried rows plus the 16 slice-6 crushed-chain rows (10 ore variants, 6 crushed) \
-             plus the 4 slice-7 crushed-to-dust rows the jar registers"
+             plus the 4 slice-7 crushed-to-dust rows the jar registers \
+             plus the 9 slice-8 MI ore-to-crushed rows (8 stone/deepslate variants and quartz)"
         );
     }
 
@@ -4267,6 +4406,119 @@ mod tests {
             "the input was consumed"
         );
         assert_eq!(machine.energy, 10_000 - 100 * FE_PER_EU, "100 EU = 1000 FE");
+    }
+
+    #[test]
+    fn the_mi_ore_to_crushed_rows_are_the_jars_rows() {
+        // Slice 8. Jar 2.5.12 registers, for each of bauxite, lignite_coal,
+        // monazite and salt, materials/<mat>/macerator/ore_to_crushed.json
+        // (eu 2 x 100 ticks, input tag c:ores/<mat>, 3 <mat>_crushed_dust out)
+        // and materials/macerator/quartz_ore_to_crushed.json (eu 2 x 100,
+        // c:ores/quartz, 4 quartz_crushed_dust out). Each c:ores/<mat> tag
+        // holds the mod's own stone and deepslate ore blocks (quartz: stone
+        // only), so each jar file is two carried rows (quartz: one). No
+        // chromium or manganese ore tag or ore row exists in the jar.
+        let rows: &[(&str, &str, &str, u32)] = &[
+            (
+                "modern_industrialization:bauxite_ore_to_bauxite_crushed_dust",
+                "modern_industrialization:bauxite_ore",
+                "modern_industrialization:bauxite_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:bauxite_ore_to_bauxite_crushed_dust_from_deepslate_bauxite_ore",
+                "modern_industrialization:deepslate_bauxite_ore",
+                "modern_industrialization:bauxite_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:lignite_coal_ore_to_lignite_coal_crushed_dust",
+                "modern_industrialization:lignite_coal_ore",
+                "modern_industrialization:lignite_coal_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:lignite_coal_ore_to_lignite_coal_crushed_dust_from_deepslate_lignite_coal_ore",
+                "modern_industrialization:deepslate_lignite_coal_ore",
+                "modern_industrialization:lignite_coal_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:monazite_ore_to_monazite_crushed_dust",
+                "modern_industrialization:monazite_ore",
+                "modern_industrialization:monazite_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:monazite_ore_to_monazite_crushed_dust_from_deepslate_monazite_ore",
+                "modern_industrialization:deepslate_monazite_ore",
+                "modern_industrialization:monazite_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:salt_ore_to_salt_crushed_dust",
+                "modern_industrialization:salt_ore",
+                "modern_industrialization:salt_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:salt_ore_to_salt_crushed_dust_from_deepslate_salt_ore",
+                "modern_industrialization:deepslate_salt_ore",
+                "modern_industrialization:salt_crushed_dust",
+                3,
+            ),
+            (
+                "modern_industrialization:quartz_ore_to_quartz_crushed_dust",
+                "modern_industrialization:quartz_ore",
+                "modern_industrialization:quartz_crushed_dust",
+                4,
+            ),
+        ];
+        for &(id, input, output, amount) in rows {
+            let row = recipe(id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(
+                (row.eu, row.duration),
+                (2, 100),
+                "{id}: the jar's eu x duration"
+            );
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}: its ore block");
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}");
+            assert_eq!(row.outputs[0].item, output, "{id}: its crushed dust");
+            assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        assert!(
+            RECIPES
+                .iter()
+                .all(|row| !row.inputs[0].item.contains("chromium_ore")
+                    && !row.inputs[0].item.contains("manganese_ore")),
+            "the jar registers no chromium or manganese ore row"
+        );
+    }
+
+    #[test]
+    fn a_bauxite_ore_makes_three_bauxite_crushed_dust_for_exactly_200_eu() {
+        // materials/bauxite/macerator/ore_to_crushed.json: eu 2 x 100 ticks =
+        // 200 EU; at the LV tier's 8 EU/t that is 25 ticks.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:bauxite_ore", 1)]);
+        let mut crafted = None;
+        for tick in 1..=40 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(
+            bench.out("modern_industrialization:bauxite_crushed_dust"),
+            3,
+            "the jar's three crushed dust"
+        );
+        assert_eq!(bench.held("modern_industrialization:bauxite_ore"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
     }
 
     #[test]
