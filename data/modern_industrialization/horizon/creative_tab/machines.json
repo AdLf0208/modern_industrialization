@@ -347,6 +347,13 @@
     "modern_industrialization:stainless_steel_large_plate",
     "modern_industrialization:steel_large_plate",
     "modern_industrialization:titanium_large_plate",
-    "modern_industrialization:tungsten_large_plate"
+    "modern_industrialization:tungsten_large_plate",
+    "modern_industrialization:aluminum_drill_head",
+    "modern_industrialization:bronze_drill_head",
+    "modern_industrialization:copper_drill_head",
+    "modern_industrialization:gold_drill_head",
+    "modern_industrialization:stainless_steel_drill_head",
+    "modern_industrialization:steel_drill_head",
+    "modern_industrialization:titanium_drill_head"
   ]
 }

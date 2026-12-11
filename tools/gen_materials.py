@@ -402,6 +402,18 @@ ITEMS = [
     ("steel_large_plate", "Steel Large Plate"),
     ("titanium_large_plate", "Titanium Large Plate"),
     ("tungsten_large_plate", "Tungsten Large Plate"),
+    # Slice 22: the jar's 7 plain <mat>_drill_head items (item model,
+    # texture and lang key each in the jar). Every row's
+    # <mat>_tiny_dust output was already registered from slice 14's
+    # bolt set, so no new tiny dust lands here. The jar ships no
+    # c:drill_heads tag.
+    ("aluminum_drill_head", "Aluminum Drill Head"),
+    ("bronze_drill_head", "Bronze Drill Head"),
+    ("copper_drill_head", "Copper Drill Head"),
+    ("gold_drill_head", "Gold Drill Head"),
+    ("stainless_steel_drill_head", "Stainless Steel Drill Head"),
+    ("steel_drill_head", "Steel Drill Head"),
+    ("titanium_drill_head", "Titanium Drill Head"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

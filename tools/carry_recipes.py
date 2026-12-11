@@ -600,6 +600,25 @@ SELECTED = [
      "titanium_large_plate_to_titanium_dust"),
     ("materials/tungsten/macerator/large_plate.json", None,
      "tungsten_large_plate_to_tungsten_dust"),
+    # Slice 22: the jar's 7 materials/<mat>/macerator/drill_head.json
+    # rows (eu 2, one <mat>_drill_head in, two certain output entries
+    # of <mat>_tiny_dust: 64 and 3, totalling 67; aluminum/steel 200t,
+    # bronze/copper/gold 100t, stainless_steel/titanium 400t). Every
+    # tiny-dust output already exists in this port (slice 14).
+    ("materials/aluminum/macerator/drill_head.json", None,
+     "aluminum_drill_head_to_aluminum_tiny_dust"),
+    ("materials/bronze/macerator/drill_head.json", None,
+     "bronze_drill_head_to_bronze_tiny_dust"),
+    ("materials/copper/macerator/drill_head.json", None,
+     "copper_drill_head_to_copper_tiny_dust"),
+    ("materials/gold/macerator/drill_head.json", None,
+     "gold_drill_head_to_gold_tiny_dust"),
+    ("materials/stainless_steel/macerator/drill_head.json", None,
+     "stainless_steel_drill_head_to_stainless_steel_tiny_dust"),
+    ("materials/steel/macerator/drill_head.json", None,
+     "steel_drill_head_to_steel_tiny_dust"),
+    ("materials/titanium/macerator/drill_head.json", None,
+     "titanium_drill_head_to_titanium_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

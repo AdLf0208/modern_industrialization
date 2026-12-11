@@ -4818,6 +4818,160 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 800,
     },
+    MachineRecipe {
+        // materials/aluminum/macerator/drill_head.json
+        id: "modern_industrialization:aluminum_drill_head_to_aluminum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:aluminum_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:aluminum_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/bronze/macerator/drill_head.json
+        id: "modern_industrialization:bronze_drill_head_to_bronze_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:bronze_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:bronze_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/drill_head.json
+        id: "modern_industrialization:copper_drill_head_to_copper_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:copper_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:copper_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/macerator/drill_head.json
+        id: "modern_industrialization:gold_drill_head_to_gold_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:gold_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:gold_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/drill_head.json
+        id: "modern_industrialization:stainless_steel_drill_head_to_stainless_steel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:stainless_steel_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:stainless_steel_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/macerator/drill_head.json
+        id: "modern_industrialization:steel_drill_head_to_steel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:steel_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:steel_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/drill_head.json
+        id: "modern_industrialization:titanium_drill_head_to_titanium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_drill_head",
+            amount: 1,
+        }],
+        outputs: &[
+            Output {
+                item: "modern_industrialization:titanium_tiny_dust",
+                amount: 64,
+                permille: 10000,
+            },
+            Output {
+                item: "modern_industrialization:titanium_tiny_dust",
+                amount: 3,
+                permille: 10000,
+            },
+        ],
+        eu: 2,
+        duration: 400,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -7941,9 +8095,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            280,
-            "271 rows through slice 20 plus the 9 slice-21 large-plate rows \
-             (one per jar materials/<mat>/macerator/large_plate.json)"
+            287,
+            "280 rows through slice 21 plus the 7 slice-22 drill-head rows \
+             (one per jar materials/<mat>/macerator/drill_head.json)"
         );
     }
 
@@ -9397,6 +9551,80 @@ mod tests {
                     row.id,
                     input.item
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn an_aluminum_drill_head_makes_sixty_seven_tiny_dust_for_exactly_400_eu() {
+        // Slice 22. materials/aluminum/macerator/drill_head.json: eu 2 x
+        // 200 ticks = 400 EU, one aluminum_drill_head to 64 + 3 = 67
+        // aluminum_tiny_dust certain (the jar declares two output entries,
+        // 64 and 3, of the same item). At the LV tier's 8 EU/t that is 50
+        // ticks, so 10,000 FE reads 6,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_drill_head", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_tiny_dust"), 67);
+        assert_eq!(
+            bench.held("modern_industrialization:aluminum_drill_head"),
+            0
+        );
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_drill_head_rows_are_the_jars_rows() {
+        // Slice 22. Jar 2.5.12 registers 7
+        // materials/<mat>/macerator/drill_head.json files (eu 2, one
+        // <mat>_drill_head in, two certain output entries of the same
+        // <mat>_tiny_dust: 64 and 3, totalling 67; no chance output).
+        // Every tiny-dust output already exists in this port (slice 14's
+        // bolt set), so no carried row outputs an unregistered item.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("bronze", 100),
+            ("copper", 100),
+            ("gold", 100),
+            ("stainless_steel", 400),
+            ("steel", 200),
+            ("titanium", 400),
+        ];
+        assert_eq!(rows.len(), 7, "the jar's 7 drill-head materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_drill_head_to_{mat}_tiny_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_drill_head"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 2, "{id}: the jar's two output entries");
+            assert_eq!(row.outputs[0].amount, 64, "{id}: the jar's first amount");
+            assert_eq!(row.outputs[1].amount, 3, "{id}: the jar's second amount");
+            assert_eq!(
+                row.outputs[0].amount + row.outputs[1].amount,
+                67,
+                "{id}: 64 + 3 tiny dust"
+            );
+            for output in row.outputs.iter() {
+                assert_eq!(
+                    output.item,
+                    format!("modern_industrialization:{mat}_tiny_dust"),
+                    "{id}: its output item"
+                );
+                assert_eq!(output.permille, PROBABILITY_SCALE, "{id}: certain");
             }
         }
     }
