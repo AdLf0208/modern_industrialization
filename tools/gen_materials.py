@@ -385,6 +385,23 @@ ITEMS = [
     ("steel_curved_plate", "Steel Curved Plate"),
     ("tin_curved_plate", "Tin Curved Plate"),
     ("titanium_curved_plate", "Titanium Curved Plate"),
+    # Slice 21: the jar's 9 plain <mat>_large_plate items that have a
+    # macerator row (item model, texture and lang key each in the jar).
+    # Every row's <mat>_dust output was already registered (carbon_dust
+    # slice 12, the rest slices 6/9), so no new dust lands here. The jar's
+    # other two large-plate items, blastproof_alloy_large_plate and
+    # nuclear_alloy_large_plate, have no macerator row, so they are not
+    # registered here (the slice-11/12/20 pattern for row-less items).
+    # The jar ships no c:large_plates tag.
+    ("aluminum_large_plate", "Aluminum Large Plate"),
+    ("carbon_large_plate", "Carbon Large Plate"),
+    ("diamond_large_plate", "Diamond Large Plate"),
+    ("invar_large_plate", "Invar Large Plate"),
+    ("iron_large_plate", "Iron Large Plate"),
+    ("stainless_steel_large_plate", "Stainless Steel Large Plate"),
+    ("steel_large_plate", "Steel Large Plate"),
+    ("titanium_large_plate", "Titanium Large Plate"),
+    ("tungsten_large_plate", "Tungsten Large Plate"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

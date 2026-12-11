@@ -4683,6 +4683,141 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 400,
     },
+    MachineRecipe {
+        // materials/aluminum/macerator/large_plate.json
+        id: "modern_industrialization:aluminum_large_plate_to_aluminum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/carbon/macerator/large_plate.json
+        id: "modern_industrialization:carbon_large_plate_to_carbon_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:carbon_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:carbon_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/diamond/macerator/large_plate.json
+        id: "modern_industrialization:diamond_large_plate_to_diamond_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:diamond_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:diamond_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/invar/macerator/large_plate.json
+        id: "modern_industrialization:invar_large_plate_to_invar_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iron/macerator/large_plate.json
+        id: "modern_industrialization:iron_large_plate_to_iron_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/large_plate.json
+        id: "modern_industrialization:stainless_steel_large_plate_to_stainless_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/macerator/large_plate.json
+        id: "modern_industrialization:steel_large_plate_to_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/large_plate.json
+        id: "modern_industrialization:titanium_large_plate_to_titanium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tungsten/macerator/large_plate.json
+        id: "modern_industrialization:tungsten_large_plate_to_tungsten_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_large_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -7806,9 +7941,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            271,
-            "261 rows through slice 19 plus the 10 slice-20 curved-plate rows \
-             (one per jar materials/<mat>/macerator/curved_plate.json)"
+            280,
+            "271 rows through slice 20 plus the 9 slice-21 large-plate rows \
+             (one per jar materials/<mat>/macerator/large_plate.json)"
         );
     }
 
@@ -9178,6 +9313,87 @@ mod tests {
                 assert!(
                     input.item != "modern_industrialization:blastproof_alloy_curved_plate",
                     "{}: blastproof_alloy_curved_plate has no jar macerator row (input {})",
+                    row.id,
+                    input.item
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_aluminum_large_plate_makes_four_aluminum_dust_for_exactly_400_eu() {
+        // Slice 21. materials/aluminum/macerator/large_plate.json: eu 2 x
+        // 200 ticks = 400 EU, one aluminum_large_plate to four
+        // aluminum_dust certain. At the LV tier's 8 EU/t that is 50 ticks,
+        // so 10,000 FE reads 6,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_large_plate", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_dust"), 4);
+        assert_eq!(
+            bench.held("modern_industrialization:aluminum_large_plate"),
+            0
+        );
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_large_plate_rows_are_the_jars_rows() {
+        // Slice 21. Jar 2.5.12 registers 9
+        // materials/<mat>/macerator/large_plate.json files (eu 2, one
+        // <mat>_large_plate in, four <mat>_dust certain out, no chance
+        // output). Every dust output already exists in this port
+        // (carbon_dust slice 12, the rest slices 6/9), so no carried row
+        // outputs an unregistered item. The jar's other two large-plate
+        // items, blastproof_alloy_large_plate and nuclear_alloy_large_plate,
+        // have item model/texture/lang keys but NO macerator row, so they
+        // stay out and no row names them.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("carbon", 100),
+            ("diamond", 800),
+            ("invar", 200),
+            ("iron", 200),
+            ("stainless_steel", 400),
+            ("steel", 200),
+            ("titanium", 400),
+            ("tungsten", 800),
+        ];
+        assert_eq!(rows.len(), 9, "the jar's 9 large-plate materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_large_plate_to_{mat}_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_large_plate"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one certain output entry");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].amount, 4, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        for row in RECIPES.iter() {
+            for input in row.inputs {
+                assert!(
+                    input.item != "modern_industrialization:blastproof_alloy_large_plate"
+                        && input.item != "modern_industrialization:nuclear_alloy_large_plate",
+                    "{}: blastproof/nuclear_alloy large plates have no jar macerator row (input {})",
                     row.id,
                     input.item
                 );

@@ -338,6 +338,15 @@
     "modern_industrialization:stainless_steel_curved_plate",
     "modern_industrialization:steel_curved_plate",
     "modern_industrialization:tin_curved_plate",
-    "modern_industrialization:titanium_curved_plate"
+    "modern_industrialization:titanium_curved_plate",
+    "modern_industrialization:aluminum_large_plate",
+    "modern_industrialization:carbon_large_plate",
+    "modern_industrialization:diamond_large_plate",
+    "modern_industrialization:invar_large_plate",
+    "modern_industrialization:iron_large_plate",
+    "modern_industrialization:stainless_steel_large_plate",
+    "modern_industrialization:steel_large_plate",
+    "modern_industrialization:titanium_large_plate",
+    "modern_industrialization:tungsten_large_plate"
   ]
 }

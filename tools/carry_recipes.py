@@ -575,6 +575,31 @@ SELECTED = [
      "tin_curved_plate_to_tin_dust"),
     ("materials/titanium/macerator/curved_plate.json", None,
      "titanium_curved_plate_to_titanium_dust"),
+    # Slice 21: the jar's 9 materials/<mat>/macerator/large_plate.json
+    # rows (eu 2, one <mat>_large_plate in, four <mat>_dust certain out;
+    # aluminum/invar/iron/steel 200t, carbon 100t,
+    # stainless_steel/titanium 400t, diamond/tungsten 800t). Every dust
+    # output already exists in this port. The jar's other two large-plate
+    # items, blastproof_alloy_large_plate and nuclear_alloy_large_plate,
+    # have no macerator row, so no row is invented for them.
+    ("materials/aluminum/macerator/large_plate.json", None,
+     "aluminum_large_plate_to_aluminum_dust"),
+    ("materials/carbon/macerator/large_plate.json", None,
+     "carbon_large_plate_to_carbon_dust"),
+    ("materials/diamond/macerator/large_plate.json", None,
+     "diamond_large_plate_to_diamond_dust"),
+    ("materials/invar/macerator/large_plate.json", None,
+     "invar_large_plate_to_invar_dust"),
+    ("materials/iron/macerator/large_plate.json", None,
+     "iron_large_plate_to_iron_dust"),
+    ("materials/stainless_steel/macerator/large_plate.json", None,
+     "stainless_steel_large_plate_to_stainless_steel_dust"),
+    ("materials/steel/macerator/large_plate.json", None,
+     "steel_large_plate_to_steel_dust"),
+    ("materials/titanium/macerator/large_plate.json", None,
+     "titanium_large_plate_to_titanium_dust"),
+    ("materials/tungsten/macerator/large_plate.json", None,
+     "tungsten_large_plate_to_tungsten_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
