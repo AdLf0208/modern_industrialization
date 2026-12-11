@@ -300,6 +300,20 @@ ITEMS = [
     ("platinum_tiny_dust", "Platinum Tiny Dust"),
     ("silver_tiny_dust", "Silver Tiny Dust"),
     ("superconductor_tiny_dust", "Superconductor Tiny Dust"),
+    # Slice 18: the jar's 10 plain <mat>_ring items (item model, texture
+    # and lang key each in the jar). Every ring row's tiny-dust output
+    # was already registered from slice 14's bolt set, so no new tiny
+    # dust lands here. The jar ships no c:rings tag.
+    ("aluminum_ring", "Aluminum Ring"),
+    ("bronze_ring", "Bronze Ring"),
+    ("copper_ring", "Copper Ring"),
+    ("gold_ring", "Gold Ring"),
+    ("invar_ring", "Invar Ring"),
+    ("iron_ring", "Iron Ring"),
+    ("stainless_steel_ring", "Stainless Steel Ring"),
+    ("steel_ring", "Steel Ring"),
+    ("tin_ring", "Tin Ring"),
+    ("titanium_ring", "Titanium Ring"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

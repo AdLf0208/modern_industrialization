@@ -448,6 +448,31 @@ SELECTED = [
      "superconductor_wire_to_superconductor_tiny_dust"),
     ("materials/tin/macerator/wire.json", None,
      "tin_wire_to_tin_tiny_dust"),
+    # Slice 18: the jar's 10 materials/<mat>/macerator/ring.json rows
+    # (eu 2, one <mat>_ring in, four <mat>_tiny_dust certain out;
+    # durations 100-400 per material, aluminum 200). Inputs are the MI
+    # ring items themselves, not a tag; every tiny-dust output was
+    # already registered from slice 14, so no new tiny dust lands here.
+    ("materials/aluminum/macerator/ring.json", None,
+     "aluminum_ring_to_aluminum_tiny_dust"),
+    ("materials/bronze/macerator/ring.json", None,
+     "bronze_ring_to_bronze_tiny_dust"),
+    ("materials/copper/macerator/ring.json", None,
+     "copper_ring_to_copper_tiny_dust"),
+    ("materials/gold/macerator/ring.json", None,
+     "gold_ring_to_gold_tiny_dust"),
+    ("materials/invar/macerator/ring.json", None,
+     "invar_ring_to_invar_tiny_dust"),
+    ("materials/iron/macerator/ring.json", None,
+     "iron_ring_to_iron_tiny_dust"),
+    ("materials/stainless_steel/macerator/ring.json", None,
+     "stainless_steel_ring_to_stainless_steel_tiny_dust"),
+    ("materials/steel/macerator/ring.json", None,
+     "steel_ring_to_steel_tiny_dust"),
+    ("materials/tin/macerator/ring.json", None,
+     "tin_ring_to_tin_tiny_dust"),
+    ("materials/titanium/macerator/ring.json", None,
+     "titanium_ring_to_titanium_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
