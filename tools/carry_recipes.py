@@ -548,6 +548,33 @@ SELECTED = [
      "uranium_235_nugget_to_uranium_235_tiny_dust"),
     ("materials/uranium_238/macerator/nugget.json", "c:nuggets/uranium_238",
      "uranium_238_nugget_to_uranium_238_tiny_dust"),
+    # Slice 20: the jar's 10 materials/<mat>/macerator/curved_plate.json
+    # rows (eu 2, one <mat>_curved_plate in, one <mat>_dust certain out;
+    # durations 100-800 per material, aluminum/steel 200). Every dust
+    # output already exists in this port (slice 9). The jar's 11th
+    # curved-plate item, blastproof_alloy_curved_plate, has no
+    # macerator row (and no blastproof_alloy_dust), so no row is
+    # invented for it.
+    ("materials/aluminum/macerator/curved_plate.json", None,
+     "aluminum_curved_plate_to_aluminum_dust"),
+    ("materials/battery_alloy/macerator/curved_plate.json", None,
+     "battery_alloy_curved_plate_to_battery_alloy_dust"),
+    ("materials/bronze/macerator/curved_plate.json", None,
+     "bronze_curved_plate_to_bronze_dust"),
+    ("materials/copper/macerator/curved_plate.json", None,
+     "copper_curved_plate_to_copper_dust"),
+    ("materials/gold/macerator/curved_plate.json", None,
+     "gold_curved_plate_to_gold_dust"),
+    ("materials/iridium/macerator/curved_plate.json", None,
+     "iridium_curved_plate_to_iridium_dust"),
+    ("materials/stainless_steel/macerator/curved_plate.json", None,
+     "stainless_steel_curved_plate_to_stainless_steel_dust"),
+    ("materials/steel/macerator/curved_plate.json", None,
+     "steel_curved_plate_to_steel_dust"),
+    ("materials/tin/macerator/curved_plate.json", None,
+     "tin_curved_plate_to_tin_dust"),
+    ("materials/titanium/macerator/curved_plate.json", None,
+     "titanium_curved_plate_to_titanium_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

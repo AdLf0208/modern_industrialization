@@ -1,11 +1,11 @@
-# Package receipt — modern_industrialization 0.2.18
+# Package receipt — modern_industrialization 0.2.19
 
 | field | value |
 |---|---|
-| version | `0.2.18` |
+| version | `0.2.19` |
 | file | `modern_industrialization.hmod` |
-| bytes | 674,309 |
-| sha256 | `8bd16a9df91ee96c81092c12d6a59cd851fd688376aac233a33121279dd8f617` |
+| bytes | 691,275 |
+| sha256 | `07896b69e251349aa37f17f937a8ebcc27afc1c165e0fb7ef90055288f07e0be` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` |

@@ -328,6 +328,16 @@
     "modern_industrialization:silicon_tiny_dust",
     "modern_industrialization:tungsten_tiny_dust",
     "modern_industrialization:uranium_235_tiny_dust",
-    "modern_industrialization:uranium_238_tiny_dust"
+    "modern_industrialization:uranium_238_tiny_dust",
+    "modern_industrialization:aluminum_curved_plate",
+    "modern_industrialization:battery_alloy_curved_plate",
+    "modern_industrialization:bronze_curved_plate",
+    "modern_industrialization:copper_curved_plate",
+    "modern_industrialization:gold_curved_plate",
+    "modern_industrialization:iridium_curved_plate",
+    "modern_industrialization:stainless_steel_curved_plate",
+    "modern_industrialization:steel_curved_plate",
+    "modern_industrialization:tin_curved_plate",
+    "modern_industrialization:titanium_curved_plate"
   ]
 }
