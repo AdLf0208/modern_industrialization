@@ -383,6 +383,45 @@ SELECTED = [
      "tin_bolt_to_tin_tiny_dust"),
     ("materials/titanium/macerator/bolt.json", None,
      "titanium_bolt_to_titanium_tiny_dust"),
+    # Slice 15: the jar's 16 materials/<mat>/macerator/rod.json rows
+    # (eu 2, one c:rods/<mat> rod in, four <mat>_tiny_dust certain out;
+    # durations 100-800 per material, aluminum 200). Each tag holds this
+    # port's <mat>_rod item alone; the six new tiny-dust outputs are
+    # registered in gen_materials.py with this slice. The jar's
+    # *_fuel_rod / cadmium_control_rod items have no macerator row and
+    # stay out.
+    ("materials/aluminum/macerator/rod.json", "c:rods/aluminum",
+     "aluminum_rod_to_aluminum_tiny_dust"),
+    ("materials/bronze/macerator/rod.json", "c:rods/bronze",
+     "bronze_rod_to_bronze_tiny_dust"),
+    ("materials/cadmium/macerator/rod.json", "c:rods/cadmium",
+     "cadmium_rod_to_cadmium_tiny_dust"),
+    ("materials/copper/macerator/rod.json", "c:rods/copper",
+     "copper_rod_to_copper_tiny_dust"),
+    ("materials/gold/macerator/rod.json", "c:rods/gold",
+     "gold_rod_to_gold_tiny_dust"),
+    ("materials/he_mox/macerator/rod.json", "c:rods/he_mox",
+     "he_mox_rod_to_he_mox_tiny_dust"),
+    ("materials/he_uranium/macerator/rod.json", "c:rods/he_uranium",
+     "he_uranium_rod_to_he_uranium_tiny_dust"),
+    ("materials/invar/macerator/rod.json", "c:rods/invar",
+     "invar_rod_to_invar_tiny_dust"),
+    ("materials/iron/macerator/rod.json", "c:rods/iron",
+     "iron_rod_to_iron_tiny_dust"),
+    ("materials/le_mox/macerator/rod.json", "c:rods/le_mox",
+     "le_mox_rod_to_le_mox_tiny_dust"),
+    ("materials/le_uranium/macerator/rod.json", "c:rods/le_uranium",
+     "le_uranium_rod_to_le_uranium_tiny_dust"),
+    ("materials/stainless_steel/macerator/rod.json", "c:rods/stainless_steel",
+     "stainless_steel_rod_to_stainless_steel_tiny_dust"),
+    ("materials/steel/macerator/rod.json", "c:rods/steel",
+     "steel_rod_to_steel_tiny_dust"),
+    ("materials/tin/macerator/rod.json", "c:rods/tin",
+     "tin_rod_to_tin_tiny_dust"),
+    ("materials/titanium/macerator/rod.json", "c:rods/titanium",
+     "titanium_rod_to_titanium_tiny_dust"),
+    ("materials/uranium/macerator/rod.json", "c:rods/uranium",
+     "uranium_rod_to_uranium_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -526,6 +565,22 @@ TAG_ITEMS = {
     "c:gears/steel": ["modern_industrialization:steel_gear"],
     "c:gears/tin": ["modern_industrialization:tin_gear"],
     "c:gears/titanium": ["modern_industrialization:titanium_gear"],
+    "c:rods/aluminum": ["modern_industrialization:aluminum_rod"],
+    "c:rods/bronze": ["modern_industrialization:bronze_rod"],
+    "c:rods/cadmium": ["modern_industrialization:cadmium_rod"],
+    "c:rods/copper": ["modern_industrialization:copper_rod"],
+    "c:rods/gold": ["modern_industrialization:gold_rod"],
+    "c:rods/he_mox": ["modern_industrialization:he_mox_rod"],
+    "c:rods/he_uranium": ["modern_industrialization:he_uranium_rod"],
+    "c:rods/invar": ["modern_industrialization:invar_rod"],
+    "c:rods/iron": ["modern_industrialization:iron_rod"],
+    "c:rods/le_mox": ["modern_industrialization:le_mox_rod"],
+    "c:rods/le_uranium": ["modern_industrialization:le_uranium_rod"],
+    "c:rods/stainless_steel": ["modern_industrialization:stainless_steel_rod"],
+    "c:rods/steel": ["modern_industrialization:steel_rod"],
+    "c:rods/tin": ["modern_industrialization:tin_rod"],
+    "c:rods/titanium": ["modern_industrialization:titanium_rod"],
+    "c:rods/uranium": ["modern_industrialization:uranium_rod"],
 }
 
 

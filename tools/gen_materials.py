@@ -248,6 +248,34 @@ ITEMS = [
     ("steel_tiny_dust", "Steel Tiny Dust"),
     ("tin_tiny_dust", "Tin Tiny Dust"),
     ("titanium_tiny_dust", "Titanium Tiny Dust"),
+    # Slice 15: the jar's 16 plain <mat>_rod items and the 6 additional
+    # <mat>_tiny_dust items their macerator rows output (cadmium,
+    # he_mox, he_uranium, le_mox, le_uranium, uranium; the other ten
+    # tiny dusts exist from slice 14). Item model, texture and lang key
+    # each in the jar. The jar's *_fuel_rod / cadmium_control_rod items
+    # are not macerator inputs and stay out.
+    ("aluminum_rod", "Aluminum Rod"),
+    ("bronze_rod", "Bronze Rod"),
+    ("cadmium_rod", "Cadmium Rod"),
+    ("copper_rod", "Copper Rod"),
+    ("gold_rod", "Gold Rod"),
+    ("he_mox_rod", "HE Mox Rod"),
+    ("he_uranium_rod", "HE Uranium Rod"),
+    ("invar_rod", "Invar Rod"),
+    ("iron_rod", "Iron Rod"),
+    ("le_mox_rod", "LE Mox Rod"),
+    ("le_uranium_rod", "LE Uranium Rod"),
+    ("stainless_steel_rod", "Stainless Steel Rod"),
+    ("steel_rod", "Steel Rod"),
+    ("tin_rod", "Tin Rod"),
+    ("titanium_rod", "Titanium Rod"),
+    ("uranium_rod", "Uranium Rod"),
+    ("cadmium_tiny_dust", "Cadmium Tiny Dust"),
+    ("he_mox_tiny_dust", "HE Mox Tiny Dust"),
+    ("he_uranium_tiny_dust", "HE Uranium Tiny Dust"),
+    ("le_mox_tiny_dust", "LE Mox Tiny Dust"),
+    ("le_uranium_tiny_dust", "LE Uranium Tiny Dust"),
+    ("uranium_tiny_dust", "Uranium Tiny Dust"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -309,7 +337,11 @@ GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stai
 # Slice 14: the per-material c:tiny_dusts/<mat> tags the jar ships for
 # the 10 tiny dusts registered here (data/c/tags/item/tiny_dusts/<mat>.json
 # naming the tiny dust alone). The jar ships no c:bolts tag.
-TINY_DUST_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stainless_steel', 'steel', 'tin', 'titanium']
+TINY_DUST_MATERIALS = ['aluminum', 'bronze', 'cadmium', 'copper', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'le_mox', 'le_uranium', 'stainless_steel', 'steel', 'tin', 'titanium', 'uranium']
+# Slice 15: the per-material c:rods/<mat> tags the jar ships for the 16
+# plain rods registered here (data/c/tags/item/rods/<mat>.json naming
+# the rod alone).
+ROD_MATERIALS = ['aluminum', 'bronze', 'cadmium', 'copper', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'le_mox', 'le_uranium', 'stainless_steel', 'steel', 'tin', 'titanium', 'uranium']
 RAW_MATERIALS = ['antimony', 'iridium', 'lead', 'nickel', 'silver', 'tin', 'tungsten', 'uranium', 'platinum', 'titanium']
 
 
@@ -438,6 +470,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in TINY_DUST_MATERIALS:
         path = PORT / f"data/c/tags/item/tiny_dusts/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_tiny_dust"]})
+    for mat in ROD_MATERIALS:
+        path = PORT / f"data/c/tags/item/rods/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_rod"]})
     return files
 
 
