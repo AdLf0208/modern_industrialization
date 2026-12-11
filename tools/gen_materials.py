@@ -314,6 +314,59 @@ ITEMS = [
     ("steel_ring", "Steel Ring"),
     ("tin_ring", "Tin Ring"),
     ("titanium_ring", "Titanium Ring"),
+    # Slice 19: the jar's 32 MI <mat>_nugget items (item model, texture
+    # and lang key each in the jar; data/c/tags/item/nuggets/<mat>.json
+    # naming each alone) and the 12 additional <mat>_tiny_dust items
+    # their macerator rows output (antimony, battery_alloy, beryllium,
+    # chromium, iridium, lead, nickel, plutonium, silicon, tungsten,
+    # uranium_235, uranium_238; the other 22 nugget outputs exist).
+    # Iron and gold have NO MI nugget item in the jar (no model,
+    # texture, lang key or nuggets tag), so no iron_nugget/gold_nugget
+    # is registered here; their nugget rows take the vanilla nuggets.
+    ("aluminum_nugget", "Aluminum Nugget"),
+    ("annealed_copper_nugget", "Annealed Copper Nugget"),
+    ("antimony_nugget", "Antimony Nugget"),
+    ("battery_alloy_nugget", "Battery Alloy Nugget"),
+    ("beryllium_nugget", "Beryllium Nugget"),
+    ("bronze_nugget", "Bronze Nugget"),
+    ("chromium_nugget", "Chromium Nugget"),
+    ("copper_nugget", "Copper Nugget"),
+    ("cupronickel_nugget", "Cupronickel Nugget"),
+    ("electrum_nugget", "Electrum Nugget"),
+    ("he_mox_nugget", "HE Mox Nugget"),
+    ("he_uranium_nugget", "HE Uranium Nugget"),
+    ("invar_nugget", "Invar Nugget"),
+    ("iridium_nugget", "Iridium Nugget"),
+    ("kanthal_nugget", "Kanthal Nugget"),
+    ("le_mox_nugget", "LE Mox Nugget"),
+    ("le_uranium_nugget", "LE Uranium Nugget"),
+    ("lead_nugget", "Lead Nugget"),
+    ("nickel_nugget", "Nickel Nugget"),
+    ("platinum_nugget", "Platinum Nugget"),
+    ("plutonium_nugget", "Plutonium Nugget"),
+    ("silicon_nugget", "Silicon Nugget"),
+    ("silver_nugget", "Silver Nugget"),
+    ("stainless_steel_nugget", "Stainless Steel Nugget"),
+    ("steel_nugget", "Steel Nugget"),
+    ("superconductor_nugget", "Superconductor Nugget"),
+    ("tin_nugget", "Tin Nugget"),
+    ("titanium_nugget", "Titanium Nugget"),
+    ("tungsten_nugget", "Tungsten Nugget"),
+    ("uranium_nugget", "Uranium Nugget"),
+    ("uranium_235_nugget", "Uranium 235 Nugget"),
+    ("uranium_238_nugget", "Uranium 238 Nugget"),
+    ("antimony_tiny_dust", "Antimony Tiny Dust"),
+    ("battery_alloy_tiny_dust", "Battery Alloy Tiny Dust"),
+    ("beryllium_tiny_dust", "Beryllium Tiny Dust"),
+    ("chromium_tiny_dust", "Chromium Tiny Dust"),
+    ("iridium_tiny_dust", "Iridium Tiny Dust"),
+    ("lead_tiny_dust", "Lead Tiny Dust"),
+    ("nickel_tiny_dust", "Nickel Tiny Dust"),
+    ("plutonium_tiny_dust", "Plutonium Tiny Dust"),
+    ("silicon_tiny_dust", "Silicon Tiny Dust"),
+    ("tungsten_tiny_dust", "Tungsten Tiny Dust"),
+    ("uranium_235_tiny_dust", "Uranium 235 Tiny Dust"),
+    ("uranium_238_tiny_dust", "Uranium 238 Tiny Dust"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -376,7 +429,12 @@ GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stai
 # the 10 tiny dusts registered here (data/c/tags/item/tiny_dusts/<mat>.json
 # naming the tiny dust alone). The jar ships no c:bolts tag. Slice 15
 # added six more (its rod rows) and slice 17 seven more (its wire rows).
-TINY_DUST_MATERIALS = ['aluminum', 'annealed_copper', 'bronze', 'cadmium', 'copper', 'cupronickel', 'electrum', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'kanthal', 'le_mox', 'le_uranium', 'platinum', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'uranium']
+TINY_DUST_MATERIALS = ['aluminum', 'annealed_copper', 'bronze', 'cadmium', 'copper', 'cupronickel', 'electrum', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'kanthal', 'le_mox', 'le_uranium', 'platinum', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'uranium', 'antimony', 'battery_alloy', 'beryllium', 'chromium', 'iridium', 'lead', 'nickel', 'plutonium', 'silicon', 'tungsten', 'uranium_235', 'uranium_238']
+# Slice 19: the per-material c:nuggets/<mat> tags the jar ships for the
+# 32 MI nuggets registered here (data/c/tags/item/nuggets/<mat>.json
+# naming the nugget alone). Iron and gold ship no such tag in the jar
+# and no MI nugget, so they are not here.
+NUGGET_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'chromium', 'copper', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
 # Slice 15: the per-material c:rods/<mat> tags the jar ships for the 16
 # plain rods registered here (data/c/tags/item/rods/<mat>.json naming
 # the rod alone).
@@ -512,6 +570,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in ROD_MATERIALS:
         path = PORT / f"data/c/tags/item/rods/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_rod"]})
+    for mat in NUGGET_MATERIALS:
+        path = PORT / f"data/c/tags/item/nuggets/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_nugget"]})
     return files
 
 

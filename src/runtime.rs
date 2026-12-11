@@ -4023,6 +4023,516 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 400,
     },
+    MachineRecipe {
+        // materials/aluminum/macerator/nugget.json (tag c:nuggets/aluminum)
+        id: "modern_industrialization:aluminum_nugget_to_aluminum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/annealed_copper/macerator/nugget.json (tag c:nuggets/annealed_copper)
+        id: "modern_industrialization:annealed_copper_nugget_to_annealed_copper_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:annealed_copper_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:annealed_copper_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/antimony/macerator/nugget.json (tag c:nuggets/antimony)
+        id: "modern_industrialization:antimony_nugget_to_antimony_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:antimony_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:antimony_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/battery_alloy/macerator/nugget.json (tag c:nuggets/battery_alloy)
+        id: "modern_industrialization:battery_alloy_nugget_to_battery_alloy_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:battery_alloy_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:battery_alloy_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/beryllium/macerator/nugget.json (tag c:nuggets/beryllium)
+        id: "modern_industrialization:beryllium_nugget_to_beryllium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:beryllium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:beryllium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/bronze/macerator/nugget.json (tag c:nuggets/bronze)
+        id: "modern_industrialization:bronze_nugget_to_bronze_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/chromium/macerator/nugget.json (tag c:nuggets/chromium)
+        id: "modern_industrialization:chromium_nugget_to_chromium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:chromium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:chromium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/nugget.json (tag c:nuggets/copper)
+        id: "modern_industrialization:copper_nugget_to_copper_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cupronickel/macerator/nugget.json (tag c:nuggets/cupronickel)
+        id: "modern_industrialization:cupronickel_nugget_to_cupronickel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:cupronickel_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cupronickel_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/electrum/macerator/nugget.json (tag c:nuggets/electrum)
+        id: "modern_industrialization:electrum_nugget_to_electrum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:electrum_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:electrum_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/macerator/nugget.json (tag c:nuggets/gold)
+        id: "modern_industrialization:gold_nugget_to_gold_tiny_dust",
+        inputs: &[Input {
+            item: "minecraft:gold_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/he_mox/macerator/nugget.json (tag c:nuggets/he_mox)
+        id: "modern_industrialization:he_mox_nugget_to_he_mox_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:he_mox_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:he_mox_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/he_uranium/macerator/nugget.json (tag c:nuggets/he_uranium)
+        id: "modern_industrialization:he_uranium_nugget_to_he_uranium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:he_uranium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:he_uranium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/invar/macerator/nugget.json (tag c:nuggets/invar)
+        id: "modern_industrialization:invar_nugget_to_invar_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iridium/macerator/nugget.json (tag c:nuggets/iridium)
+        id: "modern_industrialization:iridium_nugget_to_iridium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:iridium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iridium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/iron/macerator/nugget.json (tag c:nuggets/iron)
+        id: "modern_industrialization:iron_nugget_to_iron_tiny_dust",
+        inputs: &[Input {
+            item: "minecraft:iron_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/kanthal/macerator/nugget.json (tag c:nuggets/kanthal)
+        id: "modern_industrialization:kanthal_nugget_to_kanthal_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:kanthal_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:kanthal_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/le_mox/macerator/nugget.json (tag c:nuggets/le_mox)
+        id: "modern_industrialization:le_mox_nugget_to_le_mox_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:le_mox_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:le_mox_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/le_uranium/macerator/nugget.json (tag c:nuggets/le_uranium)
+        id: "modern_industrialization:le_uranium_nugget_to_le_uranium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:le_uranium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:le_uranium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/lead/macerator/nugget.json (tag c:nuggets/lead)
+        id: "modern_industrialization:lead_nugget_to_lead_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:lead_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lead_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/nickel/macerator/nugget.json (tag c:nuggets/nickel)
+        id: "modern_industrialization:nickel_nugget_to_nickel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:nickel_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:nickel_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/platinum/macerator/nugget.json (tag c:nuggets/platinum)
+        id: "modern_industrialization:platinum_nugget_to_platinum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:platinum_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/plutonium/macerator/nugget.json (tag c:nuggets/plutonium)
+        id: "modern_industrialization:plutonium_nugget_to_plutonium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:plutonium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:plutonium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/silicon/macerator/nugget.json (tag c:nuggets/silicon)
+        id: "modern_industrialization:silicon_nugget_to_silicon_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:silicon_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silicon_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silver/macerator/nugget.json (tag c:nuggets/silver)
+        id: "modern_industrialization:silver_nugget_to_silver_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:silver_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silver_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/nugget.json (tag c:nuggets/stainless_steel)
+        id: "modern_industrialization:stainless_steel_nugget_to_stainless_steel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/macerator/nugget.json (tag c:nuggets/steel)
+        id: "modern_industrialization:steel_nugget_to_steel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/superconductor/macerator/nugget.json (tag c:nuggets/superconductor)
+        id: "modern_industrialization:superconductor_nugget_to_superconductor_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:superconductor_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:superconductor_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/nugget.json (tag c:nuggets/tin)
+        id: "modern_industrialization:tin_nugget_to_tin_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/nugget.json (tag c:nuggets/titanium)
+        id: "modern_industrialization:titanium_nugget_to_titanium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tungsten/macerator/nugget.json (tag c:nuggets/tungsten)
+        id: "modern_industrialization:tungsten_nugget_to_tungsten_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/uranium/macerator/nugget.json (tag c:nuggets/uranium)
+        id: "modern_industrialization:uranium_nugget_to_uranium_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:uranium_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:uranium_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/uranium_235/macerator/nugget.json (tag c:nuggets/uranium_235)
+        id: "modern_industrialization:uranium_235_nugget_to_uranium_235_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:uranium_235_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:uranium_235_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/uranium_238/macerator/nugget.json (tag c:nuggets/uranium_238)
+        id: "modern_industrialization:uranium_238_nugget_to_uranium_238_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:uranium_238_nugget",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:uranium_238_tiny_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -7146,9 +7656,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            227,
-            "217 rows through slice 17 plus the 10 slice-18 ring rows \
-             (one per jar materials/<mat>/macerator/ring.json)"
+            261,
+            "227 rows through slice 18 plus the 34 slice-19 nugget rows \
+             (one per jar materials/<mat>/macerator/nugget.json)"
         );
     }
 
@@ -8294,6 +8804,153 @@ mod tests {
             );
             assert_eq!(row.outputs[0].amount, 4, "{id}: the jar's amount");
             assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+    }
+
+    #[test]
+    fn an_aluminum_nugget_makes_one_aluminum_tiny_dust_for_exactly_400_eu() {
+        // Slice 19. materials/aluminum/macerator/nugget.json: eu 2 x 200
+        // ticks = 400 EU, one c:nuggets/aluminum nugget to one
+        // aluminum_tiny_dust certain. At the LV tier's 8 EU/t that is
+        // 50 ticks, so 10,000 FE reads 6,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_nugget", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_tiny_dust"), 1);
+        assert_eq!(bench.held("modern_industrialization:aluminum_nugget"), 0);
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_nugget_rows_are_the_jars_rows() {
+        // Slice 19. Jar 2.5.12 registers 34
+        // materials/<mat>/macerator/nugget.json files (eu 2, one
+        // c:nuggets/<mat> in, one <mat>_tiny_dust certain out).
+        // The jar's c:nuggets/<mat> tag names the MI <mat>_nugget alone
+        // for 32 materials; iron and gold have no MI nugget item and no
+        // jar nugget tag, so their rows take the vanilla nuggets. The
+        // 12 tiny-dust outputs not yet registered (antimony,
+        // battery_alloy, beryllium, chromium, iridium, lead, nickel,
+        // plutonium, silicon, tungsten, uranium_235, uranium_238) land
+        // with this slice, so no carried row outputs an unregistered
+        // item.
+        let rows: &[(&str, i32, &str)] = &[
+            ("aluminum", 200, "modern_industrialization:aluminum_nugget"),
+            (
+                "annealed_copper",
+                100,
+                "modern_industrialization:annealed_copper_nugget",
+            ),
+            ("antimony", 100, "modern_industrialization:antimony_nugget"),
+            (
+                "battery_alloy",
+                100,
+                "modern_industrialization:battery_alloy_nugget",
+            ),
+            (
+                "beryllium",
+                400,
+                "modern_industrialization:beryllium_nugget",
+            ),
+            ("bronze", 100, "modern_industrialization:bronze_nugget"),
+            ("chromium", 200, "modern_industrialization:chromium_nugget"),
+            ("copper", 100, "modern_industrialization:copper_nugget"),
+            (
+                "cupronickel",
+                100,
+                "modern_industrialization:cupronickel_nugget",
+            ),
+            ("electrum", 100, "modern_industrialization:electrum_nugget"),
+            ("gold", 100, "minecraft:gold_nugget"),
+            ("he_mox", 800, "modern_industrialization:he_mox_nugget"),
+            (
+                "he_uranium",
+                800,
+                "modern_industrialization:he_uranium_nugget",
+            ),
+            ("invar", 200, "modern_industrialization:invar_nugget"),
+            ("iridium", 800, "modern_industrialization:iridium_nugget"),
+            ("iron", 200, "minecraft:iron_nugget"),
+            ("kanthal", 400, "modern_industrialization:kanthal_nugget"),
+            ("le_mox", 800, "modern_industrialization:le_mox_nugget"),
+            (
+                "le_uranium",
+                800,
+                "modern_industrialization:le_uranium_nugget",
+            ),
+            ("lead", 200, "modern_industrialization:lead_nugget"),
+            ("nickel", 200, "modern_industrialization:nickel_nugget"),
+            ("platinum", 200, "modern_industrialization:platinum_nugget"),
+            (
+                "plutonium",
+                800,
+                "modern_industrialization:plutonium_nugget",
+            ),
+            ("silicon", 100, "modern_industrialization:silicon_nugget"),
+            ("silver", 100, "modern_industrialization:silver_nugget"),
+            (
+                "stainless_steel",
+                400,
+                "modern_industrialization:stainless_steel_nugget",
+            ),
+            ("steel", 200, "modern_industrialization:steel_nugget"),
+            (
+                "superconductor",
+                400,
+                "modern_industrialization:superconductor_nugget",
+            ),
+            ("tin", 100, "modern_industrialization:tin_nugget"),
+            ("titanium", 400, "modern_industrialization:titanium_nugget"),
+            ("tungsten", 800, "modern_industrialization:tungsten_nugget"),
+            ("uranium", 200, "modern_industrialization:uranium_nugget"),
+            (
+                "uranium_235",
+                800,
+                "modern_industrialization:uranium_235_nugget",
+            ),
+            (
+                "uranium_238",
+                100,
+                "modern_industrialization:uranium_238_nugget",
+            ),
+        ];
+        assert_eq!(rows.len(), 34, "the jar's 34 nugget materials");
+        for &(mat, duration, input) in rows {
+            let id = format!("modern_industrialization:{mat}_nugget_to_{mat}_tiny_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}: its input item");
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one certain output entry");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_tiny_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].amount, 1, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        // The jar registers no MI iron/gold nugget: no carried row may
+        // name one as an input or in its id beyond the vanilla rows above.
+        for row in RECIPES.iter() {
+            for input in row.inputs {
+                assert!(
+                    input.item != "modern_industrialization:iron_nugget"
+                        && input.item != "modern_industrialization:gold_nugget",
+                    "{}: MI iron/gold nuggets stay out (input {})",
+                    row.id,
+                    input.item
+                );
+            }
         }
     }
 }
