@@ -422,6 +422,32 @@ SELECTED = [
      "titanium_rod_to_titanium_tiny_dust"),
     ("materials/uranium/macerator/rod.json", "c:rods/uranium",
      "uranium_rod_to_uranium_tiny_dust"),
+    # Slice 17: the jar's 10 materials/<mat>/macerator/wire.json rows
+    # (eu 2, one <mat>_wire in, four <mat>_tiny_dust certain out;
+    # durations 100-400 per material, aluminum 200). Inputs are the MI
+    # wire items themselves, not a tag; the seven new tiny-dust outputs
+    # are registered in gen_materials.py with this slice. The jar's
+    # *_me_wire / *_fine_wire items have no macerator row and stay out.
+    ("materials/aluminum/macerator/wire.json", None,
+     "aluminum_wire_to_aluminum_tiny_dust"),
+    ("materials/annealed_copper/macerator/wire.json", None,
+     "annealed_copper_wire_to_annealed_copper_tiny_dust"),
+    ("materials/copper/macerator/wire.json", None,
+     "copper_wire_to_copper_tiny_dust"),
+    ("materials/cupronickel/macerator/wire.json", None,
+     "cupronickel_wire_to_cupronickel_tiny_dust"),
+    ("materials/electrum/macerator/wire.json", None,
+     "electrum_wire_to_electrum_tiny_dust"),
+    ("materials/kanthal/macerator/wire.json", None,
+     "kanthal_wire_to_kanthal_tiny_dust"),
+    ("materials/platinum/macerator/wire.json", None,
+     "platinum_wire_to_platinum_tiny_dust"),
+    ("materials/silver/macerator/wire.json", None,
+     "silver_wire_to_silver_tiny_dust"),
+    ("materials/superconductor/macerator/wire.json", None,
+     "superconductor_wire_to_superconductor_tiny_dust"),
+    ("materials/tin/macerator/wire.json", None,
+     "tin_wire_to_tin_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

@@ -276,6 +276,30 @@ ITEMS = [
     ("le_mox_tiny_dust", "LE Mox Tiny Dust"),
     ("le_uranium_tiny_dust", "LE Uranium Tiny Dust"),
     ("uranium_tiny_dust", "Uranium Tiny Dust"),
+    # Slice 17: the jar's 10 plain <mat>_wire items and the 7 additional
+    # <mat>_tiny_dust items their macerator rows output (annealed_copper,
+    # cupronickel, electrum, kanthal, platinum, silver, superconductor;
+    # the aluminum, copper and tin tiny dusts exist from slices 14-15).
+    # Item model, texture and lang key each in the jar. The jar's
+    # *_me_wire / *_fine_wire items (and plain me_wire) have no
+    # macerator wire row and stay out.
+    ("aluminum_wire", "Aluminum Wire"),
+    ("annealed_copper_wire", "Annealed Copper Wire"),
+    ("copper_wire", "Copper Wire"),
+    ("cupronickel_wire", "Cupronickel Wire"),
+    ("electrum_wire", "Electrum Wire"),
+    ("kanthal_wire", "Kanthal Wire"),
+    ("platinum_wire", "Platinum Wire"),
+    ("silver_wire", "Silver Wire"),
+    ("superconductor_wire", "Superconductor Wire"),
+    ("tin_wire", "Tin Wire"),
+    ("annealed_copper_tiny_dust", "Annealed Copper Tiny Dust"),
+    ("cupronickel_tiny_dust", "Cupronickel Tiny Dust"),
+    ("electrum_tiny_dust", "Electrum Tiny Dust"),
+    ("kanthal_tiny_dust", "Kanthal Tiny Dust"),
+    ("platinum_tiny_dust", "Platinum Tiny Dust"),
+    ("silver_tiny_dust", "Silver Tiny Dust"),
+    ("superconductor_tiny_dust", "Superconductor Tiny Dust"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -336,8 +360,9 @@ PLATE_MATERIALS = ['aluminum', 'annealed_copper', 'battery_alloy', 'beryllium', 
 GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stainless_steel', 'steel', 'tin', 'titanium']
 # Slice 14: the per-material c:tiny_dusts/<mat> tags the jar ships for
 # the 10 tiny dusts registered here (data/c/tags/item/tiny_dusts/<mat>.json
-# naming the tiny dust alone). The jar ships no c:bolts tag.
-TINY_DUST_MATERIALS = ['aluminum', 'bronze', 'cadmium', 'copper', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'le_mox', 'le_uranium', 'stainless_steel', 'steel', 'tin', 'titanium', 'uranium']
+# naming the tiny dust alone). The jar ships no c:bolts tag. Slice 15
+# added six more (its rod rows) and slice 17 seven more (its wire rows).
+TINY_DUST_MATERIALS = ['aluminum', 'annealed_copper', 'bronze', 'cadmium', 'copper', 'cupronickel', 'electrum', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'kanthal', 'le_mox', 'le_uranium', 'platinum', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'uranium']
 # Slice 15: the per-material c:rods/<mat> tags the jar ships for the 16
 # plain rods registered here (data/c/tags/item/rods/<mat>.json naming
 # the rod alone).

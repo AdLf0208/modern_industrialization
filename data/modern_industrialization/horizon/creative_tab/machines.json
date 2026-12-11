@@ -257,6 +257,23 @@
     "modern_industrialization:he_uranium_tiny_dust",
     "modern_industrialization:le_mox_tiny_dust",
     "modern_industrialization:le_uranium_tiny_dust",
-    "modern_industrialization:uranium_tiny_dust"
+    "modern_industrialization:uranium_tiny_dust",
+    "modern_industrialization:aluminum_wire",
+    "modern_industrialization:annealed_copper_wire",
+    "modern_industrialization:copper_wire",
+    "modern_industrialization:cupronickel_wire",
+    "modern_industrialization:electrum_wire",
+    "modern_industrialization:kanthal_wire",
+    "modern_industrialization:platinum_wire",
+    "modern_industrialization:silver_wire",
+    "modern_industrialization:superconductor_wire",
+    "modern_industrialization:tin_wire",
+    "modern_industrialization:annealed_copper_tiny_dust",
+    "modern_industrialization:cupronickel_tiny_dust",
+    "modern_industrialization:electrum_tiny_dust",
+    "modern_industrialization:kanthal_tiny_dust",
+    "modern_industrialization:platinum_tiny_dust",
+    "modern_industrialization:silver_tiny_dust",
+    "modern_industrialization:superconductor_tiny_dust"
   ]
 }

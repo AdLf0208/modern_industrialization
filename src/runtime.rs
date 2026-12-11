@@ -452,9 +452,12 @@ impl Macerator {
 /// `<mat>_tiny_dust` certain, with the ten tiny dusts registered). Slice 15
 /// added the 16 plain rod -> tiny-dust rows (eu 2, one `c:rods/<mat>` rod to
 /// four `<mat>_tiny_dust` certain, with the six further tiny dusts
-/// registered; `*_fuel_rod`/`cadmium_control_rod` items stay out). The mod's
-/// other macerator recipes need its own wires and the remaining material
-/// items, which this port does not register yet.
+/// registered; `*_fuel_rod`/`cadmium_control_rod` items stay out). Slice 17
+/// added the 10 plain wire -> tiny-dust rows (eu 2, one `<mat>_wire` to four
+/// `<mat>_tiny_dust` certain, with the seven further tiny dusts registered;
+/// `*_me_wire`/`*_fine_wire` items stay out). The mod's other macerator
+/// recipes need the remaining material items, which this port does not
+/// register yet.
 pub const RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
         // vanilla_recipes/macerator/stone_to_cobblestone.json
@@ -3718,6 +3721,156 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 200,
     },
+    MachineRecipe {
+        // materials/aluminum/macerator/wire.json
+        id: "modern_industrialization:aluminum_wire_to_aluminum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/annealed_copper/macerator/wire.json
+        id: "modern_industrialization:annealed_copper_wire_to_annealed_copper_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:annealed_copper_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:annealed_copper_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/wire.json
+        id: "modern_industrialization:copper_wire_to_copper_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cupronickel/macerator/wire.json
+        id: "modern_industrialization:cupronickel_wire_to_cupronickel_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:cupronickel_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cupronickel_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/electrum/macerator/wire.json
+        id: "modern_industrialization:electrum_wire_to_electrum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:electrum_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:electrum_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/kanthal/macerator/wire.json
+        id: "modern_industrialization:kanthal_wire_to_kanthal_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:kanthal_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:kanthal_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/platinum/macerator/wire.json
+        id: "modern_industrialization:platinum_wire_to_platinum_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:platinum_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/silver/macerator/wire.json
+        id: "modern_industrialization:silver_wire_to_silver_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:silver_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silver_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/superconductor/macerator/wire.json
+        id: "modern_industrialization:superconductor_wire_to_superconductor_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:superconductor_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:superconductor_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/wire.json
+        id: "modern_industrialization:tin_wire_to_tin_tiny_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_wire",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_tiny_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -6841,9 +6994,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            207,
-            "191 rows through slice 14 plus the 16 slice-15 rod rows \
-             (one per jar materials/<mat>/macerator/rod.json)"
+            217,
+            "207 rows through slice 15 plus the 10 slice-17 wire rows \
+             (one per jar materials/<mat>/macerator/wire.json)"
         );
     }
 
@@ -7839,6 +7992,89 @@ mod tests {
             assert!(
                 !row.id.contains("_fuel_rod") && !row.id.contains("_control_rod"),
                 "{}: fuel/control rods stay out of the macerator table",
+                row.id
+            );
+        }
+    }
+
+    #[test]
+    fn an_aluminum_wire_makes_four_aluminum_tiny_dust_for_exactly_400_eu() {
+        // Slice 17. materials/aluminum/macerator/wire.json: eu 2 x 200
+        // ticks = 400 EU, one aluminum_wire to four aluminum_tiny_dust
+        // certain. At the LV tier's 8 EU/t that is 50 ticks.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_wire", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_tiny_dust"), 4);
+        assert_eq!(bench.held("modern_industrialization:aluminum_wire"), 0);
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_wire_rows_are_the_jars_rows() {
+        // Slice 17. Jar 2.5.12 registers 10 plain
+        // materials/<mat>/macerator/wire.json files (eu 2, one
+        // <mat>_wire in, four <mat>_tiny_dust certain out);
+        // durations per material as listed. Each wire's tiny dust is
+        // registered in this slice (the seven new ones with their
+        // wires), so no row outputs an unregistered item. The jar's
+        // *_me_wire / *_fine_wire items have no macerator row and
+        // stay out: no carried row may name them.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("annealed_copper", 100),
+            ("copper", 100),
+            ("cupronickel", 100),
+            ("electrum", 100),
+            ("kanthal", 400),
+            ("platinum", 200),
+            ("silver", 100),
+            ("superconductor", 400),
+            ("tin", 100),
+        ];
+        assert_eq!(rows.len(), 10, "the jar's 10 plain wire materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_wire_to_{mat}_tiny_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_wire"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one certain output entry");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_tiny_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].amount, 4, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        for row in RECIPES.iter() {
+            for input in row.inputs {
+                assert!(
+                    !input.item.contains("_me_wire")
+                        && !input.item.contains(":me_wire")
+                        && !input.item.contains("_fine_wire"),
+                    "{}: me/fine wires stay out of the macerator table (input {})",
+                    row.id,
+                    input.item
+                );
+            }
+            assert!(
+                !row.id.contains("_me_wire") && !row.id.contains("_fine_wire"),
+                "{}: me/fine wires stay out of the macerator table",
                 row.id
             );
         }
