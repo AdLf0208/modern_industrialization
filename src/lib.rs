@@ -42,11 +42,12 @@ use mod_api::{
 use runtime::{
     BRONZE_FLUID_HATCH_CAPACITY, BRONZE_FURNACE_ID, BRONZE_MACERATOR_ID, CAPACITY_FE,
     COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL, COKE_RECIPE_KIND, CokeOven, FE_PER_EU,
-    FURNACE_RECIPES, HatchKind, MACERATOR_ID, Macerator, MachineRecipe, OUTPUT_SLOTS, OvenSaved,
-    PROBABILITY_SCALE, RECIPES, STACK_SIZE, STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, Saved, Shell,
-    ShellMatch, Slots, Status, SteamMachine, SteamSaved, coke_recipe, furnace_recipe,
-    hatch_members, is_bronze_furnace, is_bronze_macerator, is_coke_oven, is_macerator, match_shell,
-    merge_count, move_energy_count, pyrolyse_shape_fixture, recipe, shell_relevant,
+    FURNACE_RECIPES, HatchKind, Input, LoadedSmelting, MACERATOR_ID, Macerator, MachineRecipe,
+    OUTPUT_SLOTS, Output, OvenSaved, PROBABILITY_SCALE, RECIPES, SMELTING_KIND, STACK_SIZE,
+    STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, STEAM_EU, Saved, Shell, ShellMatch, Slots, Status,
+    SteamMachine, SteamSaved, coke_recipe, furnace_rows_to_add, hatch_members, is_bronze_furnace,
+    is_bronze_macerator, is_coke_oven, is_macerator, match_shell, merge_count, move_energy_count,
+    pyrolyse_shape_fixture, recipe, shell_relevant,
 };
 
 /// The item input slot (`MachineRecipeType.MACERATOR.withItemInputs()`).
@@ -642,10 +643,17 @@ impl BlockEntityPart for SteamPart {
             fields.items.resize(self.slots, None);
             fields.data = vec![SLOTS_READY];
         }
-        let before = steam_state(&fields.nbt, self.macerator);
+        let before = steam_state(&fields.nbt, self.macerator, host);
         let mut state = before;
         let mut seed = roll_seed(pos, before.energy);
         let mut roll = || next_roll(&mut seed);
+        // The furnace ticks over the merged table: carried MI dust rows
+        // plus the smelting rows loaded from the player's game data.
+        let table: &'static [MachineRecipe] = if self.macerator {
+            RECIPES
+        } else {
+            furnace_table(host)
+        };
         let tick = {
             let mut slots = SlotsView {
                 host,
@@ -653,11 +661,7 @@ impl BlockEntityPart for SteamPart {
                 input: INPUT_SLOT,
                 first_output: FIRST_OUTPUT,
             };
-            if self.macerator {
-                state.tick(RECIPES, &mut slots, &mut roll)
-            } else {
-                state.tick(FURNACE_RECIPES, &mut slots, &mut roll)
-            }
+            state.tick(table, &mut slots, &mut roll)
         };
         if tick.active || tick.crafted.is_some() || state != before {
             store_steam(&mut fields.nbt, &state);
@@ -873,13 +877,13 @@ fn set_be_long(nbt: &mut Compound, key: &str, value: i64) {
 /// The saved active recipe id (`CrafterComponent.readNbt` writes it as a string and looks it up
 /// again on load); a recipe the table no longer holds is no run.
 fn be_recipe(nbt: &Compound) -> Option<&'static str> {
-    be_recipe_with(nbt, recipe)
+    be_recipe_with(nbt, &recipe)
 }
 
 /// The same, through another machine's table.
 fn be_recipe_with(
     nbt: &Compound,
-    lookup: fn(&str) -> Option<&'static MachineRecipe>,
+    lookup: &dyn Fn(&str) -> Option<&'static MachineRecipe>,
 ) -> Option<&'static str> {
     match nbt.get(&"activeRecipe".into()) {
         Some(Tag::String(value)) => {
@@ -934,24 +938,136 @@ fn oven_state(nbt: &Compound) -> CokeOven {
         used_eu: be_long(nbt, "usedEnergy"),
         recipe_energy: be_long(nbt, "recipeEnergy"),
         recipe_max_eu: be_long(nbt, "recipeMaxEu"),
-        active: be_recipe_with(nbt, coke_recipe),
+        active: be_recipe_with(nbt, &coke_recipe),
         formed: be_int(nbt, "formed") != 0,
         missing: u8::try_from(be_int(nbt, "shellMissing").clamp(0, 25)).unwrap_or(0),
     })
 }
 
-/// The saved steam machine; `macerator` picks its recipe table.
-fn steam_state(nbt: &Compound, macerator: bool) -> SteamMachine {
-    let lookup: fn(&str) -> Option<&'static MachineRecipe> =
-        if macerator { recipe } else { furnace_recipe };
-    let table: &'static [MachineRecipe] = if macerator { RECIPES } else { FURNACE_RECIPES };
+/// The plain item a recipe file's `ingredient` names, or `None` for a tag,
+/// list or predicate ingredient. A bare id (no namespace) is vanilla's, as
+/// `recipe_ingredient` reads it.
+fn plain_item(ingredient: Option<&mod_api::serde_json::Value>) -> Option<String> {
+    let bare = match ingredient {
+        Some(mod_api::serde_json::Value::String(item)) if !item.starts_with('#') => item.clone(),
+        Some(value) => value.get("item")?.as_str()?.to_owned(),
+        None => return None,
+    };
+    Some(if bare.contains(':') {
+        bare
+    } else {
+        format!("minecraft:{bare}")
+    })
+}
+
+/// One loaded recipe as a pure [`LoadedSmelting`] record: the typed
+/// `Recipe` fields the game parsed (`results`, `cooking_time`), with the
+/// plain ingredient read from the recipe file as loaded and cross-checked
+/// against the typed ingredient's candidate set. Nothing about vanilla's
+/// catalogue is embedded; a datapack override or removal shows here.
+fn loaded_smelting(host: &dyn Host, recipe: &mod_api::Recipe) -> LoadedSmelting {
+    let plain = plain_item(recipe.json.get("ingredient")).filter(|item| {
+        recipe
+            .ingredients
+            .first()
+            .is_none_or(|ingredient| ingredient.items.contains(item))
+    });
+    let (result_item, result_count) = recipe.results.first().map_or_else(
+        || (String::new(), 0),
+        |stack| (stack.item().id(host).to_owned(), stack.count()),
+    );
+    LoadedSmelting {
+        id: recipe.id.clone(),
+        kind: recipe.kind.clone(),
+        plain_item: plain,
+        result_item,
+        result_count,
+        cooking_ticks: recipe
+            .cooking_time
+            .and_then(|ticks| i32::try_from(ticks).ok()),
+    }
+}
+
+/// The merged furnace table used this session: the carried MI dust rows
+/// first, then the vanilla smelting rows loaded from the player's game
+/// data, converted by [`furnace_rows_to_add`] (which states the precedence:
+/// a carried row wins over a loaded row for the same input, and the first
+/// loaded row per input wins).
+///
+/// Loaded once, on first use, and leaked into a `'static` table because
+/// the runtime tick takes `&'static [MachineRecipe]`; re-reading the
+/// recipes on every tick would leak a fresh table per tick. The cost is
+/// that a datapack `/reload` changing smelting recipes is picked up only
+/// by a restart, where upstream reads its live recipe manager — recorded
+/// as a deviation in `notes.md`. An empty load (outside a world, or
+/// before the recipes publish) is not cached, so the first in-world use
+/// loads the real table.
+fn furnace_table(host: &dyn Host) -> &'static [MachineRecipe] {
+    static TABLE: Mutex<Option<&'static [MachineRecipe]>> = Mutex::new(None);
+    fn cached() -> MutexGuard<'static, Option<&'static [MachineRecipe]>> {
+        TABLE
+            .lock()
+            .expect("the furnace table lock is not poisoned")
+    }
+    if let Some(table) = *cached() {
+        return table;
+    }
+    let loaded: Vec<LoadedSmelting> = host
+        .recipes_of_type(SMELTING_KIND)
+        .iter()
+        .map(|recipe| loaded_smelting(host, recipe))
+        .collect();
+    if loaded.is_empty() {
+        return FURNACE_RECIPES;
+    }
+    let mut table: Vec<MachineRecipe> = FURNACE_RECIPES.to_vec();
+    for row in furnace_rows_to_add(FURNACE_RECIPES, &loaded) {
+        let id: &'static str = Box::leak(row.id.into_boxed_str());
+        let input: &'static str = Box::leak(row.input.into_boxed_str());
+        let output: &'static str = Box::leak(row.output.into_boxed_str());
+        table.push(MachineRecipe {
+            id,
+            inputs: Box::leak(
+                [Input {
+                    item: input,
+                    amount: 1,
+                }]
+                .into(),
+            ),
+            outputs: Box::leak(
+                [Output {
+                    item: output,
+                    amount: row.amount,
+                    permille: PROBABILITY_SCALE,
+                }]
+                .into(),
+            ),
+            eu: STEAM_EU,
+            duration: row.duration,
+        });
+    }
+    let leaked: &'static [MachineRecipe] = Box::leak(table.into_boxed_slice());
+    *cached() = Some(leaked);
+    leaked
+}
+
+/// The saved steam machine; `macerator` picks its recipe table. The
+/// furnace's table is the merged carried-plus-loaded one, so a saved run
+/// of a runtime-loaded row resumes across save and relaunch.
+fn steam_state(nbt: &Compound, macerator: bool, host: &dyn Host) -> SteamMachine {
+    let table: &'static [MachineRecipe] = if macerator {
+        RECIPES
+    } else {
+        furnace_table(host)
+    };
+    let lookup = |id: &str| table.iter().find(|found| found.id == id);
     SteamMachine::from_saved(
         &SteamSaved {
             energy: be_int(nbt, "energy"),
             used_eu: be_long(nbt, "usedEnergy"),
             recipe_energy: be_long(nbt, "recipeEnergy"),
             recipe_max_eu: be_long(nbt, "recipeMaxEu"),
-            active: be_recipe_with(nbt, lookup),
+            active: be_recipe_with(nbt, &lookup),
         },
         table,
     )
@@ -1527,7 +1643,7 @@ fn report(host: &mut dyn ServerHost, command: &CommandInvocation) {
                 status.max_efficiency,
             )
         } else if let Some((id, macerator)) = steam_machine(base, entity) {
-            let status = steam_state(&nbt, macerator).status();
+            let status = steam_state(&nbt, macerator, base).status();
             let active = status.active.unwrap_or("none");
             let eu = status.energy / FE_PER_EU;
             let fe_per_tick = status.recipe_max_eu * i64::from(FE_PER_EU);
@@ -1654,7 +1770,7 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
             Alter::Efficiency => 0,
         }
     } else if let Some((_, macerator)) = steam {
-        let mut state = steam_state(&nbt, macerator);
+        let mut state = steam_state(&nbt, macerator, base);
         match alter {
             Alter::Energy => {
                 state.energy = 0;

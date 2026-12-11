@@ -2634,6 +2634,157 @@ ring 10, wire 10, curved_plate 10, large_plate 9, all of them outputting
 
 Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
 
+## Slice 16 — no vanilla smelting table ships: runtime-loaded smelting rows (2026-12-11)
+
+**Pin** `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package version **0.2.15**.
+
+**The finding (CodeRabbit major on PR #1929, quoted):** *"Remove the
+Minecraft smelting table from this release. The archive carries 67
+smelting-conversion rows with cooking times (cobblestone to stone, raw
+iron to iron ingot are vanilla results). MOD-POLICY treats recipe tables
+copied from Minecraft as Mojang data… Read the recipes at runtime from
+the player's own files. Then publish and stage a new archive."*
+
+**Verification verdict — the finding is correct.** The provenance
+inventory (`smelting-provenance.log`, read from the pre-fix table) counted
+**70** `MachineRecipe` rows in `src/furnace_recipes.rs`: **67**
+vanilla-converted rows (`// minecraft/recipe/…`, every row duration 200)
+and **3** jar rows (`// jar materials/{iron,copper,gold}/smelting/
+dust_to_ingot_smelting.json`). The bot's 67 is exact. Runtime access at
+this pin is present: `Host::recipes_of_type(SMELTING_KIND)` with
+`SMELTING_KIND = "minecraft:smelting"` (`src/runtime.rs:4851`,
+`src/lib.rs:1016`), the typed `Recipe` result/cooking-time fields, and
+the plain ingredient read from the loaded recipe file and cross-checked
+against the typed ingredient's candidates — the same pattern
+`smithingtemplateviewer` proved at this pin. No `blocked(...)` was
+needed.
+
+### What changed
+
+| piece | where |
+|---|---|
+| Generator no longer converts vanilla files: it emits only the jar's 3 MI dust-to-ingot rows and says so in its header; `--check` green (`matches (3 rows)`) | `tools/carry_furnace_recipes.py`, `src/furnace_recipes.rs` (70 → **3** rows; `grep -c 'minecraft:smelting'` = 0, `grep -c '// minecraft/recipe/'` = 0, `grep -c '// jar materials/'` = 3, in source and in the package — `smelting-grep.log` and e2e leg V0) |
+| Pure conversion of loaded records: a record converts only as a `minecraft:smelting` row with a plain item ingredient, a non-empty counted result and a positive cooking time, at upstream's eu 2 for the loaded ticks. **Precedence:** a carried row wins over a loaded row for the same input (a datapack row for `iron_dust` never shadows the jar's dust row); among loaded rows the first per input wins | `runtime::furnace_rows_to_add`, `runtime::LoadedSmelting` |
+| Glue loads `recipes_of_type("minecraft:smelting")` once on first in-world use and merges the converted rows under the carried table in a leaked `'static` table (the tick takes `&'static [MachineRecipe]`); an empty load is not cached, so the first in-world use loads the real table | `src/lib.rs` `furnace_table` / `loaded_smelting` |
+
+**Deviation:** a datapack `/reload` that changes smelting recipes is
+picked up only on restart (the merged table is cached for the session);
+upstream reads its live recipe manager. Tag/list/predicate ingredients
+still do not convert, exactly as the shipped table never carried them.
+
+### Red proof
+
+`sdk-test-red-smelting.log` (exit **101**): the new runtime tests with
+`LoadedSmelting`/`SMELTING_KIND`/`furnace_rows_to_add` unimplemented —
+16 `E0425`/`E0422` errors. (An intermediate glue compile,
+`sdk-test-smelting2.log`, failed on two missing `&` at the
+`be_recipe_with` call sites and was fixed before the green run.)
+
+### Green (final tree; respawn recount)
+
+The prior agent died after unit-green. Inspection before redoing
+anything: the fmt/clippy/source-check/build logs (04:57–05:00) postdate
+the final code (04:50) and were kept — the rebuild below reproduced the
+05:00 package byte-for-byte, confirming them; the unit log (04:44)
+predated the 04:50 fmt pass and was **rerun**; build 2, package check,
+fits, verify, launcher and both e2e legs were missing and were run.
+
+| step | evidence | result |
+|---|---|---|
+| tests | `sdk-test-smelting.log` (also canonical `sdk-test.log`) | **92 passed**, 0 failed (90 + net 2: three new smelting tests — `the_carried_furnace_table_holds_only_the_jars_dust_rows`, `a_loaded_row_runs_for_its_loaded_cooking_time_not_a_carried_one`, `furnace_rows_to_add_admits_only_plain_smelting_rows_the_carried_table_lacks` — minus slice 5's vanilla-table test) |
+| lints / format | `sdk-clippy-smelting.log`, `sdk-fmt-check-smelting.log` | exit 0, 0 warnings; clean (kept from the prior agent, postdating the final code) |
+| generator | `carry_furnace_recipes.py --check` | `matches (3 rows)`, exit 0 |
+| check (source) | `sdk-check-src-smelting.log` | exit 0, `Made for 11cd443`, 376 API items (kept, as above) |
+| build 1 + 2 | `sdk-build-smelting.log`, `sdk-build2-smelting.log` | **byte-identical** (`cmp`), no packed `Cargo.lock` (`rm -f Cargo.lock` before each) |
+| package | `sdk-check-smelting.log` | **565,327 B**, SHA-256 `308a060dd92b044cfbbb215bed1a7a5053a3538247a5d79edd6a9d40e497995f`, **1350 entries**, `0.2.15 (native-mod, format native-1/11cd443…/e59da909…, for 26.3)` |
+| fits | `sdk-fits-smelting.log` (`--build 11cd4438…`) | `11cd443  made for`, exit 0 |
+| gate | `sdk-verify-smelting.log` | **1/1** (tests read 92 passed) |
+| launcher | `launcher-build-smelting.log` | `native-11cd443-a0b29c6dd62e`, `Compiling modern_industrialization (1 of 1)`, 0.2.15 |
+| in game | `e2e-smelting-default.log` | **PASS** + `EXIT:0` |
+| fail-capability | `e2e-smelting-selftest.log` | **FAIL** + `EXIT:1` (below) |
+
+Every step ran through `ports/tools/build-slot.sh` with `BUILD_LOCAL=1`
+— **all** steps (test, fmt, clippy, check, build, fits, launcher, e2e:
+this port's `AGENTS.md` scoped exception, the SDK path needs the local
+`.horizon/sdk`, the wasm target and the SDK toolchain the second box
+lacks) — with `HORIZON_SDK_BASE=…/sdk/11cd443/channel` for
+check/fits/build/launcher, `CARGO_INCREMENTAL=0`, no `--target-dir`.
+The scene is headless; no visual claim is made.
+
+### In game (quoted from `e2e-smelting-default.log`)
+
+```
+== V0: the shipped furnace table carries no vanilla-conversion block ==
+  src/furnace_recipes.rs: vanilla-conversion rows=0 jar dust rows=3
+  modern_industrialization.hmod src/furnace_recipes.rs: vanilla-conversion rows=0 jar dust rows=3
+== V: the bronze furnace on steam — two runtime-loaded smelting rows, 400 mB each ==
+  modern_industrialization:bronze_furnace at -4,100,4: 16000/20000 FE (1600 EU, 1600/2000 mB steam), …
+  has(-4,100,4) minecraft:stone x1: ok
+  has(-4,100,4) minecraft:cobblestone x0: ok
+  modern_industrialization:bronze_furnace at -4,100,-8: 16000/20000 FE (1600 EU, 1600/2000 mB steam), …
+  has(-4,100,-8) minecraft:iron_ingot x1: ok
+== AZ: the bronze furnace smelts a runtime-loaded vanilla row — one cobblestone to one stone for exactly 400 mB ==
+  stone count = 1
+== X: the bronze furnace smelts iron dust to an iron ingot for exactly 400 mB ==
+  has(16,100,-4) minecraft:iron_ingot x1: ok
+  has(16,100,-4) modern_industrialization:iron_dust x0: ok
+```
+
+Cobblestone→stone and raw iron→iron ingot both run on **runtime-loaded**
+rows at exactly 400 mB (200 ticks × eu 2, the loaded cooking times);
+the MI dust→ingot row (X) still runs from the carried table; slices
+1–15 legs (macerator legs AF/AG included) pass in the same run.
+`SELFTEST=material` now inverts the AZ loaded-smelting assertion first:
+
+```
+== SELFTEST=material: only the material legs run, with the AZ loaded-smelting assertion inverted first ==
+FAIL: SELFTEST flipped: the bronze furnace smelted cobblestone to stone from the runtime-loaded row for exactly 400 mB, as it should
+EXIT:1
+```
+
+### Coverage
+
+| family | state |
+|---|---|
+| vanilla smelting conversion (was 67 shipped rows) | **removed from the package; tested at runtime** — 0 shipped rows (V0 grep, source and package); cobblestone→stone (V, AZ) and raw iron→iron ingot (V) crafted from loaded rows at the loaded 200 ticks / exactly 400 mB; conversion rules unit-pinned (plain-only, kind, positive ticks, carried-wins and first-loaded precedence) |
+| MI dust→ingot rows (3 carried) | **tested** — iron in game (X, exactly 400 mB); copper/gold unit-pinned by the carried-table test |
+| tag-ingredient smelting rows | **not ported** — unchanged from slices 5/6: loaded records with a tag/list ingredient have no plain item and do not convert |
+
+**Changelog 0.2.15:** no vanilla smelting table ships any more — the 67
+Mojang-data conversion rows are gone from the package; the bronze
+furnace reads the player's own `minecraft:smelting` recipes at runtime
+and merges them under the jar's three carried dust-to-ingot rows.
+
+## Next slice
+
+From slice 15's `## Next slice` (the recorded queue behind this fix) —
+*"117 rows remain, gated on wires, rings, nuggets, curved/large plates
+and the other machine families"* (jar `materials/<mat>/macerator/`
+family counts: nugget 34, ring 10, wire 10, curved_plate 10,
+large_plate 9, all outputting `<mat>_tiny_dust`):
+
+- **Family:** register the jar's 10 plain `<mat>_wire` items that have a
+  macerator wire row (aluminum, annealed_copper, copper, cupronickel,
+  electrum, kanthal, platinum, silver, superconductor, tin) **and** the
+  7 `<mat>_tiny_dust` items their rows additionally output
+  (annealed_copper, cupronickel, electrum, kanthal, platinum, silver,
+  superconductor), and carry the `materials/<mat>/macerator/wire.json`
+  rows (eu 2, one `<mat>_wire` → 4 `<mat>_tiny_dust` certain;
+  aluminum/platinum 200t, annealed_copper/copper/cupronickel/electrum/
+  silver/tin 100t, kanthal/superconductor 400t). The wire rows take the
+  wire item directly (no tag input in the jar), unlike the rod rows'
+  `c:rods/<mat>` tags.
+- **Why it fits the tier:** same `machines` shape as slices 6–15 — item
+  registrations plus generated rows, no new hook.
+- **In-game assertion:** electric macerator set to 10,000 FE, insert one
+  `aluminum_wire`, wait 60 ticks, assert readout **6,000 FE** (eu 2 ×
+  200 = 400 EU) and **4** `aluminum_tiny_dust`, wire consumed; every new
+  wire and tiny dust give-accepted; `SELFTEST=material` (extended)
+  inverts it to `FAIL`/`EXIT:1`.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
 ## Next slices (in dependency order)
 
 1. ~~**The steam pair** (`bronze_macerator`, `bronze_furnace`) on the same tick: a

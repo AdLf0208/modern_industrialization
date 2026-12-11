@@ -1,6 +1,6 @@
 id = "modern_industrialization"
 name = "Modern Industrialization"
-version = "0.2.14"
+version = "0.2.15"
 description = """A port of Modern Industrialization for Horizon: the electric macerator and the coke oven,
 the first machine and the first multiblock of the mod's steam and electric ages. The macerator carries
 a 32,000 FE buffer, one item input slot and four item output slots, and runs upstream's
@@ -18,7 +18,8 @@ input and an output block each — may also hold a shell position, and the contr
 input hatches' buffer into its own run. The steam pair — the bronze macerator (one input, four
 outputs) and the bronze furnace (one input, one output) — run at the bronze tier's 2 EU/t on a
 2,000 mB steam slot (1 mB is 1 EU), the macerator over its carried table and the furnace over
-vanilla's smelting rows and the jar's iron, copper and gold dust-to-ingot rows. The crushed-dust
+the smelting rows it loads at runtime from the player's own game data, merged under the jar's
+carried iron, copper and gold dust-to-ingot rows. The crushed-dust
 chain is carried too: all twelve crushed dusts the jar registers (coal, diamond, emerald, lapis,
 quartz, redstone, bauxite, chromium, lignite coal, manganese, monazite and salt) with the dusts
 each one names, their ore -> crushed -> dust macerator rows where the jar registers them, and

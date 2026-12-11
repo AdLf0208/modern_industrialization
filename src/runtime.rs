@@ -4685,7 +4685,9 @@ pub struct SteamStatus {
 /// the bronze tier's fixed 2 EU/t, fed from the locked steam slot instead of
 /// an FE buffer (`SteamHelper.consumeSteamEu` over the fluid stacks). The
 /// table differs per machine -- the macerator's [`RECIPES`], the furnace's
-/// [`FURNACE_RECIPES`] -- so the tick takes it as a parameter.
+/// carried [`FURNACE_RECIPES`] merged under the smelting rows loaded at
+/// runtime from the player's game data -- so the tick takes it as a
+/// parameter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SteamMachine {
     /// Stored FE (the saved `energy` key).
@@ -4841,6 +4843,99 @@ pub fn furnace_recipe(id: &str) -> Option<&'static MachineRecipe> {
 }
 
 include!("furnace_recipes.rs");
+
+/// The recipe-file kind the loaded vanilla smelting rows answer under
+/// (`Host::recipes_of_type`): the `minecraft:smelting` serializer's own
+/// kind, distinct from `blasting`/`smoking`/`campfire_cooking`, which
+/// upstream's `RecipeConversions.ofSmelting` does not convert.
+pub const SMELTING_KIND: &str = "minecraft:smelting";
+
+/// One smelting recipe as the player's loaded game data holds it, read
+/// through `recipes_of_type(SMELTING_KIND)`: the typed `Recipe` fields, not
+/// a table this package ships. `plain_item` is the ingredient's single item
+/// when the recipe file names a plain item; a tag, list or predicate
+/// ingredient has none and is not carried, exactly as the shipped table
+/// never carried the tag-ingredient rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedSmelting {
+    /// The loaded recipe's id (`<namespace>:<path>`).
+    pub id: String,
+    /// The loaded recipe's type kind; only [`SMELTING_KIND`] converts.
+    pub kind: String,
+    /// The plain item ingredient, or `None` for a tag/complex ingredient.
+    pub plain_item: Option<String>,
+    /// The result item id.
+    pub result_item: String,
+    /// How many of the result one recipe makes.
+    pub result_count: u32,
+    /// The file's `cookingtime`, in ticks.
+    pub cooking_ticks: Option<i32>,
+}
+
+/// One loaded smelting row admitted to the furnace table: upstream's
+/// `RecipeConversions.ofSmelting` shape (one item in, the smelting result
+/// out, the bronze tier's eu 2 for the recipe's cooking time).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedFurnaceRow {
+    /// The loaded recipe's id, kept so the saved run names the recipe the
+    /// player's data pack holds.
+    pub id: String,
+    /// The one item taken.
+    pub input: String,
+    /// The item given.
+    pub output: String,
+    /// How many of the output one run gives.
+    pub amount: u32,
+    /// The loaded cooking time, in ticks.
+    pub duration: i32,
+}
+
+/// The loaded smelting rows the bronze furnace adds to the carried table.
+///
+/// A record converts only when it is a `minecraft:smelting` recipe with a
+/// plain item ingredient, a non-empty result with a count, and a positive
+/// cooking time. Precedence: a carried row wins over a loaded row for the
+/// same input (the jar's MI dust rows are this port's own, so a datapack
+/// row for `iron_dust` never shadows them), and among loaded rows the
+/// first for an input wins, mirroring the game's first-match lookup.
+#[must_use]
+pub fn furnace_rows_to_add(
+    carried: &[MachineRecipe],
+    loaded: &[LoadedSmelting],
+) -> Vec<LoadedFurnaceRow> {
+    let mut rows: Vec<LoadedFurnaceRow> = Vec::new();
+    for record in loaded {
+        if record.kind != SMELTING_KIND {
+            continue;
+        }
+        let Some(input) = record.plain_item.as_deref().filter(|item| !item.is_empty()) else {
+            continue;
+        };
+        if record.result_item.is_empty() || record.result_count == 0 {
+            continue;
+        }
+        let Some(duration) = record.cooking_ticks.filter(|ticks| *ticks > 0) else {
+            continue;
+        };
+        if carried
+            .iter()
+            .any(|recipe| recipe.inputs.iter().any(|taken| taken.item == input))
+        {
+            continue;
+        }
+        if rows.iter().any(|row| row.input == input) {
+            continue;
+        }
+        rows.push(LoadedFurnaceRow {
+            id: record.id.clone(),
+            input: input.to_owned(),
+            output: record.result_item.clone(),
+            amount: record.result_count,
+            duration,
+        });
+    }
+    rows
+}
 
 #[cfg(test)]
 mod tests {
@@ -6327,15 +6422,92 @@ mod tests {
         assert_eq!(machine.active, None);
     }
 
+    /// A loaded smelting record as the glue reads one from the player's game
+    /// data (`recipes_of_type("minecraft:smelting")`).
+    fn loaded(
+        id: &str,
+        kind: &str,
+        plain: Option<&str>,
+        result: &str,
+        count: u32,
+        ticks: Option<i32>,
+    ) -> LoadedSmelting {
+        LoadedSmelting {
+            id: id.to_owned(),
+            kind: kind.to_owned(),
+            plain_item: plain.map(str::to_owned),
+            result_item: result.to_owned(),
+            result_count: count,
+            cooking_ticks: ticks,
+        }
+    }
+
+    fn loaded_vanilla() -> Vec<LoadedSmelting> {
+        vec![
+            loaded(
+                "minecraft:stone",
+                SMELTING_KIND,
+                Some("minecraft:cobblestone"),
+                "minecraft:stone",
+                1,
+                Some(200),
+            ),
+            loaded(
+                "minecraft:iron_ingot_from_smelting_raw_iron",
+                SMELTING_KIND,
+                Some("minecraft:raw_iron"),
+                "minecraft:iron_ingot",
+                1,
+                Some(200),
+            ),
+        ]
+    }
+
+    /// The merged table the glue builds: the carried rows plus the loaded
+    /// rows `furnace_rows_to_add` admits, with their strings leaked so the
+    /// table can be `&'static` exactly as the tick takes it.
+    fn merged_furnace_table(loaded: &[LoadedSmelting]) -> &'static [MachineRecipe] {
+        let mut table: Vec<MachineRecipe> = FURNACE_RECIPES.to_vec();
+        for row in furnace_rows_to_add(FURNACE_RECIPES, loaded) {
+            let id: &'static str = Box::leak(row.id.into_boxed_str());
+            let input: &'static str = Box::leak(row.input.into_boxed_str());
+            let output: &'static str = Box::leak(row.output.into_boxed_str());
+            table.push(MachineRecipe {
+                id,
+                inputs: Box::leak(
+                    [Input {
+                        item: input,
+                        amount: 1,
+                    }]
+                    .into(),
+                ),
+                outputs: Box::leak(
+                    [Output {
+                        item: output,
+                        amount: row.amount,
+                        permille: PROBABILITY_SCALE,
+                    }]
+                    .into(),
+                ),
+                eu: STEAM_EU,
+                duration: row.duration,
+            });
+        }
+        Box::leak(table.into_boxed_slice())
+    }
+
     #[test]
     fn a_bronze_furnace_makes_stone_from_cobblestone_for_four_hundred_mb() {
+        // The cobblestone -> stone row is no longer carried: it arrives as a
+        // loaded vanilla smelting record at its loaded 200 cooking ticks.
+        let table = merged_furnace_table(&loaded_vanilla());
         let mut machine = SteamMachine::default();
         machine.insert_fe(STEAM_CAPACITY_FE);
         let mut bench = Bench::new(&[("minecraft:cobblestone", 1)]);
         let mut crafted = None;
         for tick in 1..=200 {
             if machine
-                .tick(FURNACE_RECIPES, &mut bench, &mut always)
+                .tick(table, &mut bench, &mut always)
                 .crafted
                 .is_some()
             {
@@ -6345,7 +6517,7 @@ mod tests {
         assert_eq!(
             crafted,
             Some(200),
-            "a 200-tick smelting row at 2 EU/t, with no overclock"
+            "a 200-tick loaded smelting row at 2 EU/t, with no overclock"
         );
         assert_eq!(bench.out("minecraft:stone"), 1);
         assert_eq!(bench.held("minecraft:cobblestone"), 0);
@@ -6354,28 +6526,154 @@ mod tests {
 
     #[test]
     fn a_bronze_furnace_makes_an_iron_ingot_from_raw_iron() {
+        let table = merged_furnace_table(&loaded_vanilla());
         let mut machine = SteamMachine::default();
         machine.insert_fe(STEAM_CAPACITY_FE);
         let mut bench = Bench::new(&[("minecraft:raw_iron", 1)]);
         for _ in 0..200 {
-            machine.tick(FURNACE_RECIPES, &mut bench, &mut always);
+            machine.tick(table, &mut bench, &mut always);
         }
         assert_eq!(bench.out("minecraft:iron_ingot"), 1);
         assert_eq!(machine.steam_mb(), 1_600);
     }
 
     #[test]
-    fn every_furnace_recipe_is_a_vanilla_smelting_row_at_the_bronze_rate() {
+    fn a_loaded_row_runs_for_its_loaded_cooking_time_not_a_carried_one() {
+        // A datapack smelting row at 100 cooking ticks: the merged furnace
+        // must honour the loaded time (100 ticks, 200 mB), proving the
+        // duration comes from the record and not from any shipped table.
+        let table = merged_furnace_table(&[loaded(
+            "example:quick_stone",
+            SMELTING_KIND,
+            Some("minecraft:cobblestone"),
+            "minecraft:stone",
+            1,
+            Some(100),
+        )]);
+        let mut machine = SteamMachine::default();
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:cobblestone", 1)]);
+        let mut crafted = None;
+        for tick in 1..=200 {
+            if machine
+                .tick(table, &mut bench, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(100), "the loaded cooking time, in ticks");
+        assert_eq!(bench.out("minecraft:stone"), 1);
+        assert_eq!(machine.steam_mb(), STEAM_CAPACITY_MB - 200, "200 mB spent");
+    }
+
+    #[test]
+    fn furnace_rows_to_add_admits_only_plain_smelting_rows_the_carried_table_lacks() {
+        let loaded = vec![
+            // admitted: plain smelting, 200 ticks
+            loaded(
+                "minecraft:stone",
+                SMELTING_KIND,
+                Some("minecraft:cobblestone"),
+                "minecraft:stone",
+                1,
+                Some(200),
+            ),
+            // skipped: a blasting row is not a smelting row
+            loaded(
+                "minecraft:iron_ingot_from_blasting_raw_iron",
+                "minecraft:blasting",
+                Some("minecraft:raw_iron"),
+                "minecraft:iron_ingot",
+                1,
+                Some(100),
+            ),
+            // skipped: a tag ingredient has no plain item
+            loaded(
+                "example:tagged",
+                SMELTING_KIND,
+                None,
+                "minecraft:stone",
+                1,
+                Some(200),
+            ),
+            // skipped: no cooking time on the record
+            loaded(
+                "example:timeless",
+                SMELTING_KIND,
+                Some("minecraft:dirt"),
+                "minecraft:stone",
+                1,
+                None,
+            ),
+            // skipped: zero-time and zero-count rows carry nothing
+            loaded(
+                "example:instant",
+                SMELTING_KIND,
+                Some("minecraft:sand"),
+                "minecraft:glass",
+                1,
+                Some(0),
+            ),
+            loaded(
+                "example:empty",
+                SMELTING_KIND,
+                Some("minecraft:clay_ball"),
+                "minecraft:brick",
+                0,
+                Some(200),
+            ),
+            // skipped: the carried MI dust row already takes iron dust
+            // (carried rows win over a colliding loaded row)
+            loaded(
+                "example:iron_dust_again",
+                SMELTING_KIND,
+                Some("modern_industrialization:iron_dust"),
+                "minecraft:iron_ingot",
+                1,
+                Some(50),
+            ),
+            // skipped: a second row for the same input (first wins)
+            loaded(
+                "example:stone_again",
+                SMELTING_KIND,
+                Some("minecraft:cobblestone"),
+                "minecraft:stone",
+                2,
+                Some(10),
+            ),
+        ];
+        let rows = furnace_rows_to_add(FURNACE_RECIPES, &loaded);
+        assert_eq!(rows.len(), 1, "only the plain smelting row is admitted");
+        assert_eq!(rows[0].id, "minecraft:stone");
+        assert_eq!(rows[0].input, "minecraft:cobblestone");
+        assert_eq!(rows[0].output, "minecraft:stone");
+        assert_eq!(rows[0].amount, 1);
+        assert_eq!(rows[0].duration, 200);
+    }
+
+    #[test]
+    fn the_carried_furnace_table_holds_only_the_jars_dust_rows() {
+        // The vanilla smelting conversions shipped until 0.2.14 are Mojang
+        // data and must not ship (MOD-POLICY/REVIEWING item 4): the carried
+        // table is exactly the jar's three MI dust-to-ingot rows, and every
+        // vanilla row now arrives at runtime from the player's game data.
         assert_eq!(
             FURNACE_RECIPES.len(),
-            70,
-            "67 item-ingredient smelting rows of Minecraft 26.3 plus the jar's \
-             iron/copper/gold dust-to-ingot rows (slice 6)"
+            3,
+            "the jar's iron/copper/gold dust-to-ingot rows and nothing else"
         );
         let mut ids: Vec<&str> = FURNACE_RECIPES.iter().map(|recipe| recipe.id).collect();
         ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), FURNACE_RECIPES.len(), "recipe ids are unique");
+        assert_eq!(
+            ids,
+            [
+                "modern_industrialization:furnace_copper_dust_to_copper_ingot",
+                "modern_industrialization:furnace_gold_dust_to_gold_ingot",
+                "modern_industrialization:furnace_iron_dust_to_iron_ingot",
+            ]
+        );
         for recipe in FURNACE_RECIPES {
             assert_eq!(
                 recipe.eu, STEAM_EU,
@@ -6384,7 +6682,7 @@ mod tests {
             );
             assert_eq!(
                 recipe.duration, 200,
-                "{}: the smelting cooking time",
+                "{}: the jar row's cooking time",
                 recipe.id
             );
             assert_eq!(recipe.inputs.len(), 1, "{}: one input", recipe.id);
@@ -6396,16 +6694,21 @@ mod tests {
                 recipe.id
             );
             assert!(
-                recipe.inputs[0].item.starts_with("minecraft:")
-                    || (recipe.inputs[0]
-                        .item
-                        .starts_with("modern_industrialization:")
-                        && recipe.inputs[0].item.ends_with("_dust")),
-                "{}: a vanilla input, or one of the jar's MI dusts",
+                recipe.inputs[0]
+                    .item
+                    .starts_with("modern_industrialization:")
+                    && recipe.inputs[0].item.ends_with("_dust"),
+                "{}: an MI dust input only — no vanilla input ships",
+                recipe.id
+            );
+            assert!(
+                recipe.outputs[0].item.starts_with("minecraft:")
+                    && recipe.outputs[0].item.ends_with("_ingot"),
+                "{}: the vanilla ingot the jar row names",
                 recipe.id
             );
         }
-        assert!(furnace_recipe("modern_industrialization:furnace_stone").is_some());
+        assert!(furnace_recipe("modern_industrialization:furnace_stone").is_none());
         assert!(furnace_recipe("modern_industrialization:no_such_recipe").is_none());
     }
 
