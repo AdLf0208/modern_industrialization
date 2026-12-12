@@ -1,6 +1,6 @@
 id = "modern_industrialization"
 name = "Modern Industrialization"
-version = "0.2.26"
+version = "0.2.27"
 description = """A port of Modern Industrialization for Horizon: the electric macerator and the coke oven,
 the first machine and the first multiblock of the mod's steam and electric ages. The macerator carries
 a 32,000 FE buffer, one item input slot and four item output slots, and runs upstream's
@@ -64,7 +64,7 @@ item is registered with this slice), the lapis dust to 1 blue dye and every mine
 its jar eu x duration. The 16 compat files stay out. The electric mixer is registered too — four item
 inputs, two item outputs, two 16,000 mB fluid inputs and two fluid outputs at the LV tier's 32,000 FE
 buffer — with the jar's 13 mixer dye rows: twelve mix two or three vanilla dyes into one dye, and
-black_dye takes one coal dust and 50 mB of water, each for its jar eu x duration.
+black_dye takes one coal dust and 50 mB of water, each for its jar eu x duration. The bronze and steel steam mixers are registered too — the same layout and the same 13 dye rows at their tiers' fixed rates (bronze 2 EU/t on a 2,000 mB steam slot, steel 4 EU/t on a 4,000 mB slot; 1 mB of steam is 1 EU).
 Four hundred and nineteen of the jar's own recipe rows are carried (404 macerator rows, the two coke oven
 recipes and the mixer's 13 dye rows), the blocks and items load from this package's own content, and
 /modern_industrialization reports a machine's buffer, progress, efficiency and shell. The other

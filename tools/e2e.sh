@@ -121,6 +121,16 @@
 #  AW (slice 27) the three-input row: magenta_dye5.json, one
 #     blue_dye, one red_dye and one pink_dye make exactly 3
 #     magenta_dye for the same 200 EU, every input consumed.
+#  AX (slice 28) the bronze steam mixer: the mixer row's bronze tier
+#     (2-bucket steam slot, fixed 2 EU/t) runs cyan_dye.json -- one
+#     green_dye and one blue_dye to exactly 2 cyan_dye for exactly
+#     200 mB of steam (readout 18000/20000 FE, 1800/2000 mB steam,
+#     120-tick wait), inputs consumed; AX2 the steel tier (4-bucket
+#     slot, fixed 4 EU/t) runs the same row to the same product for
+#     the same 200 mB (readout 38000/40000 FE).
+#  AY (slice 28) the bronze steam mixer's fluid row: black_dye.json,
+#     one coal_dust and 50 mB of water to exactly 1 black_dye for
+#     exactly 200 mB of steam, coal dust and water consumed.
 #  AP (slice 25) carries the jar's 21 macerator-type dye rows
 #     (vanilla_recipes/mixer/dye/, eu 2 x 100t = 200 EU): every
 #     vanilla input is give-accepted, and one ink_sac runs to
@@ -358,6 +368,13 @@ REMNANT_FE=2000
 # 10000 FE); black_dye also takes its 50 mB of water.
 MIXER_FE=2000
 MIXER_WATER_MB=50
+# Slice 28's steam mixers: the same 200 EU dye rows at the tiers'
+# fixed rates on their steam slots (bronze 2 EU/t on 2,000 mB =
+# 20,000 FE, 100 ticks; steel 4 EU/t on 4,000 mB = 40,000 FE, 50
+# ticks). Each run spends exactly 200 mB of steam (2,000 FE).
+STEAM_MIXER_FE=2000
+STEEL_STEAM_CAPACITY=40000
+STEEL_STEAM_MB=4000
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -564,7 +581,7 @@ active_of() { sed -nE 's/.*active ([^,]*), t=.*/\1/p' <<<"$1"; }
 formed_of() { sed -nE 's/.*formed (true|false).*/\1/p' <<<"$1"; }
 missing_of() { sed -nE 's/.*, missing ([0-9]+),.*/\1/p' <<<"$1"; }
 hatches_of() { sed -nE 's/.*hatches ([0-9]+).*/\1/p' <<<"$1"; }
-steam_of() { sed -nE 's/.*\([0-9]+ EU, ([0-9]+)\/2000 mB steam\).*/\1/p' <<<"$1"; }
+steam_of() { sed -nE 's/.*\([0-9]+ EU, ([0-9]+)\/[0-9]+ mB steam\).*/\1/p' <<<"$1"; }
 water_of() { sed -nE 's/.*water ([0-9]+)\/[0-9]+ mB.*/\1/p' <<<"$1"; }
 
 expect_info() { # expect_info X Y Z FIELD WANT
@@ -1323,7 +1340,7 @@ material_legs() {
     # certain output entry) ride on the new electric mixer: every
     # input and output the rows read is give-accepted first, the
     # mixer block itself included.
-    for mixer_item in modern_industrialization:electric_mixer modern_industrialization:coal_dust minecraft:black_dye minecraft:blue_dye minecraft:brown_dye minecraft:cyan_dye minecraft:gray_dye minecraft:green_dye minecraft:light_blue_dye minecraft:light_gray_dye minecraft:lime_dye minecraft:magenta_dye minecraft:orange_dye minecraft:pink_dye minecraft:purple_dye minecraft:red_dye minecraft:white_dye minecraft:yellow_dye; do
+    for mixer_item in modern_industrialization:electric_mixer modern_industrialization:bronze_mixer modern_industrialization:steel_mixer modern_industrialization:coal_dust minecraft:black_dye minecraft:blue_dye minecraft:brown_dye minecraft:cyan_dye minecraft:gray_dye minecraft:green_dye minecraft:light_blue_dye minecraft:light_gray_dye minecraft:lime_dye minecraft:magenta_dye minecraft:orange_dye minecraft:pink_dye minecraft:purple_dye minecraft:red_dye minecraft:white_dye minecraft:yellow_dye; do
         given=$(ctl give "$mixer_item" 1)
         echo "  give(${mixer_item}) = $given"
         jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${mixer_item} failed: $given"
@@ -1420,6 +1437,106 @@ material_legs() {
     has 24 100 112 minecraft:blue_dye 0
     has 24 100 112 minecraft:red_dye 0
     has 24 100 112 minecraft:pink_dye 0
+
+    echo "== AX: slice 28's bronze steam mixer runs its dye row on steam, and green and blue make exactly 2 cyan_dye for exactly $STEAM_MIXER_FE FE ($STEAM_CAPACITY_MB mB slot) =="
+    # The mixer row's bronze tier: a locked 2-bucket steam slot ahead
+    # of the same 4/2 item and 2/2 fluid layout, at the bronze tier's
+    # fixed 2 EU/t. cyan_dye.json is eu 2 x 100 ticks = 200 EU, so a
+    # full slot reads 18,000/20,000 FE (1,800/2,000 mB steam) after
+    # 100 ticks, inside the 120-tick wait.
+    place 24 100 116 modern_industrialization:bronze_mixer
+    expect_slots 24 100 116 6
+    set_energy 24 100 116 $STEAM_CAPACITY
+    line=$(info 24 100 116)
+    echo "  $line"
+    [ "$(capacity_of "$line")" = "$STEAM_CAPACITY" ] \
+        || fail "the bronze steam slot is not $STEAM_CAPACITY FE: $line"
+    [ "$(steam_of "$line")" = "$STEAM_CAPACITY_MB" ] \
+        || fail "the bronze steam slot does not hold $STEAM_CAPACITY_MB mB: $line"
+    ctl container 24 100 116 minecraft:green_dye 1 >/dev/null
+    ctl container 24 100 116 minecraft:blue_dye 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 116)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEAM_CAPACITY - STEAM_MIXER_FE))), steam = $(steam_of "$line") mB (expected $((STEAM_CAPACITY_MB - 200)))"
+    cyan_count=$(slots 24 100 116 | jq '[.[] | select(.item == "minecraft:cyan_dye") | .count] | add // 0')
+    echo "  cyan_dye count = $cyan_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the bronze steam mixer to have made no cyan dye (this must fail)"
+        if [ "$cyan_count" = 2 ] && [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_MIXER_FE)) ]; then
+            fail "SELFTEST flipped: the bronze steam mixer made 2 cyan_dye from green and blue for exactly $STEAM_MIXER_FE FE of steam, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_MIXER_FE)) ] \
+        || fail "the bronze steam mixer cyan run did not cost exactly $STEAM_MIXER_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - 200)) ] \
+        || fail "the bronze steam mixer did not spend exactly 200 mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the bronze steam mixer cyan run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the bronze steam mixer cyan run did not end: $line"
+    [ "$cyan_count" = 2 ] || fail "the bronze steam mixer cyan run did not make exactly 2 cyan_dye: $line"
+    has 24 100 116 minecraft:green_dye 0
+    has 24 100 116 minecraft:blue_dye 0
+
+    echo "== AX2: slice 28's steel steam mixer runs its dye row on steam, and green and blue make exactly 2 cyan_dye for exactly $STEAM_MIXER_FE FE ($STEEL_STEAM_MB mB slot) =="
+    # The mixer row's steel tier: a locked 4-bucket steam slot at the
+    # steel tier's fixed 4 EU/t, so the same 200 EU row finishes in
+    # 50 ticks and a full slot reads 38,000/40,000 FE (3,800/4,000 mB).
+    place 24 100 124 modern_industrialization:steel_mixer
+    expect_slots 24 100 124 6
+    set_energy 24 100 124 $STEEL_STEAM_CAPACITY
+    line=$(info 24 100 124)
+    echo "  $line"
+    [ "$(capacity_of "$line")" = "$STEEL_STEAM_CAPACITY" ] \
+        || fail "the steel steam slot is not $STEEL_STEAM_CAPACITY FE: $line"
+    [ "$(steam_of "$line")" = "$STEEL_STEAM_MB" ] \
+        || fail "the steel steam slot does not hold $STEEL_STEAM_MB mB: $line"
+    ctl container 24 100 124 minecraft:green_dye 1 >/dev/null
+    ctl container 24 100 124 minecraft:blue_dye 1 >/dev/null
+    ctl wait 80
+    line=$(info 24 100 124)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - STEAM_MIXER_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - 200)))"
+    cyan_count=$(slots 24 100 124 | jq '[.[] | select(.item == "minecraft:cyan_dye") | .count] | add // 0')
+    echo "  cyan_dye count = $cyan_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - STEAM_MIXER_FE)) ] \
+        || fail "the steel steam mixer cyan run did not cost exactly $STEAM_MIXER_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - 200)) ] \
+        || fail "the steel steam mixer did not spend exactly 200 mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam mixer cyan run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the steel steam mixer cyan run did not end: $line"
+    [ "$cyan_count" = 2 ] || fail "the steel steam mixer cyan run did not make exactly 2 cyan_dye: $line"
+    has 24 100 124 minecraft:green_dye 0
+    has 24 100 124 minecraft:blue_dye 0
+
+    echo "== AY: slice 28's bronze steam mixer runs its fluid row on steam, and coal dust plus $MIXER_WATER_MB mB of water make exactly 1 black_dye for exactly $STEAM_MIXER_FE FE =="
+    # black_dye.json on the bronze tier: the water tank is slice 27's
+    # saved fluids store, the steam slot pays the run's 200 EU at
+    # 2 EU/t, so a full slot again reads 18,000 FE with the water at 0.
+    place 24 100 120 modern_industrialization:bronze_mixer
+    expect_slots 24 100 120 6
+    set_energy 24 100 120 $STEAM_CAPACITY
+    set_fluid 24 100 120 $MIXER_WATER_MB
+    line=$(info 24 100 120)
+    echo "  $line"
+    [ "$(water_of "$line")" = "$MIXER_WATER_MB" ] \
+        || fail "the bronze steam mixer tank does not hold $MIXER_WATER_MB mB of water before the run: $line"
+    ctl container 24 100 120 modern_industrialization:coal_dust 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 120)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEAM_CAPACITY - STEAM_MIXER_FE))), steam = $(steam_of "$line") mB (expected $((STEAM_CAPACITY_MB - 200)))"
+    black_count=$(slots 24 100 120 | jq '[.[] | select(.item == "minecraft:black_dye") | .count] | add // 0')
+    echo "  black_dye count = $black_count"
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_MIXER_FE)) ] \
+        || fail "the bronze steam mixer black dye run did not cost exactly $STEAM_MIXER_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - 200)) ] \
+        || fail "the bronze steam mixer did not spend exactly 200 mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the bronze steam mixer black dye run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the bronze steam mixer black dye run did not end: $line"
+    [ "$black_count" = 1 ] || fail "the bronze steam mixer black dye run did not make exactly 1 black_dye: $line"
+    has 24 100 120 modern_industrialization:coal_dust 0
+    [ "$(water_of "$line")" = 0 ] \
+        || fail "the bronze steam mixer black dye run did not consume its $MIXER_WATER_MB mB of water: $line"
 
     echo "== AR: slice 26's coke gem row runs, and coke makes exactly 1 coke_dust for exactly $REMNANT_FE FE =="
     # The jar's 6 remaining non-compat macerator files (all eu 2,

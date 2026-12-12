@@ -45,6 +45,8 @@
     "modern_industrialization:deepslate_uranium_ore",
     "modern_industrialization:platinum_ore",
     "modern_industrialization:titanium_ore",
-    "modern_industrialization:electric_mixer"
+    "modern_industrialization:electric_mixer",
+    "modern_industrialization:bronze_mixer",
+    "modern_industrialization:steel_mixer"
   ]
 }

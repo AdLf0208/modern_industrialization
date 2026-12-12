@@ -4926,6 +4926,232 @@ directly from jar/tag 2.5.12 for this proposal):
 
 Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
 
+## Slice 28 — the bronze and steel steam mixers (2026-12-12)
+
+**Pin** `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package version **0.2.27**.
+
+**The gap it closes.** Slice 27's `## Next slice`: *"the steam
+mixers (`bronze_mixer`, then `steel_mixer`), the same registration
+row's steam tiers (bronze 2 steam buckets / steel 4, ahead of the
+same 4/2 item/2/2 fluid layout), carrying the same 13 dye rows at
+the steam tiers' fixed rates (bronze 2 EU/t, steel 4 EU/t) on the
+slice-5 steam-slot-as-FE modelling; the `black_dye` water tank stays
+this slice's saved `fluids` list."* Class `content`, tier `deep`;
+shape `machines`, as slices 1–5 and 27. The 16 compat macerator
+files stay out, untouched, as do the mixer's other 394 jar recipes.
+
+### The jar inventory (`Modern-Industrialization-2.5.12.jar`, read directly)
+
+- **Blocks:** `bronze_mixer` (blockstate single `""` variant, machine
+  loader model with casing `bronze`, mixer front/top/side overlays,
+  parented item model, plain self-drop loot, lang "Bronze Mixer", an
+  inventory advancement) and `steel_mixer` (the same shape, casing
+  `steel`, lang "Steel Mixer"). No new item needs registering: every
+  dye-row input and output is vanilla except the already-registered
+  `coal_dust`.
+- **The registration, read from tag 2.5.12**
+  (`SingleBlockCraftingMachines.java:119-125` and `:171-229`):
+  `"Mixer", "mixer", MIMachineRecipeTypes.MIXER, 4, 2, 2, 2, ..,
+  TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16` — the steam tiers are
+  built as `SteamCraftingMachineBlockEntity`s with
+  `steamBuckets = i == 0 ? 2 : 4`, and `buildComponent` puts a locked
+  steam input of `1000L * steamBuckets` mB of `MIFluids.STEAM` **ahead
+  of** the two standard 16,000 mB fluid inputs; the two fluid outputs
+  are the same 16,000 mB. `MachineTier.BRONZE("bronze", true, 2, 2)`
+  and `STEEL("steel", true, 4, 4)` set both `maxEu` and `baseEu`, so
+  a steam run takes exactly the tier's EU a tick and a recipe above
+  it never starts. The jar's mixer-type census is 407 files; the 13
+  dye rows slice 27 carried are the whole of this slice's table (eu 2
+  each, so both tiers admit every row).
+- **Steam consumption:** 1 mB of steam is 1 EU (`SteamHelper`), so a
+  200 EU row spends exactly 200 mB of steam on either tier — the
+  bronze slot in 100 ticks at 2 EU/t, the steel in 50 at 4 EU/t.
+
+### The pin gate (measured before coding — verdict: expressible, no row blocked)
+
+| part | pin surface | verdict |
+|---|---|---|
+| steam slot | slice 5's modelling: the slot held as FE at 1 EU = 10 FE in the saved `energy` key, insert-only (`SteamMachine`/`SteamPart` precedent); the pin keeps no mod fluid (`modern_industrialization:steam`) in a block-entity tank, so a real steam tank stays `blocked(<mod-fluid tank>)` — recorded, not faked | expressible as FE, as slice 5 |
+| fixed steam rate | a pure tick at the tier's EU (2 / 4), no overclock state, over slice 27's `mixer_can_start`/`apply_mixer_outputs` | expressible in `runtime.rs`, unit-tested |
+| water tank | slice 27's saved `fluids` list (2 inputs / 2 outputs of 16,000 mB); the tick consumes the input tanks at run start | expressible, reused unchanged |
+| tick + readout | `SteamMixerPart` on `MixerPart`'s shape; the info line prints FE, EU, mB steam against the tier's slot, the rate and the water segment | expressible |
+
+The one part that is **not** modelled as upstream spells it is the
+steam slot as a fluid tank: it is the FE buffer slice 5 already
+ships for both bronze steam machines and the coke oven (deviation 1
+below). No dye row is blocked.
+
+### What was built
+
+| piece | where |
+|---|---|
+| `SteamMixer` (the steam-tier crafter state over the mixer table: tier-fixed rate, start gate over items **and** fluid, inputs taken at the start, no efficiency), `SteamMixerTier`, `BRONZE_MIXER_ID`/`STEEL_MIXER_ID`, `STEEL_EU` and the steel slot constants | `src/runtime.rs` (slice 28 section after `MIXER_RECIPES`) |
+| `SteamMixerPart` (saved state under the steam pair's keys, tick, first-tick slot materialisation), the two registrations (6 slots: inputs 0–3, outputs 4–5; FE buffers of 20,000 / 40,000; `block_fluids` 4 × 16,000 mB as the electric mixer's), `steam_mixer_state`/`store_steam_mixer` | `src/lib.rs` |
+| info readout for a steam mixer (`… FE (… EU, …/… mB steam), …, water … mB, …`); `energy` fills either tier's slot (clamped to it), `efficiency` and the steam pair refuse it as before, `fluid` accepts any mixer | `src/lib.rs` |
+| the `bronze_mixer` and `steel_mixer` blocks: blockstates, block/item models, item definitions, `horizon/block` declarations, loot tables, lang, both block tags, creative tab, the steel casing texture (jar, MIT) | `assets/`, `data/` — written by `tools/gen_steam_mixers.py` (17 files; `--check` green) |
+
+**Hooks:** none added — two more Part registrations of the proven
+shapes; `cargo horizon-mod check` counts **381 API items** (6 Part
+kinds), `Made for 11cd443`.
+
+### The red proof
+
+`sdk-test-red-steammixers.log`, exit **101**: the five new tests
+written first — `SteamMixer`, `SteamMixerTier` and the tier
+constants did not exist (38 errors, `cannot find type/value/function
+in this scope`). No further red was needed in game: the first
+default run passed every leg, AX/AX2/AY included.
+
+### Green (final tree)
+
+| step | evidence | result |
+|---|---|---|
+| tests | `sdk-ladder-steammixers.log` (also canonical `sdk-test.log`) | **122 passed**, 0 failed (117 + 5 new) |
+| lints / format | `sdk-ladder-steammixers.log` | exit 0, 0 warnings; fmt write then fmt-check clean |
+| generators | `sdk-ladder-steammixers.log` (`gen_materials.py --check`, `gen_mixer.py --check`, `gen_steam_mixers.py --check`, `gen_steam_pair.py --check`, furnace `matches (3 rows)`); `sdk-build-steammixers.log` (`carry_recipes.py` 308 macerator files, `carry_recipes.py --mixer` 13 mixer files) | exit 0 |
+| check (source) + build 1 + 2 | `sdk-build-steammixers.log` | exit 0, `Made for 11cd443`, 381 API items; builds **byte-identical** (`cmp`), no packed `Cargo.lock` (`rm -f Cargo.lock` before each) |
+| package | `sdk-build-steammixers.log` | **760,327 B**, SHA-256 `7e1739e27c32329c466990a020e9a624919f369d43fca2616763cf69a67ed10c`, **1862 entries**, `0.2.27 (native-mod, format native-1/11cd443…/e59da909…, for 26.3)` |
+| fits | `sdk-fits-steammixers.log` | `11cd443  made for`, exit 0 |
+| verify | `sdk-verify-steammixers.log` | **1/1** (package==tree) |
+| launcher | `launcher-build-steammixers.log` | `native-11cd443-29f89436922e`, `Compiling modern_industrialization (1 of 1)`, 0.2.27 |
+| in game | `evidence/modern_industrialization-e2e/e2e-steammixers-default.log` | **PASS** + `EXIT:0` |
+| fail-capability | `e2e-steammixers-selftest.log` | **FAIL** + `EXIT:1` (below) |
+
+Every step ran through `ports/tools/build-slot.sh` with
+`BUILD_LOCAL=1` and `HORIZON_SDK_BASE=…/sdk/11cd443/channel` for
+check/fits/build/launcher, invoked from the port directory for cargo
+steps and from the campaign root for the launcher and e2e. The
+scene is headless; no visual claim is made.
+
+### The in-game legs (quoted from `e2e-steammixers-default.log`, legs AX/AX2/AY)
+
+```
+== AX: slice 28's bronze steam mixer runs its dye row on steam, and green and blue make exactly 2 cyan_dye for exactly 2000 FE (2000 mB slot) ==
+  block(24,100,116) = modern_industrialization:bronze_mixer
+  slots(24,100,116) = 6
+  set_energy(24,100,116) = 20000 FE
+  modern_industrialization:bronze_mixer at 24,100,116: 20000/20000 FE (2000 EU, 2000/2000 mB steam), progress 0/1000, 0 FE/t, water 0/16000 mB, active none, t=7895
+  modern_industrialization:bronze_mixer at 24,100,116: 18000/20000 FE (1800 EU, 1800/2000 mB steam), progress 0/1000, 0 FE/t, water 0/16000 mB, active none, t=8027
+  readout FE = 18000 (expected 18000), steam = 1800 mB (expected 1800)
+  cyan_dye count = 2
+  has(24,100,116) minecraft:green_dye x0: ok
+  has(24,100,116) minecraft:blue_dye x0: ok
+== AX2: slice 28's steel steam mixer runs its dye row on steam, and green and blue make exactly 2 cyan_dye for exactly 2000 FE (4000 mB slot) ==
+  block(24,100,124) = modern_industrialization:steel_mixer
+  slots(24,100,124) = 6
+  set_energy(24,100,124) = 40000 FE
+  modern_industrialization:steel_mixer at 24,100,124: 40000/40000 FE (4000 EU, 4000/4000 mB steam), progress 0/1000, 0 FE/t, water 0/16000 mB, active none, t=8056
+  modern_industrialization:steel_mixer at 24,100,124: 38000/40000 FE (3800 EU, 3800/4000 mB steam), progress 0/1000, 0 FE/t, water 0/16000 mB, active none, t=8150
+  readout FE = 38000 (expected 38000), steam = 3800 mB (expected 3800)
+  cyan_dye count = 2
+  has(24,100,124) minecraft:green_dye x0: ok
+  has(24,100,124) minecraft:blue_dye x0: ok
+== AY: slice 28's bronze steam mixer runs its fluid row on steam, and coal dust plus 50 mB of water make exactly 1 black_dye for exactly 2000 FE ==
+  block(24,100,120) = modern_industrialization:bronze_mixer
+  slots(24,100,120) = 6
+  set_energy(24,100,120) = 20000 FE
+  set_fluid(24,100,120) = 50 mB water
+  modern_industrialization:bronze_mixer at 24,100,120: 20000/20000 FE (2000 EU, 2000/2000 mB steam), progress 0/1000, 0 FE/t, water 50/16000 mB, active none, t=8188
+  modern_industrialization:bronze_mixer at 24,100,120: 18000/20000 FE (1800 EU, 1800/2000 mB steam), progress 0/1000, 0 FE/t, water 0/16000 mB, active none, t=8318
+  readout FE = 18000 (expected 18000), steam = 1800 mB (expected 1800)
+  black_dye count = 1
+  has(24,100,120) modern_industrialization:coal_dust x0: ok
+```
+
+What the numbers prove: both steam tiers expose **6 slots** and
+their own slots (**20,000 FE / 2,000 mB** bronze, **40,000 FE /
+4,000 mB** steel, capacity segments parsed from the readout); the
+bronze tier runs the 200 EU row in its 120-tick wait to exactly
+**18,000/20,000 FE (1,800/2,000 mB steam)** with exactly **2**
+`cyan_dye` and both inputs consumed; the steel tier runs the same
+row to exactly **38,000/40,000 FE (3,800/4,000 mB)** — the same
+200 mB of steam, in half the ticks at its fixed 4 EU/t; and the
+bronze fluid row runs coal dust + 50 mB of water (the tank reading
+**water 50/16000 mB** before the run) to exactly **1** `black_dye`
+for the same 200 mB, coal consumed, water drained to **0**. Slices
+1–27 legs run green in the same pass, AU/AV/AW included.
+`SELFTEST=material` inverts the AU mixer cyan assertion first (the
+AX bronze inversion sits after it, as the brief asked, and fires
+when reached) and fails `EXIT:1` as required:
+
+```
+== SELFTEST=material: only the material legs run, with the AU mixer cyan-dye assertion inverted first ==
+  SELFTEST: expecting the mixer to have made no cyan dye (this must fail)
+FAIL: SELFTEST flipped: the mixer made 2 cyan_dye from green and blue for exactly 2000 FE, as it should
+EXIT:1
+```
+
+### Coverage (every family this slice ships)
+
+| family | state |
+|---|---|
+| the `bronze_mixer` block + block entity (6 slots, 2,000 mB steam slot) | **tested** — AX/AY: placed and read back, `slots = 6`, capacity/steam segments parsed, FE readouts exact; give-accepted in AU |
+| the `steel_mixer` block + block entity (6 slots, 4,000 mB steam slot) | **tested** — AX2: placed and read back, `slots = 6`, 38,000/40,000 FE exact; give-accepted in AU |
+| the 12 fluid-free dye rows on the steam tiers | **tested (1 of 12 per tier in game)** — AX (bronze) and AX2 (steel): green+blue → exactly 2 cyan_dye for exactly 200 mB of steam, inputs consumed; the other 11 unit-pinned through the shared table (`the_mixer_rows_are_the_jars_rows`), which both tiers tick over |
+| `black_dye.json` (the fluid row) on a steam tier | **tested** — AY: coal_dust + 50 mB water → exactly 1 black_dye for exactly 200 mB of steam, coal consumed, water 50 → 0; unit-pinned both ways (`a_bronze_steam_mixer_makes_one_black_dye…`, `a_steam_mixer_without_steam_or_water_starts_nothing`) |
+| steam-less and water-less controls | **tested (unit)** — no steam starts nothing and spends nothing; coal dust without its water starts nothing on a steam tier |
+| the fluid tanks as a capability surface | **declared and read** — four 16,000 mB tanks registered on both tiers; the tick consumes the input tanks from the same saved `fluids` list. A pipe/bucket fill in play is **not exercised** (the harness fill is the `fluid` control, as slice 27) |
+| the steam slot as a real fluid tank | **not ported** — held as FE per slice 5; a `modern_industrialization:steam` tank is the recorded mod-fluid gap |
+| the mixer's other 394 jar recipes | **not ported** — materials/petrochem rows read MI items and fluids beyond the dyes; counted from the jar census (407 mixer-type files, 13 carried) |
+| slices 1–27 (regression) | **tested** — the full default leg PASSes in the same run, steam legs U/V, material legs AU–W and smelting legs included |
+
+### Deviations this slice introduces
+
+1. **Steam is modelled as FE**, as slice 5's steam pair and the coke
+   oven already are: upstream's locked steam slot is a fluid input
+   of `MIFluids.STEAM`; the pin keeps no mod fluid in a block-entity
+   tank, so the same energy is stored as FE at the mod's own
+   1 EU = 10 FE (20,000 / 40,000 FE). A steam pipe filling the slot
+   through the fluid capability is therefore not modelled; the
+   `energy` harness control fills the same store, as it does for
+   the steam pair.
+2. **11 of the 13 rows are unit-pinned on the steam tiers, not
+   crafted there in game** — one generated shape; cyan (fluid-free,
+   both tiers) and black_dye (fluid, bronze) prove it in game with
+   the exact steam (the same recorded shape as slices 6–27).
+3. **Changelog 0.2.27:** the bronze and steel steam mixers are
+   registered over the same layout as the electric mixer (4 item
+   inputs, 2 item outputs, 2×16,000 mB fluid inputs and outputs),
+   running the jar's 13 mixer dye rows at their tiers' fixed rates
+   on 2,000 mB (bronze, 2 EU/t) and 4,000 mB (steel, 4 EU/t) steam
+   slots; package description updated to match. The carried jar-row
+   count is unchanged at 419 (the steam mixers run the same 13 rows
+   on two more machines, they add none).
+
+## Next slice
+
+From the jar census and the registration rows — the mixer family is
+complete at all three tiers (407 mixer-type files counted, 13 dye
+rows carried on bronze/steel/electric; the remaining 394 read
+material and petrochem items and fluids):
+
+- **Family:** the compressor (`bronze_compressor`, `steel_compressor`,
+  `electric_compressor`) — the next `## Next slices` #5 machine of
+  the same shape: `registerMachineTiers("Compressor", "compressor",
+  COMPRESSOR, 1, 1, 0, 0, .., TIER_BRONZE | TIER_STEEL |
+  TIER_ELECTRIC, 16)` (tag 2.5.12, lines 77–83), one item in, one
+  item out, no fluid slots, so it needs a new `MachineRecipe`-shaped
+  table over the jar's 92 compressor-type files (minus its compat
+  files) — many over items this port already registers (ingots,
+  plates, gems). Jar-first: re-verify the per-file eu/duration and
+  which rows read only registered items before writing code; a row
+  reading an unregistered item is `blocked(<item>)` per row.
+- **Why it fits the tier:** same `machines` shape as slices 1–5 and
+  27–28 — a new block entity per tier on the `SteamMachine`/`Mixer`
+  pattern, no new hook expected, and it exercises the steam/FE
+  modelling a third time.
+- **In-game assertion:** electric compressor at 10,000 FE, insert
+  one input of a carried non-compat row whose eu × duration the jar
+  citation pins, wait its ticks, assert the readout falls by exactly
+  eu × duration × 10 FE, exactly the row's output count, and the
+  input consumed — then the same row on the bronze steam tier at
+  20,000 FE steam (readout exact in mB) where the row's eu admits
+  it; `SELFTEST=material` (extended, compressor leg after AU)
+  inverts it to `FAIL`/`EXIT:1`.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
+
 ## Next slices (in dependency order)
 
 1. ~~**The steam pair** (`bronze_macerator`, `bronze_furnace`) on the same tick: a

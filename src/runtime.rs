@@ -8292,7 +8292,8 @@ impl Mixer {
 /// `black_dye.json` adds one coal dust and a 50 mB water fluid
 /// input. The mixer's other 394 jar recipes (materials, petrochem
 /// and the rest) stay out until a later slice registers what they
-/// read, as do the bronze and steel steam mixers.
+/// read; the bronze and steel steam mixers run this same table
+/// (slice 28).
 pub const MIXER_RECIPES: &[MixerRecipe] = &[
     MixerRecipe {
         // vanilla_recipes/mixer/dye/black_dye.json
@@ -8586,6 +8587,277 @@ pub const MIXER_RECIPES: &[MixerRecipe] = &[
         duration: 100,
     },
 ];
+
+// Slice 28: the steam mixers. The same registration row as slice 27's
+// electric mixer (`"Mixer", "mixer", MIXER, 4, 2, 2, 2, ..,
+// TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16` in
+// `SingleBlockCraftingMachines`, tag 2.5.12), built at the two steam
+// tiers: `registerMachineTiers` builds them as
+// `SteamCraftingMachineBlockEntity`s with a locked steam slot ahead of
+// the same 2 fluid inputs / 2 fluid outputs (`steamBuckets` 2 for
+// bronze, 4 for steel; `1000L * steamBuckets` mB of steam), and
+// `MachineTier.BRONZE` / `STEEL` set both `maxEu` and `baseEu` (2 and
+// 4), so a steam run takes exactly the tier's EU a tick and a recipe
+// above it never starts. The steam slot itself is modelled as slice 5
+// modelled the steam pair's: the same energy held as FE at the mod's
+// own 1 EU = 10 FE (1 mB of steam is 1 EU), insert-only, because the
+// pin keeps no mod fluid in a block-entity tank. The recipe fluid
+// input (`black_dye`'s 50 mB of water) stays slice 27's saved `fluids`
+// tank store. The same 13 dye rows run, at the tiers' fixed rates.
+
+/// The bronze steam mixer's block id (the mixer row's bronze tier).
+pub const BRONZE_MIXER_ID: &str = "modern_industrialization:bronze_mixer";
+
+/// The steel steam mixer's block id (the mixer row's steel tier).
+pub const STEEL_MIXER_ID: &str = "modern_industrialization:steel_mixer";
+
+/// Whether a block entity is the bronze steam mixer.
+#[must_use]
+pub fn is_bronze_mixer(entity_id: &str) -> bool {
+    entity_id == BRONZE_MIXER_ID
+}
+
+/// Whether a block entity is the steel steam mixer.
+#[must_use]
+pub fn is_steel_mixer(entity_id: &str) -> bool {
+    entity_id == STEEL_MIXER_ID
+}
+
+/// Whether a block entity is one of the steam mixers.
+#[must_use]
+pub fn is_steam_mixer(entity_id: &str) -> bool {
+    is_bronze_mixer(entity_id) || is_steel_mixer(entity_id)
+}
+
+/// The steel tier's rate, EU a tick: `MachineTier.STEEL("steel", true, 4,
+/// 4)` sets both `maxEu` and `baseEu` to 4, as bronze's 2 above.
+pub const STEEL_EU: i32 = 4;
+
+/// Buckets in the steel tier's steam slot (`steamBuckets = 4` for steel).
+pub const STEEL_STEAM_BUCKETS: i32 = 4;
+
+/// The steel steam slot's capacity in millibuckets: four buckets, 4,000 mB.
+pub const STEEL_STEAM_CAPACITY_MB: i32 = STEEL_STEAM_BUCKETS * 1_000;
+
+/// The steel steam slot's capacity as this port stores it, in FE:
+/// 4,000 mB is 4,000 EU, stored at the mod's own 1 EU = 10 FE, like
+/// the bronze slot's [`STEAM_CAPACITY_FE`].
+pub const STEEL_STEAM_CAPACITY_FE: i32 = STEEL_STEAM_CAPACITY_MB * FE_PER_EU;
+
+/// A steam mixer's tier: its fixed EU a tick and its steam slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SteamMixerTier {
+    /// Bronze: 2 EU/t on a two-bucket (2,000 mB) steam slot.
+    Bronze,
+    /// Steel: 4 EU/t on a four-bucket (4,000 mB) steam slot.
+    Steel,
+}
+
+impl SteamMixerTier {
+    /// The tier's fixed rate, EU a tick (`MachineTier`'s base and max).
+    #[must_use]
+    pub fn eu(self) -> i32 {
+        match self {
+            Self::Bronze => STEAM_EU,
+            Self::Steel => STEEL_EU,
+        }
+    }
+
+    /// The steam slot's capacity as this port stores it, in FE
+    /// (1 mB of steam is 1 EU, held at the mod's own 10 FE/EU).
+    #[must_use]
+    pub fn capacity_fe(self) -> i32 {
+        match self {
+            Self::Bronze => STEAM_CAPACITY_FE,
+            Self::Steel => STEEL_STEAM_CAPACITY_FE,
+        }
+    }
+}
+
+/// The steam mixer tier a block entity belongs to, if it is one.
+#[must_use]
+pub fn steam_mixer_tier(entity_id: &str) -> Option<SteamMixerTier> {
+    if is_bronze_mixer(entity_id) {
+        Some(SteamMixerTier::Bronze)
+    } else if is_steel_mixer(entity_id) {
+        Some(SteamMixerTier::Steel)
+    } else {
+        None
+    }
+}
+
+/// One steam mixer's state: its steam store (held as FE, slice 5's
+/// modelling), its run, and its tier. The saved shape is
+/// [`SteamSaved`]'s, without the electric machine's efficiency ticks:
+/// a steam tier has no overclock headroom, so a finished run clears
+/// its recipe at once, as the bronze steam pair's does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SteamMixer {
+    /// The mixer's tier, fixed at registration.
+    pub tier: SteamMixerTier,
+    /// Stored FE (the saved `energy` key).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now (the tier's fixed rate).
+    pub recipe_max_eu: i64,
+    /// The active recipe's id.
+    pub active: Option<&'static str>,
+}
+
+impl SteamMixer {
+    /// A fresh steam mixer at `tier`, empty, as upstream's component is.
+    #[must_use]
+    pub fn new(tier: SteamMixerTier) -> Self {
+        Self {
+            tier,
+            energy: 0,
+            used_eu: 0,
+            recipe_energy: 0,
+            recipe_max_eu: 0,
+            active: None,
+        }
+    }
+
+    /// The machine a saved compound describes; a recipe the table no
+    /// longer holds resets the run.
+    #[must_use]
+    pub fn from_saved(saved: &SteamSaved, tier: SteamMixerTier) -> Self {
+        let active = saved.active.filter(|id| mixer_recipe(id).is_some());
+        let (used_eu, recipe_energy, recipe_max_eu) = match active {
+            Some(_) => (
+                saved.used_eu.max(0),
+                saved.recipe_energy.max(0),
+                saved.recipe_max_eu.max(0),
+            ),
+            None => (0, 0, 0),
+        };
+        Self {
+            tier,
+            energy: saved.energy.clamp(0, tier.capacity_fe()),
+            used_eu,
+            recipe_energy,
+            recipe_max_eu,
+            active,
+        }
+    }
+
+    /// What to save.
+    #[must_use]
+    pub fn saved(&self) -> SteamSaved {
+        SteamSaved {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+        }
+    }
+
+    /// Takes up to `amount` FE of steam into the slot, answering how many.
+    pub fn insert_fe(&mut self, amount: i32) -> i32 {
+        let taken = amount.clamp(0, self.tier.capacity_fe() - self.energy);
+        self.energy += taken;
+        taken
+    }
+
+    /// Steam held, in millibuckets: 1 mB is 1 EU, and the store is FE.
+    #[must_use]
+    pub fn steam_mb(&self) -> i32 {
+        self.energy / FE_PER_EU
+    }
+
+    /// What the info command prints (the steam pair's readout shape).
+    #[must_use]
+    pub fn status(&self) -> SteamStatus {
+        let progress = if self.recipe_energy > 0 {
+            (self.used_eu * 1_000 / self.recipe_energy).clamp(0, 1_000)
+        } else {
+            0
+        };
+        SteamStatus {
+            energy: self.energy,
+            steam_mb: self.steam_mb(),
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+            progress_permille: u16::try_from(progress).unwrap_or(0),
+        }
+    }
+
+    /// One server tick of `CrafterComponent` over the mixer table at
+    /// the tier's fixed rate, drawing steam at 1 mB per EU and taking
+    /// the item and fluid inputs at the start. A recipe above the
+    /// tier's ceiling never starts.
+    pub fn tick(
+        &mut self,
+        slots: &mut dyn Slots,
+        fluids: &mut dyn Fluids,
+        roll: &mut dyn FnMut() -> u32,
+    ) -> Tick {
+        let rate = i64::from(self.tier.eu());
+        let mut started = false;
+
+        // START, or resume the paused run as upstream's TRYING_TO_RESUME does.
+        if self.used_eu == 0 && self.energy >= FE_PER_EU {
+            let resumable = self.active.and_then(mixer_recipe).filter(|found| {
+                found.eu <= self.tier.eu() && mixer_can_start(found, slots, fluids)
+            });
+            let found = resumable.or_else(|| {
+                MIXER_RECIPES.iter().find(|found| {
+                    found.eu <= self.tier.eu() && mixer_can_start(found, slots, fluids)
+                })
+            });
+            if let Some(found) = found {
+                for input in found.inputs {
+                    slots.take(input.item, input.amount);
+                }
+                if let Some(fluid) = &found.fluid_input {
+                    fluids.take(fluid.fluid, fluid.amount);
+                }
+                self.active = Some(found.id);
+                self.used_eu = 0;
+                self.recipe_energy = found.total_eu();
+                self.recipe_max_eu = rate;
+                started = true;
+            }
+        }
+
+        // PROCESS.
+        let mut energy_used_eu = 0;
+        let mut crafted = None;
+        if let Some(found) = self.active.and_then(mixer_recipe) {
+            self.recipe_max_eu = rate;
+            if self.used_eu > 0 || started {
+                let needed_eu = (self.recipe_energy - self.used_eu)
+                    .max(0)
+                    .min(self.recipe_max_eu);
+                let moved_eu = (needed_eu * i64::from(FE_PER_EU)).min(i64::from(self.energy))
+                    / i64::from(FE_PER_EU);
+                self.energy -= i32::try_from(moved_eu * i64::from(FE_PER_EU)).unwrap_or(0);
+                self.used_eu += moved_eu;
+                energy_used_eu = moved_eu;
+                if self.recipe_energy > 0 && self.used_eu == self.recipe_energy {
+                    apply_mixer_outputs(found, slots, roll);
+                    self.used_eu = 0;
+                    crafted = Some(found.id);
+                }
+            }
+        }
+        // No efficiency ticks at a steam tier, so a finished run clears
+        // its recipe at once.
+        if self.used_eu == 0 && crafted.is_some() {
+            self.active = None;
+        }
+
+        Tick {
+            energy_used_eu,
+            crafted,
+            active: energy_used_eu > 0,
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -12715,5 +12987,150 @@ mod tests {
             assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
             assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
         }
+    }
+
+    #[test]
+    fn the_steam_mixer_tiers_are_the_jars_tiers() {
+        // Slice 28. `SingleBlockCraftingMachines` registers the mixer
+        // (`"Mixer", "mixer", MIXER, 4, 2, 2, 2`, tiers BRONZE | STEEL |
+        // ELECTRIC, ioBucketCapacity 16) and `registerMachineTiers` builds
+        // the steam tiers with `steamBuckets` 2 (bronze) / 4 (steel) ahead
+        // of the same fluid layout; `MachineTier.BRONZE` is (maxEu 2,
+        // baseEu 2) and `STEEL` is (4, 4), so a steam run takes exactly
+        // the tier's EU a tick with no overclock headroom.
+        assert_eq!(BRONZE_MIXER_ID, "modern_industrialization:bronze_mixer");
+        assert_eq!(STEEL_MIXER_ID, "modern_industrialization:steel_mixer");
+        assert!(is_bronze_mixer(BRONZE_MIXER_ID));
+        assert!(is_steel_mixer(STEEL_MIXER_ID));
+        assert!(is_steam_mixer(BRONZE_MIXER_ID) && is_steam_mixer(STEEL_MIXER_ID));
+        assert!(!is_steam_mixer(ELECTRIC_MIXER_ID));
+        assert_eq!(STEEL_EU, 4);
+        assert_eq!(SteamMixerTier::Bronze.eu(), STEAM_EU);
+        assert_eq!(SteamMixerTier::Steel.eu(), STEEL_EU);
+        assert_eq!(STEAM_CAPACITY_MB, 2_000);
+        assert_eq!(STEAM_CAPACITY_FE, 20_000);
+        assert_eq!(STEEL_STEAM_CAPACITY_MB, 4_000);
+        assert_eq!(STEEL_STEAM_CAPACITY_FE, 40_000);
+        assert_eq!(SteamMixerTier::Bronze.capacity_fe(), STEAM_CAPACITY_FE);
+        assert_eq!(SteamMixerTier::Steel.capacity_fe(), STEEL_STEAM_CAPACITY_FE);
+        assert_eq!(
+            steam_mixer_tier(BRONZE_MIXER_ID),
+            Some(SteamMixerTier::Bronze)
+        );
+        assert_eq!(
+            steam_mixer_tier(STEEL_MIXER_ID),
+            Some(SteamMixerTier::Steel)
+        );
+        assert_eq!(steam_mixer_tier(ELECTRIC_MIXER_ID), None);
+    }
+
+    #[test]
+    fn a_bronze_steam_mixer_makes_two_cyan_dye_for_two_hundred_mb_of_steam() {
+        // Slice 28. cyan_dye.json: eu 2 x 100 ticks = 200 EU. At the
+        // bronze tier's fixed 2 EU/t that is 100 ticks and 200 mB of
+        // steam (1 mB = 1 EU) off a full 2,000 mB slot: 20,000 FE in
+        // reads 18,000 FE (1,800 mB) after the run.
+        let mut machine = SteamMixer::new(SteamMixerTier::Bronze);
+        assert_eq!(machine.insert_fe(99_999), STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:green_dye", 1), ("minecraft:blue_dye", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        let mut crafted = None;
+        for tick in 1..=120 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(100), "200 EU at the bronze tier's 2 EU/t");
+        assert_eq!(bench.out("minecraft:cyan_dye"), 2);
+        assert_eq!(bench.held("minecraft:green_dye"), 0);
+        assert_eq!(bench.held("minecraft:blue_dye"), 0);
+        assert_eq!(machine.energy, 18_000);
+        assert_eq!(machine.steam_mb(), 1_800);
+        assert_eq!(machine.status().steam_mb, 1_800);
+    }
+
+    #[test]
+    fn a_bronze_steam_mixer_makes_one_black_dye_from_coal_dust_and_water() {
+        // Slice 28. black_dye.json: one coal_dust and 50 mB of water to
+        // 1 black_dye, eu 2 x 100 ticks. The water tank is slice 27's
+        // saved `fluids` store; both inputs are taken at the start.
+        let mut machine = SteamMixer::new(SteamMixerTier::Bronze);
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("modern_industrialization:coal_dust", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 50);
+        let mut crafted = None;
+        for tick in 1..=120 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(100));
+        assert_eq!(bench.out("minecraft:black_dye"), 1);
+        assert_eq!(bench.held("modern_industrialization:coal_dust"), 0);
+        assert_eq!(tanks.amount, 0);
+        assert_eq!(machine.energy, 18_000);
+        assert_eq!(machine.steam_mb(), 1_800);
+    }
+
+    #[test]
+    fn a_steel_steam_mixer_makes_two_cyan_dye_at_four_eu_a_tick() {
+        // Slice 28. The steel tier's fixed 4 EU/t: the same 200 EU row
+        // finishes in 50 ticks off a 4,000 mB (40,000 FE) slot, leaving
+        // 38,000 FE (3,800 mB).
+        let mut machine = SteamMixer::new(SteamMixerTier::Steel);
+        assert_eq!(machine.insert_fe(99_999), STEEL_STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:green_dye", 1), ("minecraft:blue_dye", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        let mut crafted = None;
+        for tick in 1..=120 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "200 EU at the steel tier's 4 EU/t");
+        assert_eq!(bench.out("minecraft:cyan_dye"), 2);
+        assert_eq!(machine.energy, 38_000);
+        assert_eq!(machine.steam_mb(), 3_800);
+    }
+
+    #[test]
+    fn a_steam_mixer_without_steam_or_water_starts_nothing() {
+        // Slice 28. The controls: no steam burns nothing, and the fluid
+        // gate holds on a steam tier too (coal dust without its 50 mB
+        // of water starts no run and spends no steam).
+        let mut dry = SteamMixer::new(SteamMixerTier::Bronze);
+        let mut bench = Bench::new(&[("minecraft:green_dye", 1), ("minecraft:blue_dye", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        for _ in 0..120 {
+            assert_eq!(dry.tick(&mut bench, &mut tanks, &mut always).crafted, None);
+        }
+        assert_eq!(bench.out("minecraft:cyan_dye"), 0);
+        assert_eq!(dry.energy, 0);
+
+        let mut machine = SteamMixer::new(SteamMixerTier::Bronze);
+        machine.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("modern_industrialization:coal_dust", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        for _ in 0..120 {
+            assert_eq!(
+                machine.tick(&mut bench, &mut tanks, &mut always).crafted,
+                None
+            );
+        }
+        assert_eq!(bench.out("minecraft:black_dye"), 0);
+        assert_eq!(bench.held("modern_industrialization:coal_dust"), 1);
+        assert_eq!(machine.energy, STEAM_CAPACITY_FE);
     }
 }
