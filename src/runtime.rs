@@ -7955,6 +7955,638 @@ pub fn furnace_rows_to_add(
     rows
 }
 
+// Slice 27: the electric mixer, the mod's second electric single-block
+// crafting machine. `SingleBlockCraftingMachines` registers the mixer
+// (`"Mixer", "mixer", MIMachineRecipeTypes.MIXER, 4, 2, 2, 2, ..,
+// TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16)`: four item inputs, two
+// item outputs, two fluid inputs and two fluid outputs of 16 buckets
+// (16,000 mB) each, built at the electric tier with
+// `MachineTier.LV, 3200` — the macerator's own 32,000 FE buffer, base
+// rate and overclock (`machines/init/SingleBlockCraftingMachines.java`
+// lines 119-125 and 225-229 in tag 2.5.12). The recipe type
+// (`MIMachineRecipeTypes.MIXER`) carries item and fluid inputs and
+// outputs; `CrafterComponent` takes every input when a run starts and
+// puts the outputs when it ends, fluid inputs included, and a run
+// only starts when every input is present and every certain output
+// has room. The tank contents live in the block entity's saved
+// `fluids` list (the pin's `ModFluidTanks` contract), which this
+// machine's tick reads and writes through [`Fluids`]; the game's own
+// fluid capability reads and writes the same list, so a pipe or a
+// bucket fills what the tick consumes.
+
+/// The electric mixer's block id (`SingleBlockCraftingMachines`, TIER_ELECTRIC).
+pub const ELECTRIC_MIXER_ID: &str = "modern_industrialization:electric_mixer";
+
+/// Whether a block entity is this slice's mixer.
+#[must_use]
+pub fn is_electric_mixer(entity_id: &str) -> bool {
+    entity_id == ELECTRIC_MIXER_ID
+}
+
+/// The mixer's item input slots (`registerMachineTiers(.., 4, 2, 2, 2, ..)`).
+pub const MIXER_INPUT_SLOTS: usize = 4;
+
+/// The mixer's item output slots.
+pub const MIXER_OUTPUT_SLOTS: usize = 2;
+
+/// One fluid tank's capacity in millibuckets: the registration's
+/// `ioBucketCapacity` of 16 buckets, for each of the two fluid inputs
+/// and two fluid outputs.
+pub const MIXER_TANK_MB: i32 = 16_000;
+
+/// The saved `fluids` list position of the first fluid output tank
+/// (the two input tanks come first, as upstream lists them).
+pub const MIXER_FIRST_OUTPUT_TANK: usize = 2;
+
+/// One fluid requirement of a mixer recipe, in millibuckets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FluidInput {
+    /// The fluid id the machine matches on (`minecraft:water`).
+    pub fluid: &'static str,
+    /// How many millibuckets one run takes.
+    pub amount: u32,
+}
+
+/// One mixer recipe, as the mod's datapack holds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MixerRecipe {
+    /// A stable id, saved in the block entity's compound.
+    pub id: &'static str,
+    /// EU a tick, before the tier's base rate and the overclock (`eu`).
+    pub eu: i32,
+    /// Ticks at `eu` before the overclock (`duration`).
+    pub duration: i32,
+    /// What one run takes from the item inputs, at the start.
+    pub inputs: &'static [Input],
+    /// What one run takes from the fluid inputs, at the start.
+    pub fluid_input: Option<FluidInput>,
+    /// What one run gives, at the end.
+    pub outputs: &'static [Output],
+}
+
+impl MixerRecipe {
+    /// The energy one run costs, `eu * duration`, overclock or not.
+    pub fn total_eu(&self) -> i64 {
+        i64::from(self.eu) * i64::from(self.duration)
+    }
+}
+
+/// The mixer recipe with this id, if the table holds it.
+#[must_use]
+pub fn mixer_recipe(id: &str) -> Option<&'static MixerRecipe> {
+    MIXER_RECIPES.iter().find(|recipe| recipe.id == id)
+}
+
+/// The fluid input tanks a machine works on: the glue's saved `fluids`
+/// list, or a test's bench. Only the input tanks are named here; a
+/// carried recipe's outputs are items.
+pub trait Fluids {
+    /// How many millibuckets of `fluid` the input tanks hold.
+    fn count(&self, fluid: &str) -> u32;
+    /// Takes up to `amount` millibuckets of `fluid`, answering how many.
+    fn take(&mut self, fluid: &str, amount: u32) -> u32;
+}
+
+/// Whether a mixer run can start now: every item input is in the
+/// slots, the fluid input (if any) is in a tank, and every certain
+/// output has room (`CrafterComponent.canStartRecipe`, fluid
+/// inputs included).
+fn mixer_can_start(recipe: &MixerRecipe, slots: &dyn Slots, fluids: &dyn Fluids) -> bool {
+    let inputs = combined(recipe.inputs.iter().map(|input| (input.item, input.amount)));
+    if inputs
+        .iter()
+        .any(|(item, amount)| slots.count(item) < *amount)
+    {
+        return false;
+    }
+    if let Some(fluid) = &recipe.fluid_input
+        && fluids.count(fluid.fluid) < fluid.amount
+    {
+        return false;
+    }
+    let outputs = combined(
+        recipe
+            .outputs
+            .iter()
+            .filter(|output| output.permille >= PROBABILITY_SCALE)
+            .map(|output| (output.item, output.amount)),
+    );
+    outputs
+        .iter()
+        .all(|(item, amount)| slots.room(item, *amount) >= *amount)
+}
+
+/// Gives a finished mixer run's outputs, rolling each chance with
+/// `roll` (`CrafterComponent.putItemOutputs`).
+fn apply_mixer_outputs(recipe: &MixerRecipe, slots: &mut dyn Slots, roll: &mut dyn FnMut() -> u32) {
+    for output in recipe.outputs {
+        if output.permille < PROBABILITY_SCALE && roll() >= output.permille {
+            continue;
+        }
+        let leftover = slots.put(output.item, output.amount);
+        debug_assert_eq!(leftover, 0, "an output without room is lost");
+    }
+}
+
+/// The electric mixer's state: the buffer, the run in progress and the
+/// overclock ticks. The same fields the macerator saves, under the
+/// same keys, because both machines are upstream's one
+/// `ElectricCraftingMachineBlockEntity` tick at the LV tier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Mixer {
+    /// Stored FE (the block entity's saved `energy`).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now.
+    pub recipe_max_eu: i64,
+    /// Overclock ticks earned.
+    pub efficiency: i32,
+    /// The most overclock ticks this machine can hold.
+    pub max_efficiency: i32,
+    /// The active recipe's id; a warm machine stays locked to it.
+    pub active: Option<&'static str>,
+}
+
+impl Mixer {
+    /// The machine a saved compound describes; a recipe the table no
+    /// longer holds resets the run, as upstream resets `usedEnergy`
+    /// for a lost recipe.
+    #[must_use]
+    pub fn from_saved(saved: &Saved) -> Self {
+        let active = saved.active.filter(|id| mixer_recipe(id).is_some());
+        let (used_eu, recipe_energy, recipe_max_eu) = match active {
+            Some(_) => (
+                saved.used_eu.max(0),
+                saved.recipe_energy.max(0),
+                saved.recipe_max_eu.max(0),
+            ),
+            None => (0, 0, 0),
+        };
+        Self {
+            energy: saved.energy.clamp(0, CAPACITY_FE),
+            used_eu,
+            recipe_energy,
+            recipe_max_eu,
+            efficiency: saved.efficiency.max(0),
+            max_efficiency: saved.max_efficiency.max(0),
+            active,
+        }
+    }
+
+    /// What to save.
+    #[must_use]
+    pub fn saved(&self) -> Saved {
+        Saved {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            efficiency: self.efficiency,
+            max_efficiency: self.max_efficiency,
+            active: self.active,
+        }
+    }
+
+    /// Takes up to `amount` FE into the buffer, answering how many it took.
+    pub fn insert_fe(&mut self, amount: i32) -> i32 {
+        let taken = amount.clamp(0, CAPACITY_FE - self.energy);
+        self.energy += taken;
+        taken
+    }
+
+    /// What the info command prints.
+    #[must_use]
+    pub fn status(&self) -> Status {
+        let progress = if self.recipe_energy > 0 {
+            (self.used_eu * 1_000 / self.recipe_energy).clamp(0, 1_000)
+        } else {
+            0
+        };
+        Status {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            efficiency: self.efficiency,
+            max_efficiency: self.max_efficiency,
+            active: self.active,
+            progress_permille: u16::try_from(progress).unwrap_or(0),
+        }
+    }
+
+    /// One server tick (`CrafterComponent.tickRecipe` over the mixer
+    /// table): start a run if the buffer holds at least 1 EU and
+    /// every input is present, taking the item and fluid inputs at
+    /// the start; feed it `recipe_max_eu` EU; finish it into the
+    /// output slots; and move the overclock ticks.
+    pub fn tick(
+        &mut self,
+        slots: &mut dyn Slots,
+        fluids: &mut dyn Fluids,
+        roll: &mut dyn FnMut() -> u32,
+    ) -> Tick {
+        let mut started = false;
+
+        // START. A warm machine only restarts its own recipe, as
+        // upstream's `getRecipes` answers the active recipe while
+        // efficiency ticks remain.
+        if self.used_eu == 0 && self.energy >= FE_PER_EU {
+            let locked = if self.efficiency > 0 {
+                self.active.and_then(mixer_recipe)
+            } else {
+                None
+            };
+            let candidate = locked.or_else(|| {
+                MIXER_RECIPES
+                    .iter()
+                    .find(|recipe| recipe.eu <= MAX_EU && mixer_can_start(recipe, slots, fluids))
+            });
+            if let Some(found) = candidate
+                && mixer_can_start(found, slots, fluids)
+            {
+                if self.active != Some(found.id) || self.efficiency == 0 {
+                    self.max_efficiency = {
+                        // The LV overclock formula over this recipe's
+                        // own numbers (`max_efficiency_ticks` takes a
+                        // macerator row; the arithmetic is the same).
+                        let probe = MachineRecipe {
+                            id: found.id,
+                            eu: found.eu,
+                            duration: found.duration,
+                            inputs: found.inputs,
+                            outputs: found.outputs,
+                        };
+                        max_efficiency_ticks(&probe)
+                    };
+                    self.efficiency = self.efficiency.min(self.max_efficiency);
+                }
+                for input in found.inputs {
+                    slots.take(input.item, input.amount);
+                }
+                if let Some(fluid) = &found.fluid_input {
+                    fluids.take(fluid.fluid, fluid.amount);
+                }
+                self.active = Some(found.id);
+                self.used_eu = 0;
+                self.recipe_energy = found.total_eu();
+                self.recipe_max_eu = recipe_max_eu(found.eu, self.recipe_energy, self.efficiency);
+                started = true;
+            }
+        }
+
+        // PROCESS.
+        let mut energy_used_eu = 0;
+        let mut finished = false;
+        let mut crafted = None;
+        if let Some(found) = self.active.and_then(mixer_recipe) {
+            self.recipe_max_eu = recipe_max_eu(found.eu, self.recipe_energy, self.efficiency);
+            if self.used_eu > 0 || started {
+                let needed_eu = (self.recipe_energy - self.used_eu)
+                    .max(0)
+                    .min(self.recipe_max_eu);
+                let moved_eu = (needed_eu * i64::from(FE_PER_EU)).min(i64::from(self.energy))
+                    / i64::from(FE_PER_EU);
+                self.energy -= i32::try_from(moved_eu * i64::from(FE_PER_EU)).unwrap_or(0);
+                self.used_eu += moved_eu;
+                energy_used_eu = moved_eu;
+                if self.recipe_energy > 0 && self.used_eu == self.recipe_energy {
+                    apply_mixer_outputs(found, slots, roll);
+                    self.used_eu = 0;
+                    finished = true;
+                    crafted = Some(found.id);
+                }
+            }
+        }
+        let active = energy_used_eu > 0;
+
+        // EFFICIENCY.
+        if finished {
+            if self.efficiency < self.max_efficiency {
+                self.efficiency += 1;
+            }
+        } else if energy_used_eu < self.recipe_max_eu && self.efficiency > 0 {
+            self.efficiency -= 1;
+        }
+        if self.efficiency == 0 && self.used_eu == 0 {
+            self.active = None;
+        }
+
+        Tick {
+            energy_used_eu,
+            crafted,
+            active,
+        }
+    }
+}
+
+/// The mixer dye recipes this slice carries.
+///
+/// Generated from the pack jar by `tools/carry_recipes.py --mixer`
+/// (every `eu`, `duration`, amount and probability is the jar's;
+/// each row's comment names its file): the 13 mixer-type files
+/// under `vanilla_recipes/mixer/dye/`, each eu 2 x 100t with one
+/// certain output entry. Twelve mix two or three vanilla dyes;
+/// `black_dye.json` adds one coal dust and a 50 mB water fluid
+/// input. The mixer's other 394 jar recipes (materials, petrochem
+/// and the rest) stay out until a later slice registers what they
+/// read, as do the bronze and steel steam mixers.
+pub const MIXER_RECIPES: &[MixerRecipe] = &[
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/black_dye.json
+        id: "modern_industrialization:coal_dust_and_water_to_black_dye",
+        inputs: &[Input {
+            item: "modern_industrialization:coal_dust",
+            amount: 1,
+        }],
+        fluid_input: Some(FluidInput {
+            fluid: "minecraft:water",
+            amount: 50,
+        }),
+        outputs: &[Output {
+            item: "minecraft:black_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/cyan_dye.json
+        id: "modern_industrialization:green_and_blue_dye_to_cyan_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:green_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:blue_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:cyan_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/gray_dye.json
+        id: "modern_industrialization:black_and_white_dye_to_gray_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:black_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:gray_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/light_blue_dye2.json
+        id: "modern_industrialization:blue_and_white_dye_to_light_blue_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:blue_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:light_blue_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/light_gray_dye4.json
+        id: "modern_industrialization:gray_and_white_dye_to_light_gray_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:gray_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:light_gray_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/light_gray_dye5.json
+        id: "modern_industrialization:black_and_two_white_dye_to_light_gray_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:black_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 2,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:light_gray_dye",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/lime_dye.json
+        id: "modern_industrialization:green_and_white_dye_to_lime_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:green_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:lime_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/magenta_dye3.json
+        id: "modern_industrialization:purple_and_pink_dye_to_magenta_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:purple_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:pink_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:magenta_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/magenta_dye4.json
+        id: "modern_industrialization:blue_two_red_and_white_dye_to_magenta_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:blue_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:red_dye",
+                amount: 2,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:magenta_dye",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/magenta_dye5.json
+        id: "modern_industrialization:blue_red_and_pink_dye_to_magenta_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:blue_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:red_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:pink_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:magenta_dye",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/orange_dye2.json
+        id: "modern_industrialization:yellow_and_red_dye_to_orange_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:yellow_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:red_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:orange_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/pink_dye3.json
+        id: "modern_industrialization:red_and_white_dye_to_pink_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:red_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:white_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:pink_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MixerRecipe {
+        // vanilla_recipes/mixer/dye/purple_dye.json
+        id: "modern_industrialization:red_and_blue_dye_to_purple_dye",
+        inputs: &[
+            Input {
+                item: "minecraft:red_dye",
+                amount: 1,
+            },
+            Input {
+                item: "minecraft:blue_dye",
+                amount: 1,
+            },
+        ],
+        fluid_input: None,
+        outputs: &[Output {
+            item: "minecraft:purple_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -11797,6 +12429,291 @@ mod tests {
                 assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
                 assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
             }
+        }
+    }
+
+    /// The mixer's fluid tanks under test: one fluid holding some millibuckets
+    /// in the input tanks, as the block entity's saved `fluids` list lays them
+    /// out.
+    struct TankBench {
+        fluid: &'static str,
+        amount: u32,
+    }
+
+    impl TankBench {
+        fn new(fluid: &'static str, amount: u32) -> Self {
+            Self { fluid, amount }
+        }
+    }
+
+    impl Fluids for TankBench {
+        fn count(&self, fluid: &str) -> u32 {
+            if self.fluid == fluid { self.amount } else { 0 }
+        }
+
+        fn take(&mut self, fluid: &str, amount: u32) -> u32 {
+            if self.fluid != fluid {
+                return 0;
+            }
+            let taken = self.amount.min(amount);
+            self.amount -= taken;
+            taken
+        }
+    }
+
+    #[test]
+    fn green_and_blue_dye_make_two_cyan_dye_for_exactly_200_eu() {
+        // Slice 27. vanilla_recipes/mixer/dye/cyan_dye.json: eu 2 x
+        // 100 ticks = 200 EU, one green_dye and one blue_dye to 2
+        // cyan_dye certain, no fluid. At the LV tier's 8 EU/t that is
+        // 25 ticks, so 10,000 FE reads 8,000 FE in the 60-tick wait.
+        let mut machine = Mixer::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("minecraft:green_dye", 1), ("minecraft:blue_dye", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("minecraft:cyan_dye"), 2);
+        assert_eq!(bench.held("minecraft:green_dye"), 0);
+        assert_eq!(bench.held("minecraft:blue_dye"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn three_dyes_make_three_magenta_dye_for_exactly_200_eu() {
+        // Slice 27. vanilla_recipes/mixer/dye/magenta_dye5.json: eu 2
+        // x 100 ticks = 200 EU, one blue_dye, one red_dye and one
+        // pink_dye to 3 magenta_dye certain. (The dye4 row's blue,
+        // two red and white inputs also satisfy the earlier
+        // light_blue_dye2 row's blue and white, so dye5 is the
+        // three-input row this bench can isolate: no earlier row's
+        // inputs are a subset of it.) Every entry is taken from the
+        // input slots at the start, as upstream's `takeItemInputs`
+        // takes across stacks.
+        let mut machine = Mixer::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[
+            ("minecraft:blue_dye", 1),
+            ("minecraft:red_dye", 1),
+            ("minecraft:pink_dye", 1),
+        ]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("minecraft:magenta_dye"), 3);
+        assert_eq!(bench.held("minecraft:blue_dye"), 0);
+        assert_eq!(bench.held("minecraft:red_dye"), 0);
+        assert_eq!(bench.held("minecraft:pink_dye"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn coal_dust_and_water_make_one_black_dye_for_exactly_200_eu() {
+        // Slice 27. vanilla_recipes/mixer/dye/black_dye.json: eu 2 x
+        // 100 ticks = 200 EU, one coal_dust and 50 mB of water to 1
+        // black_dye certain. Both inputs are taken when the run
+        // starts, so the water reads 0 after the run.
+        let mut machine = Mixer::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:coal_dust", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 50);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine
+                .tick(&mut bench, &mut tanks, &mut always)
+                .crafted
+                .is_some()
+            {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("minecraft:black_dye"), 1);
+        assert_eq!(bench.held("modern_industrialization:coal_dust"), 0);
+        assert_eq!(tanks.amount, 0, "the 50 mB of water is taken at the start");
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn coal_dust_without_water_makes_nothing() {
+        // The fluid gate: black_dye's row needs its 50 mB of water in
+        // an input tank before a run may start (`canStartRecipe`
+        // covers the fluid inputs too), so a dry mixer holds its coal
+        // dust and its FE.
+        let mut machine = Mixer::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:coal_dust", 1)]);
+        let mut tanks = TankBench::new("minecraft:water", 0);
+        for _ in 0..60 {
+            assert_eq!(
+                machine.tick(&mut bench, &mut tanks, &mut always).crafted,
+                None
+            );
+        }
+        assert_eq!(bench.out("minecraft:black_dye"), 0);
+        assert_eq!(bench.held("modern_industrialization:coal_dust"), 1);
+        assert_eq!(machine.energy, 10_000);
+    }
+
+    #[test]
+    fn the_mixer_rows_are_the_jars_rows() {
+        // Slice 27. Jar 2.5.12 registers 13 mixer-type files under
+        // vanilla_recipes/mixer/dye/ (eu 2, 100 ticks each): twelve
+        // mix two or three vanilla dyes into one certain output
+        // entry, and black_dye.json alone adds a 50 mB water fluid
+        // input to one coal_dust. Every input and output is vanilla
+        // except that coal_dust, already registered here.
+        type Row = (
+            &'static str,
+            &'static [(&'static str, u32)],
+            Option<u32>,
+            &'static str,
+            u32,
+        );
+        let rows: &[Row] = &[
+            (
+                "coal_dust_and_water_to_black_dye",
+                &[("modern_industrialization:coal_dust", 1)],
+                Some(50),
+                "minecraft:black_dye",
+                1,
+            ),
+            (
+                "green_and_blue_dye_to_cyan_dye",
+                &[("minecraft:green_dye", 1), ("minecraft:blue_dye", 1)],
+                None,
+                "minecraft:cyan_dye",
+                2,
+            ),
+            (
+                "black_and_white_dye_to_gray_dye",
+                &[("minecraft:black_dye", 1), ("minecraft:white_dye", 1)],
+                None,
+                "minecraft:gray_dye",
+                2,
+            ),
+            (
+                "blue_and_white_dye_to_light_blue_dye",
+                &[("minecraft:blue_dye", 1), ("minecraft:white_dye", 1)],
+                None,
+                "minecraft:light_blue_dye",
+                2,
+            ),
+            (
+                "gray_and_white_dye_to_light_gray_dye",
+                &[("minecraft:gray_dye", 1), ("minecraft:white_dye", 1)],
+                None,
+                "minecraft:light_gray_dye",
+                2,
+            ),
+            (
+                "black_and_two_white_dye_to_light_gray_dye",
+                &[("minecraft:black_dye", 1), ("minecraft:white_dye", 2)],
+                None,
+                "minecraft:light_gray_dye",
+                3,
+            ),
+            (
+                "green_and_white_dye_to_lime_dye",
+                &[("minecraft:green_dye", 1), ("minecraft:white_dye", 1)],
+                None,
+                "minecraft:lime_dye",
+                2,
+            ),
+            (
+                "purple_and_pink_dye_to_magenta_dye",
+                &[("minecraft:purple_dye", 1), ("minecraft:pink_dye", 1)],
+                None,
+                "minecraft:magenta_dye",
+                2,
+            ),
+            (
+                "blue_two_red_and_white_dye_to_magenta_dye",
+                &[
+                    ("minecraft:blue_dye", 1),
+                    ("minecraft:red_dye", 2),
+                    ("minecraft:white_dye", 1),
+                ],
+                None,
+                "minecraft:magenta_dye",
+                4,
+            ),
+            (
+                "blue_red_and_pink_dye_to_magenta_dye",
+                &[
+                    ("minecraft:blue_dye", 1),
+                    ("minecraft:red_dye", 1),
+                    ("minecraft:pink_dye", 1),
+                ],
+                None,
+                "minecraft:magenta_dye",
+                3,
+            ),
+            (
+                "yellow_and_red_dye_to_orange_dye",
+                &[("minecraft:yellow_dye", 1), ("minecraft:red_dye", 1)],
+                None,
+                "minecraft:orange_dye",
+                2,
+            ),
+            (
+                "red_and_white_dye_to_pink_dye",
+                &[("minecraft:red_dye", 1), ("minecraft:white_dye", 1)],
+                None,
+                "minecraft:pink_dye",
+                2,
+            ),
+            (
+                "red_and_blue_dye_to_purple_dye",
+                &[("minecraft:red_dye", 1), ("minecraft:blue_dye", 1)],
+                None,
+                "minecraft:purple_dye",
+                2,
+            ),
+        ];
+        assert_eq!(rows.len(), 13, "the jar's 13 mixer dye files");
+        assert_eq!(MIXER_RECIPES.len(), 13, "every mixer dye file is carried");
+        for &(suffix, inputs, water, output, amount) in rows {
+            let id = format!("modern_industrialization:{suffix}");
+            let row = mixer_recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, 100, "{id}: the jar's duration");
+            let carried: Vec<(&str, u32)> = row
+                .inputs
+                .iter()
+                .map(|input| (input.item, input.amount))
+                .collect();
+            assert_eq!(carried.as_slice(), inputs, "{id}: its item inputs");
+            match (row.fluid_input, water) {
+                (Some(fluid), Some(mb)) => {
+                    assert_eq!(fluid.fluid, "minecraft:water", "{id}: its fluid input");
+                    assert_eq!(fluid.amount, mb, "{id}: its fluid amount");
+                }
+                (None, None) => {}
+                _ => panic!("{id}: fluid input mismatch"),
+            }
+            assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
+            assert_eq!(row.outputs[0].item, output, "{id}: its output item");
+            assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
         }
     }
 }

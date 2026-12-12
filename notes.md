@@ -4644,6 +4644,288 @@ blast_furnace 40, distillery 24, centrifuge 21, and smaller):
 
 Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
 
+## Slice 27 — the electric mixer and the 13 mixer dye rows (2026-12-12)
+
+**Pin** `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package version **0.2.26**.
+
+**The gap it closes.** Slice 26's `## Next slice`: *"the electric
+mixer as a new machine (the jar's `electric_mixer` block entity),
+carrying first the 13 mixer-type dye files … (including
+`black_dye.json`: 1 coal dust plus a 50 mB water fluid input →
+1 black_dye, eu 2 × 100t — re-verify the mixer's tier numbers,
+slot layout and fluid handling from the jar/tag 2.5.12 before
+writing code; a fluid input may need the steam-slot modelling
+slice 5 used, or it is `blocked(<fluid gap>)` with numbers)."*.
+Class `content`, tier `deep`; shape `machines` (a new block
+entity on the macerator's proven pattern, slices 1–5), as the
+brief asks. The 16 compat macerator files stay out, untouched.
+
+### The jar inventory (`Modern-Industrialization-2.5.12.jar`, read directly)
+
+- **13 mixer-type files** under `vanilla_recipes/mixer/dye/`,
+  each eu 2, 100 ticks, one certain output entry:
+  `black_dye` (1 `modern_industrialization:coal_dust` + **50 mB
+  `minecraft:water`** → 1 black_dye);
+  `cyan_dye` (green + blue → **2** cyan);
+  `gray_dye` (black + white → 2 gray);
+  `light_blue_dye2` (blue + white → 2 light_blue);
+  `light_gray_dye4` (gray + white → 2 light_gray);
+  `light_gray_dye5` (black + **2** white → **3** light_gray);
+  `lime_dye` (green + white → 2 lime);
+  `magenta_dye3` (purple + pink → 2 magenta);
+  `magenta_dye4` (blue + **2** red + white → **4** magenta);
+  `magenta_dye5` (blue + red + pink → **3** magenta);
+  `orange_dye2` (yellow + red → 2 orange);
+  `pink_dye3` (red + white → 2 pink);
+  `purple_dye` (red + blue → 2 purple).
+  Twelve are fluid-free with 2–3 item inputs; `black_dye` alone
+  carries the fluid input. The jar's mixer-type census is 407
+  files (`type == modern_industrialization:mixer` over every
+  recipe file), so 13 of 407 are carried with this slice.
+- **The registration, read from tag 2.5.12**
+  (`SingleBlockCraftingMachines.java:120` and `:225-229`, commit
+  `a02b76f4…8b57` via the tree's upstream clone):
+  `"Mixer", "mixer", MIMachineRecipeTypes.MIXER, 4, 2, 2, 2, ..,
+  TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16` — **4 item
+  inputs, 2 item outputs, 2 fluid inputs, 2 fluid outputs**, and
+  the electric tier builds with `MachineTier.LV, 3200` — the
+  macerator's own 32,000 FE buffer, 8 EU/t base and 32 EU/t
+  ceiling. `ioBucketCapacity` 16 makes each fluid tank
+  `1000L * 16` = **16,000 mB** (`buildComponent` lines 304-310).
+  `MIMachineRecipeTypes.MIXER` (line 53) is
+  `withItemInputs().withFluidInputs().withItemOutputs()
+  .withFluidOutputs()`. `CrafterComponent` takes every input at
+  the start and gives the outputs at the end; a run starts only
+  when every input is present and every certain output fits.
+- **The block in the jar:** `electric_mixer` blockstate (single
+  `""` variant), the `modern_industrialization:machine` loader
+  model (casing `lv`, mixer front/top/side overlays + active
+  variants), item model parented on the block model, a plain
+  self-drop loot table, lang `Electric Mixer`. As slice 1, the
+  port draws a plain casing cube with the jar's front and top
+  overlays (the loader and the `active` state are not ported);
+  the bronze and steel steam mixers stay out with this slice.
+
+### The fluid gate (measured before coding — the slice's risk)
+
+The brief names fluid handling as the risk, with
+`blocked(<fluid gap>)` per fluid row if unmodelable. The gate,
+part by part, at pin `11cd443`:
+
+| part | pin surface | verdict |
+|---|---|---|
+| energy buffer | `Registrar::block_energy` (`ModEnergyBuffer`, the LV 32,000 FE insert-only declaration the macerator already uses) | expressible, reused |
+| fluid tank contents | `ModFluidTanks` (SDK `item/containers.rs`): "they live in the entity's saved compound, under `fluids` … and the block's own tick reads them" | expressible in the tick |
+| tank insert / simulate / consume | the game's fluid capability (`native_fluids.rs`) reads/writes the same saved list (`{Fluid, Amount}` compounds; a mod block's tanks take vanilla fluids without components), and `BackendMut::fluid_tank_insert/extract` exist with transactions — but the tick payload has no fluids field, so the tick consumes from the saved list directly, the store both sides share | expressible; `black_dye` carried, **no row blocked** |
+| tick recipe resolution | the macerator's `CrafterComponent` tick over a multi-input table (`Slots` generalised to an input range) plus a `Fluids` view for the start gate | expressible |
+| info readout | the saved list read by `/modern_industrialization info` (`water N/16000 mB` segment) | expressible |
+
+So all 13 rows are carried, `black_dye` included; no
+`blocked(<symbol>)` row remains in this slice.
+
+### What was built
+
+| piece | where |
+|---|---|
+| `Mixer` (the LV crafter state over the mixer table: start gate over items **and** fluid, inputs taken at the start, overclock), `MixerRecipe`/`FluidInput`, `Fluids` trait, `ELECTRIC_MIXER_ID`, slot/tank constants | `src/runtime.rs` (slice 27 section before the tests) |
+| 13 dye rows, eu 2 x 100t = 200 EU each | `MIXER_RECIPES`, generated by `tools/carry_recipes.py --mixer` (13 jar files selected; the table in `runtime.rs` is token-identical to the generator's output — rustfmt wraps the long rows and adds trailing commas, so the ladder check compares whitespace/comma-normalised text) |
+| `SlotsView` generalised from one input slot to an input range (the macerator/coke oven/steam pair keep a one-slot range; behaviour unchanged, all 112 prior tests green) | `src/lib.rs` |
+| `MixerPart` (saved state, tick, first-tick slot materialisation), the registration (6 slots: inputs 0–3, outputs 4–5; LV energy buffer; `block_fluids` 4 × 16,000 mB, inputs [0,1], outputs [2,3], every face reaches every tank), `FluidsView` over the saved `fluids` list, `read_fluids`/`write_fluids` in the pin's own tank shape | `src/lib.rs` |
+| `/modern_industrialization fluid <amount> <pos>` harness control (fills the first input tank with water, clamped to 16,000 mB; refuses a non-mixer) and the info line's `water` segment; `energy`/`efficiency` accept the mixer | `src/lib.rs` |
+| the `electric_mixer` block: blockstate, block/item models, item definition, `horizon/block` declaration, loot table, lang, both block tags, creative tab, and the jar's mixer front/top overlay textures (MIT) | `assets/`, `data/` — written by `tools/gen_mixer.py` (12 files; `--check` green) |
+
+**Hooks:** none added — a new Part kind and a `block_fluids`
+declaration, as slices 1–5's shape; `cargo horizon-mod check`
+counts **381 API items** (was 379: +1 Part kind, +1
+field/variant), `Made for 11cd443`.
+
+### The red proofs
+
+1. **Compile red** (`sdk-test-red-mixer.log`, exit **101**): the
+   five new tests written first — `Mixer`, `Fluids`,
+   `MIXER_RECIPES`, `mixer_recipe` did not exist (7 errors,
+   `cannot find type/trait/value/function`).
+2. **First-match subset** (first green attempt, 116 passed /
+   1 failed): the magenta_dye4 bench (blue + 2 red + white)
+   crafted **0** magenta — its inputs also satisfy the earlier
+   `light_blue_dye2` row (blue + white), which first-match
+   resolution starts. The three-input row the bench (and the
+   e2e) isolates is therefore `magenta_dye5` (blue + red + pink
+   → 3), whose inputs no earlier row claims as a subset.
+3. **Insert-order race in game** (`e2e-mixer-aw-red.log`, the
+   first default run): AW spent exactly 2,000 FE but made 0
+   magenta — blue+red inserted before pink let a tick start
+   `purple_dye` (red+blue) before pink arrived. That is
+   upstream's own first-match semantics (a run starts the tick
+   its inputs complete); the leg now inserts pink, red, then
+   blue last, when no subset row can start early.
+
+### Green (final tree)
+
+| step | evidence | result |
+|---|---|---|
+| tests | `sdk-test-mixer.log` (also canonical `sdk-test.log`) | **117 passed**, 0 failed (112 + 5 new) |
+| lints / format | `sdk-ladder-mixer.log` | exit 0, 0 warnings; fmt write then fmt-check clean |
+| generators | `sdk-ladder-mixer.log` (`gen_materials.py --check`, `gen_mixer.py --check`, `carry_recipes.py` 308 macerator files, `carry_recipes.py --mixer` 13 mixer files, furnace `matches (3 rows)`) | exit 0 |
+| check (source) + build 1 + 2 | `sdk-build-mixer.log` | exit 0, `Made for 11cd443`, 381 API items; builds **byte-identical** (`cmp`), no packed `Cargo.lock` (`rm -f Cargo.lock` before each) |
+| package | `sdk-build-mixer.log` (also copied as `sdk-check-mixer.log` / `sdk-fits-mixer.log`) | **751,885 B**, SHA-256 `9f0fa08ecf68a71c8347599941fcf9e6724eea58ef3067b5ac6cf3ff8584eb2c`, **1849 entries**, `0.2.26 (native-mod, format native-1/11cd443…/e59da909…, for 26.3)` |
+| fits | `sdk-build-mixer.log` | `11cd443  made for`, exit 0 |
+| verify | `sdk-verify-mixer.log` | **1/1** (package==tree, tests 117 passed, skills PASS) |
+| launcher | `launcher-build-mixer.log` | `native-11cd443-9afebc5f5c09`, `Compiling modern_industrialization (1 of 1)`, 0.2.26 |
+| in game | `evidence/modern_industrialization-e2e/e2e-mixer-default.log` | **PASS** + `EXIT:0` |
+| fail-capability | `e2e-mixer-selftest.log` | **FAIL** + `EXIT:1` (below) |
+
+Every cargo, launcher and e2e step ran through
+`ports/tools/build-slot.sh` with `BUILD_LOCAL=1` — **all** steps
+(this port's `AGENTS.md` scoped exception: the SDK path needs
+the local `.horizon/sdk`, the wasm target and the SDK toolchain
+the second box lacks) — with
+`HORIZON_SDK_BASE=…/sdk/11cd443/channel` for
+check/fits/build/launcher, `CARGO_INCREMENTAL=0`, no
+`--target-dir`, invoked from the port directory for cargo steps.
+Ladder parts 1–2 ran as one lease each
+(`sdk-ladder-mixer.log`, `sdk-build-mixer.log`). The game legs
+ran from the campaign root as
+`bash ports/modern_industrialization/tools/e2e.sh` under
+`build-slot.sh e2e` with the `launcher-game.sh env` exports.
+The scene is headless; no visual claim is made.
+
+### The in-game legs (quoted from `e2e-mixer-default.log`, legs AU/AV/AW)
+
+```
+== AU: slice 27's electric mixer runs its fluid-free dye row, and green and blue make exactly 2 cyan_dye for exactly 2000 FE ==
+  give(modern_industrialization:electric_mixer) = {"given":1,"ok":true}
+  … (coal_dust and every dye input/output give-accepted, each {"given":1,"ok":true}) …
+  block(24,100,104) = modern_industrialization:electric_mixer
+  slots(24,100,104) = 6
+  set_energy(24,100,104) = 10000 FE
+  modern_industrialization:electric_mixer at 24,100,104: 8000/32000 FE (800 EU), progress 0/1000, 0 FE/t, efficiency 0/72, water 0/16000 mB, active none, t=7658
+  readout FE = 8000 (expected 8000)
+  cyan_dye count = 2
+  has(24,100,104) minecraft:green_dye x0: ok
+  has(24,100,104) minecraft:blue_dye x0: ok
+== AV: slice 27's fluid mixer row runs, and coal dust plus 50 mB of water make exactly 1 black_dye for exactly 2000 FE ==
+  block(24,100,108) = modern_industrialization:electric_mixer
+  slots(24,100,108) = 6
+  set_energy(24,100,108) = 10000 FE
+  set_fluid(24,100,108) = 50 mB water
+  modern_industrialization:electric_mixer at 24,100,108: 10000/32000 FE (1000 EU), progress 0/1000, 0 FE/t, efficiency 0/0, water 50/16000 mB, active none, t=7670
+  modern_industrialization:electric_mixer at 24,100,108: 8000/32000 FE (800 EU), progress 0/1000, 0 FE/t, efficiency 0/72, water 0/16000 mB, active none, t=7758
+  readout FE = 8000 (expected 8000)
+  black_dye count = 1
+  has(24,100,108) modern_industrialization:coal_dust x0: ok
+== AW: slice 27's three-input mixer row runs, and blue, red and pink make exactly 3 magenta_dye for exactly 2000 FE ==
+  block(24,100,112) = modern_industrialization:electric_mixer
+  slots(24,100,112) = 6
+  set_energy(24,100,112) = 10000 FE
+  modern_industrialization:electric_mixer at 24,100,112: 8000/32000 FE (800 EU), progress 0/1000, 0 FE/t, efficiency 0/72, water 0/16000 mB, active none, t=7852
+  readout FE = 8000 (expected 8000)
+  slots(24,100,112) = [{"count":3,"item":"minecraft:magenta_dye"}]
+  magenta_dye count = 3
+  has(24,100,112) minecraft:blue_dye x0: ok
+  has(24,100,112) minecraft:red_dye x0: ok
+  has(24,100,112) minecraft:pink_dye x0: ok
+```
+
+What the numbers prove: the mixer exposes **6 slots** (4 in,
+2 out) at the LV 32,000 FE buffer (`slots = 6`, readouts
+8000/32000 FE); one green + one blue finish inside the 60-tick
+wait at exactly **8,000/32,000 FE** for exactly **2**
+`cyan_dye`, both consumed; the fluid row's tank reads
+**water 50/16000 mB** before the run (the harness control's
+fill of the same saved store the capability uses), then the
+run costs the same 2,000 FE, makes exactly **1** `black_dye`,
+consumes the coal dust and drains the water to **0**; and the
+three-input row makes exactly **3** `magenta_dye` for the same
+2,000 FE with every input consumed. Slices 1–26 legs run green
+in the same pass, remnant AR/AS/AT legs and smelting legs
+V/AZ/X included. `SELFTEST=material` now inverts leg AU's
+cyan assertion first (leg AU runs first in `material_legs`)
+and fails `EXIT:1` as required:
+
+```
+== SELFTEST=material: only the material legs run, with the AU mixer cyan-dye assertion inverted first ==
+  SELFTEST: expecting the mixer to have made no cyan dye (this must fail)
+FAIL: SELFTEST flipped: the mixer made 2 cyan_dye from green and blue for exactly 2000 FE, as it should
+EXIT:1
+```
+
+### Coverage (every family this slice ships)
+
+| family | state |
+|---|---|
+| the `electric_mixer` block + block entity (6 slots, LV buffer) | **tested** — AU/AV/AW: placed and read back, `slots = 6`, FE readouts exact; give-accepted in AU |
+| the 12 fluid-free dye rows (new) | **tested (2 of 12 in game)** — AU: green+blue → exactly 2 cyan_dye for exactly 2,000 FE, inputs consumed; AW: blue+red+pink → exactly 3 magenta_dye, inputs consumed; the other 10 unit-pinned (`the_mixer_rows_are_the_jars_rows`: eu, duration, inputs, output and amount for all 13) |
+| `black_dye.json` (the fluid row, new) | **tested** — AV: coal_dust + 50 mB water → exactly 1 black_dye for exactly 2,000 FE, coal consumed, water 50 → 0 in the readout; unit-pinned both ways (`coal_dust_and_water_make_one_black_dye…`, `coal_dust_without_water_makes_nothing`) |
+| the fluid tanks as a capability surface | **declared and read** — four 16,000 mB tanks registered (`block_fluids`); the tick consumes the input tanks from the same saved `fluids` list the capability fills. A pipe/bucket fill in play is **not exercised** (the harness has no fluid actor; the fill here is the `fluid` harness control writing that store) |
+| the fluid output tanks | **declared, not exercised** — upstream's two output tanks are registered; no carried dye row has a fluid output |
+| the bronze/steel steam mixers | **not ported** — same registration row, steam tiers; a later slice (shot below) |
+| the mixer's other 394 jar recipes | **not ported** — materials/petrochem mixer rows read MI items and fluids beyond the dyes; counted from the jar census (407 mixer-type files, 13 carried) |
+| slices 1–26 (regression) | **tested** — the full default leg PASSes in the same run, material legs AU–W (AW/AU first) and smelting legs V/AZ/X included |
+
+### Deviations this slice introduces
+
+1. **First-match subset resolution is upstream's, and visible**:
+   a mixer holding blue+red starts `purple_dye` before pink
+   arrives (the AW red run), and a bench holding magenta_dye4's
+   inputs starts `light_blue_dye2`. The port keeps the jar's
+   behaviour (first startable row in table order); the e2e
+   inserts pink/red/blue so no subset row can start early.
+   Recorded, not hidden: a player mixing dyes by hand sees the
+   same race upstream.
+2. **The fluid fill in the harness is a mod command, not a
+   bucket**: `/modern_industrialization fluid` writes the
+   saved `fluids` list the tick and the capability share
+   (precedent: `energy`/`efficiency`). In play the same store
+   is filled through the declared fluid capability; that path
+   is pinned by the pin's own `native_fluids` reader, not
+   exercised here.
+3. **10 of the 13 rows are unit-pinned, not crafted in game** —
+   one generated shape; cyan (fluid-free), black_dye (fluid)
+   and magenta_dye5 (three inputs) prove it in game with the
+   exact FE (the same recorded shape as slices 6–26).
+4. **Changelog 0.2.26:** the electric mixer is registered
+   (4 item inputs, 2 item outputs, 2×16,000 mB fluid inputs
+   and outputs at the LV buffer) with the jar's 13 mixer dye
+   rows — 419 jar rows carried in all (404 macerator, 2 coke
+   oven, 13 mixer); package description updated to match.
+
+## Next slice
+
+From the jar census in this slice's inventory — *"13 of the
+jar's 407 mixer-type files carried; the bronze and steel
+steam mixers stay out"* (jar counts and the registration read
+directly from jar/tag 2.5.12 for this proposal):
+
+- **Family:** the steam mixers (`bronze_mixer`, then
+  `steel_mixer`), the same registration row's steam tiers
+  (`SingleBlockCraftingMachines` line 120: bronze steam
+  buckets 2 / steel 4, ahead of the same 4/2 item/2/2 fluid
+  layout, `ioBucketCapacity` 16), carrying the same 13 dye
+  rows at the steam tiers' fixed rates (bronze 2 EU/t, steel
+  4 EU/t) on the slice-5 steam-slot-as-FE modelling — the
+  water tank for `black_dye` stays the saved `fluids` list
+  this slice proved. The electric mixer's remaining 394
+  recipes and the 16 compat files stay out.
+- **Why it fits the tier:** same `machines` shape as slices
+  1–5 and 27 — a new block entity per tier on the proven
+  `SteamMachine`/`Mixer` pattern, no new hook expected. It
+  completes the mixer's three registered tiers before the
+  mixer family's material rows (which read the same three
+  machines) are carried.
+- **In-game assertion:** bronze mixer steam-filled to
+  20,000 FE (2,000 mB), insert one green_dye and one blue_dye,
+  wait 120 ticks (200 EU at the bronze fixed 2 EU/t is 100
+  ticks), assert the readout **18,000/20,000 FE (1,800 EU,
+  1,800/2,000 mB steam)**, **2** `minecraft:cyan_dye`, both
+  inputs consumed; then the water leg (coal_dust + `fluid 50`
+  → 1 black_dye, water 0, steam readout again exact);
+  `SELFTEST=material` (extended, bronze leg after AU) inverts
+  it to `FAIL`/`EXIT:1`.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
+
 ## Next slices (in dependency order)
 
 1. ~~**The steam pair** (`bronze_macerator`, `bronze_furnace`) on the same tick: a

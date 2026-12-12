@@ -9,7 +9,12 @@ set and the material recipes over vanilla items), so nothing is dropped when the
 content loads. Tag inputs (`#c:ingots/iron`) are resolved to the vanilla items
 the tag holds in this pack; the tag is recorded in the row's comment.
 
-Usage: python3 tools/carry_recipes.py [--jar PATH]
+Usage: python3 tools/carry_recipes.py [--jar PATH] [--mixer]
+
+The default output is the macerator table (`RECIPES`). `--mixer` prints the
+electric mixer's dye table (`MIXER_RECIPES`, slice 27) instead, from the
+13 mixer-type files under `vanilla_recipes/mixer/dye/`; `black_dye.json`
+alone carries a fluid input (50 mB of water).
 """
 import argparse
 import json
@@ -730,6 +735,43 @@ SELECTED = [
      "white_wool_to_string"),
 ]
 
+# Slice 27: the jar's 13 mixer-type files under
+# vanilla_recipes/mixer/dye/ (eu 2, 100 ticks, one certain output
+# entry each). Twelve mix two or three vanilla dyes; black_dye.json
+# also takes 50 mB of minecraft:water as a fluid input. Every input
+# and output already exists in this port or is vanilla (the coal
+# dust slice 6 registers), so no new item needs registering. The
+# mixer's other 394 jar recipes stay out (the electric mixer itself
+# is this slice; the bronze and steel steam mixers are later ones).
+MIXER_SELECTED = [
+    ("vanilla_recipes/mixer/dye/black_dye.json",
+     "coal_dust_and_water_to_black_dye"),
+    ("vanilla_recipes/mixer/dye/cyan_dye.json",
+     "green_and_blue_dye_to_cyan_dye"),
+    ("vanilla_recipes/mixer/dye/gray_dye.json",
+     "black_and_white_dye_to_gray_dye"),
+    ("vanilla_recipes/mixer/dye/light_blue_dye2.json",
+     "blue_and_white_dye_to_light_blue_dye"),
+    ("vanilla_recipes/mixer/dye/light_gray_dye4.json",
+     "gray_and_white_dye_to_light_gray_dye"),
+    ("vanilla_recipes/mixer/dye/light_gray_dye5.json",
+     "black_and_two_white_dye_to_light_gray_dye"),
+    ("vanilla_recipes/mixer/dye/lime_dye.json",
+     "green_and_white_dye_to_lime_dye"),
+    ("vanilla_recipes/mixer/dye/magenta_dye3.json",
+     "purple_and_pink_dye_to_magenta_dye"),
+    ("vanilla_recipes/mixer/dye/magenta_dye4.json",
+     "blue_two_red_and_white_dye_to_magenta_dye"),
+    ("vanilla_recipes/mixer/dye/magenta_dye5.json",
+     "blue_red_and_pink_dye_to_magenta_dye"),
+    ("vanilla_recipes/mixer/dye/orange_dye2.json",
+     "yellow_and_red_dye_to_orange_dye"),
+    ("vanilla_recipes/mixer/dye/pink_dye3.json",
+     "red_and_white_dye_to_pink_dye"),
+    ("vanilla_recipes/mixer/dye/purple_dye.json",
+     "red_and_blue_dye_to_purple_dye"),
+]
+
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
 # names; these are the concrete ids the port matches on (a second recipe per
 # variant, as the tag would give the machine).
@@ -1044,10 +1086,74 @@ def rust(jar):
     return "\n".join(lines)
 
 
+def mixer_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path, recipe_id in MIXER_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:mixer", path
+            assert "fluid_outputs" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            yield path, recipe_id, data, inputs, outputs
+
+
+def rust_mixer(jar):
+    lines = []
+    for path, recipe_id, data, inputs, outputs in mixer_rows(jar):
+        assert all("item" in entry for entry in inputs), path
+        ins = ", ".join(
+            "Input { item: \"%s\", amount: %d }" % (entry["item"], entry["amount"])
+            for entry in inputs
+        )
+        fluid = data.get("fluid_inputs")
+        if fluid is None:
+            fluid_rust = "None"
+        else:
+            fluid_rust = "Some(FluidInput { fluid: \"%s\", amount: %d })" % (
+                fluid["fluid"],
+                fluid["amount"],
+            )
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        lines.append(
+            "    MixerRecipe {\n"
+            "        // %s\n"
+            "        id: \"%s\",\n"
+            "        inputs: &[%s],\n"
+            "        fluid_input: %s,\n"
+            "        outputs: &[%s],\n"
+            "        eu: %d,\n"
+            "        duration: %d,\n"
+            "    },"
+            % (
+                path,
+                "modern_industrialization:" + recipe_id,
+                ins,
+                fluid_rust,
+                outs,
+                data["eu"],
+                data["duration"],
+            )
+        )
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jar", type=Path, default=DEFAULT_JAR)
+    parser.add_argument("--mixer", action="store_true",
+                        help="print the mixer's dye table instead of the macerator's")
     args = parser.parse_args()
+    if args.mixer:
+        print(rust_mixer(args.jar))
+        count = sum(1 for _ in mixer_rows(args.jar))
+        print("# %d jar mixer recipes selected" % count, file=__import__("sys").stderr)
+        return
     print(rust(args.jar))
     count = sum(1 for _ in rows(args.jar))
     print("# %d jar recipes selected" % count, file=__import__("sys").stderr)

@@ -83,8 +83,9 @@
 #     (bauxite, lignite coal, monazite, salt stone+deepslate, quartz stone):
 #     each places and reads back, and bauxite_ore runs to exactly 3
 #     bauxite_crushed_dust for exactly 200 EU (2,000 FE).
-# SELFTEST=material runs the material legs with the AR coke-gem
-# assertion inverted first (slice 26), then AS lignite-gem, AT
+# SELFTEST=material runs the material legs with the AU mixer
+# cyan-dye assertion inverted first (slice 27), then AR coke-gem
+# (slice 26), then AS lignite-gem, AT
 # tag-input rows, AP ink-sac dye (slice 25), then AQ lilac-dye, AO aluminum-rotor
 # (slice 24), AN aluminum-blade, then AM aluminum-drill-head,
 # AL aluminum-large-plate,
@@ -106,6 +107,20 @@
 #     exactly 4 brick_dust, one white_wool to exactly 4 string and
 #     one lapis_dust (the c:dusts/lapis member) to exactly 1
 #     blue_dye, each for 200 EU (readout 8000/32000 FE).
+#  AU (slice 27) registers the electric mixer (4 item inputs,
+#     2 item outputs, 2x16,000 mB fluid tanks at the LV buffer)
+#     with the jar's 13 mixer-type dye rows (eu 2 x 100t = 200 EU):
+#     every dye input and output is give-accepted, one green_dye
+#     and one blue_dye make exactly 2 cyan_dye for 200 EU (readout
+#     8000/32000 FE) with both inputs consumed.
+#  AV (slice 27) the fluid row: vanilla_recipes/mixer/dye/
+#     black_dye.json, one coal_dust and 50 mB of water (the fluid
+#     harness control fills the first input tank; the readout
+#     shows water 50/16000 mB before the run) make exactly 1
+#     black_dye for the same 200 EU, coal dust and water consumed.
+#  AW (slice 27) the three-input row: magenta_dye5.json, one
+#     blue_dye, one red_dye and one pink_dye make exactly 3
+#     magenta_dye for the same 200 EU, every input consumed.
 #  AP (slice 25) carries the jar's 21 macerator-type dye rows
 #     (vanilla_recipes/mixer/dye/, eu 2 x 100t = 200 EU): every
 #     vanilla input is give-accepted, and one ink_sac runs to
@@ -337,6 +352,12 @@ DYE_FE=2000
 # to 12 wood_pulp, lapis_dust to 1 blue_dye and any
 # minecraft:wool member to 4 string.
 REMNANT_FE=2000
+# Slice 27's mixer dyes: vanilla_recipes/mixer/dye/{cyan_dye,
+# black_dye,magenta_dye5}.json are each 2 EU/t x 100 ticks =
+# 200 EU at the mixer's LV tier (readout 8000/32000 FE from
+# 10000 FE); black_dye also takes its 50 mB of water.
+MIXER_FE=2000
+MIXER_WATER_MB=50
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -517,6 +538,23 @@ set_efficiency() { # X Y Z TICKS
     fail "could not set the efficiency of $1,$2,$3 to $want"
 }
 
+# set_fluid X Y Z AMOUNT: the harness control
+# `/modern_industrialization fluid`, which fills the mixer's first
+# input tank with water (clamped at the tank's 16,000 mB).
+set_fluid() { # X Y Z AMOUNT
+    local want=$4 out
+    say "modern_industrialization fluid $want $1 $2 $3"
+    for _ in $(seq 1 20); do
+        ctl wait 2 >/dev/null
+        out=$(ctl messages 20 | jq -r '.chat[]' || true)
+        if grep -q "Fluid set to $want mB water." <<<"$out"; then
+            echo "  set_fluid($1,$2,$3) = $want mB water"
+            return
+        fi
+    done
+    fail "could not set the fluid tank at $1,$2,$3 to $want mB water"
+}
+
 energy_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: ([0-9]+)\/[0-9]+ FE.*/\1/p' <<<"$1"; }
 capacity_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: [0-9]+\/([0-9]+) FE.*/\1/p' <<<"$1"; }
 progress_of() { sed -nE 's/.*progress ([0-9]+)\/1000.*/\1/p' <<<"$1"; }
@@ -527,6 +565,7 @@ formed_of() { sed -nE 's/.*formed (true|false).*/\1/p' <<<"$1"; }
 missing_of() { sed -nE 's/.*, missing ([0-9]+),.*/\1/p' <<<"$1"; }
 hatches_of() { sed -nE 's/.*hatches ([0-9]+).*/\1/p' <<<"$1"; }
 steam_of() { sed -nE 's/.*\([0-9]+ EU, ([0-9]+)\/2000 mB steam\).*/\1/p' <<<"$1"; }
+water_of() { sed -nE 's/.*water ([0-9]+)\/[0-9]+ mB.*/\1/p' <<<"$1"; }
 
 expect_info() { # expect_info X Y Z FIELD WANT
     local line got
@@ -1279,6 +1318,109 @@ steam_legs() {
 # ---------------------------------------------------------------------------
 
 material_legs() {
+    echo "== AU: slice 27's electric mixer runs its fluid-free dye row, and green and blue make exactly 2 cyan_dye for exactly $MIXER_FE FE =="
+    # The jar's 13 mixer-type dye files (all eu 2, 100 ticks, one
+    # certain output entry) ride on the new electric mixer: every
+    # input and output the rows read is give-accepted first, the
+    # mixer block itself included.
+    for mixer_item in modern_industrialization:electric_mixer modern_industrialization:coal_dust minecraft:black_dye minecraft:blue_dye minecraft:brown_dye minecraft:cyan_dye minecraft:gray_dye minecraft:green_dye minecraft:light_blue_dye minecraft:light_gray_dye minecraft:lime_dye minecraft:magenta_dye minecraft:orange_dye minecraft:pink_dye minecraft:purple_dye minecraft:red_dye minecraft:white_dye minecraft:yellow_dye; do
+        given=$(ctl give "$mixer_item" 1)
+        echo "  give(${mixer_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${mixer_item} failed: $given"
+    done
+    # vanilla_recipes/mixer/dye/cyan_dye.json: eu 2, 100 ticks, one
+    # green_dye and one blue_dye to 2 certain cyan_dye -- exactly
+    # 200 EU at the mixer's LV tier, so 10,000 FE in reads 8,000 FE
+    # after the run (25 ticks, inside the 60-tick wait).
+    place 24 100 104 modern_industrialization:electric_mixer
+    expect_slots 24 100 104 6
+    set_energy 24 100 104 10000
+    ctl container 24 100 104 minecraft:green_dye 1 >/dev/null
+    ctl container 24 100 104 minecraft:blue_dye 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 104)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - MIXER_FE)))"
+    cyan_count=$(slots 24 100 104 | jq '[.[] | select(.item == "minecraft:cyan_dye") | .count] | add // 0')
+    echo "  cyan_dye count = $cyan_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the mixer to have made no cyan dye (this must fail)"
+        if [ "$cyan_count" = 2 ] && [ "$(energy_of "$line")" = $((10000 - MIXER_FE)) ]; then
+            fail "SELFTEST flipped: the mixer made 2 cyan_dye from green and blue for exactly $MIXER_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - MIXER_FE)) ] \
+        || fail "the mixer cyan dye run did not cost exactly $MIXER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the mixer cyan dye run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the mixer cyan dye run did not end: $line"
+    [ "$cyan_count" = 2 ] || fail "the mixer cyan dye run did not make exactly 2 cyan_dye: $line"
+    has 24 100 104 minecraft:green_dye 0
+    has 24 100 104 minecraft:blue_dye 0
+
+    echo "== AV: slice 27's fluid mixer row runs, and coal dust plus $MIXER_WATER_MB mB of water make exactly 1 black_dye for exactly $MIXER_FE FE =="
+    # vanilla_recipes/mixer/dye/black_dye.json: eu 2, 100 ticks, one
+    # coal_dust and a 50 mB minecraft:water fluid input to 1 certain
+    # black_dye. The fluid harness control fills the mixer's first
+    # input tank (the readout shows it before the run); the run
+    # takes both inputs at its start, so the water reads 0 after.
+    place 24 100 108 modern_industrialization:electric_mixer
+    expect_slots 24 100 108 6
+    set_energy 24 100 108 10000
+    set_fluid 24 100 108 $MIXER_WATER_MB
+    line=$(info 24 100 108)
+    echo "  $line"
+    [ "$(water_of "$line")" = "$MIXER_WATER_MB" ] \
+        || fail "the mixer tank does not hold $MIXER_WATER_MB mB of water before the run: $line"
+    ctl container 24 100 108 modern_industrialization:coal_dust 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 108)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - MIXER_FE)))"
+    black_count=$(slots 24 100 108 | jq '[.[] | select(.item == "minecraft:black_dye") | .count] | add // 0')
+    echo "  black_dye count = $black_count"
+    [ "$(energy_of "$line")" = $((10000 - MIXER_FE)) ] \
+        || fail "the mixer black dye run did not cost exactly $MIXER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the mixer black dye run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the mixer black dye run did not end: $line"
+    [ "$black_count" = 1 ] || fail "the mixer black dye run did not make exactly 1 black_dye: $line"
+    has 24 100 108 modern_industrialization:coal_dust 0
+    [ "$(water_of "$line")" = 0 ] \
+        || fail "the mixer black dye run did not consume its $MIXER_WATER_MB mB of water: $line"
+
+    echo "== AW: slice 27's three-input mixer row runs, and blue, red and pink make exactly 3 magenta_dye for exactly $MIXER_FE FE =="
+    # vanilla_recipes/mixer/dye/magenta_dye5.json: eu 2, 100 ticks,
+    # one blue_dye, one red_dye and one pink_dye to 3 certain
+    # magenta_dye -- the same 200 EU, so 10,000 FE in reads 8,000 FE.
+    # (The dye4 row's blue, two red and white inputs also satisfy
+    # light_blue_dye2's blue and white, so dye5 is the three-input
+    # row whose inputs no earlier row claims. Insert order matters
+    # the same way it does upstream: first-match resolution starts
+    # a run the tick its inputs complete, so pink and red go in
+    # first -- no row reads pink+red alone -- and blue lands last,
+    # completing magenta_dye5 and purple_dye together with
+    # magenta_dye5 first in the table.)
+    place 24 100 112 modern_industrialization:electric_mixer
+    expect_slots 24 100 112 6
+    set_energy 24 100 112 10000
+    ctl container 24 100 112 minecraft:pink_dye 1 >/dev/null
+    ctl container 24 100 112 minecraft:red_dye 1 >/dev/null
+    ctl container 24 100 112 minecraft:blue_dye 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 112)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - MIXER_FE)))"
+    echo "  slots(24,100,112) = $(slots 24 100 112)"
+    magenta_count=$(slots 24 100 112 | jq '[.[] | select(.item == "minecraft:magenta_dye") | .count] | add // 0')
+    echo "  magenta_dye count = $magenta_count"
+    [ "$(energy_of "$line")" = $((10000 - MIXER_FE)) ] \
+        || fail "the mixer magenta dye run did not cost exactly $MIXER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the mixer magenta dye run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the mixer magenta dye run did not end: $line"
+    [ "$magenta_count" = 3 ] || fail "the mixer magenta dye run did not make exactly 3 magenta_dye: $line"
+    has 24 100 112 minecraft:blue_dye 0
+    has 24 100 112 minecraft:red_dye 0
+    has 24 100 112 minecraft:pink_dye 0
+
     echo "== AR: slice 26's coke gem row runs, and coke makes exactly 1 coke_dust for exactly $REMNANT_FE FE =="
     # The jar's 6 remaining non-compat macerator files (all eu 2,
     # 100 ticks, one certain output entry): the coke and lignite
@@ -2322,7 +2464,7 @@ if [ "$SELFTEST" = steam ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 elif [ "$SELFTEST" = material ]; then
-    echo "== SELFTEST=material: only the material legs run, with the AR coke-gem assertion inverted first =="
+    echo "== SELFTEST=material: only the material legs run, with the AU mixer cyan-dye assertion inverted first =="
     material_legs
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1

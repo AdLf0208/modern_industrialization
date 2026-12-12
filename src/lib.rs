@@ -41,12 +41,14 @@ use mod_api::{
 
 use runtime::{
     BRONZE_FLUID_HATCH_CAPACITY, BRONZE_FURNACE_ID, BRONZE_MACERATOR_ID, CAPACITY_FE,
-    COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL, COKE_RECIPE_KIND, CokeOven, FE_PER_EU,
-    FURNACE_RECIPES, HatchKind, Input, LoadedSmelting, MACERATOR_ID, Macerator, MachineRecipe,
-    OUTPUT_SLOTS, Output, OvenSaved, PROBABILITY_SCALE, RECIPES, SMELTING_KIND, STACK_SIZE,
-    STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, STEAM_EU, Saved, Shell, ShellMatch, Slots, Status,
-    SteamMachine, SteamSaved, coke_recipe, furnace_rows_to_add, hatch_members, is_bronze_furnace,
-    is_bronze_macerator, is_coke_oven, is_macerator, match_shell, merge_count, move_energy_count,
+    COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL, COKE_RECIPE_KIND, CokeOven, ELECTRIC_MIXER_ID,
+    FE_PER_EU, FURNACE_RECIPES, Fluids, HatchKind, Input, LoadedSmelting, MACERATOR_ID,
+    MIXER_FIRST_OUTPUT_TANK, MIXER_INPUT_SLOTS, MIXER_OUTPUT_SLOTS, MIXER_TANK_MB, Macerator,
+    MachineRecipe, Mixer, OUTPUT_SLOTS, Output, OvenSaved, PROBABILITY_SCALE, RECIPES,
+    SMELTING_KIND, STACK_SIZE, STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, STEAM_EU, Saved, Shell,
+    ShellMatch, Slots, Status, SteamMachine, SteamSaved, coke_recipe, furnace_rows_to_add,
+    hatch_members, is_bronze_furnace, is_bronze_macerator, is_coke_oven, is_electric_mixer,
+    is_macerator, match_shell, merge_count, mixer_recipe, move_energy_count,
     pyrolyse_shape_fixture, recipe, shell_relevant,
 };
 
@@ -83,6 +85,15 @@ const COKE_SLOTS: usize = COKE_OUTPUT + 1;
 /// (`registerMachineTiers(.., 1, 1, ..)` for the furnace). The bronze
 /// macerator's are the electric one's: one input and four outputs.
 const FURNACE_SLOTS: usize = 2;
+
+/// The electric mixer's slots in all: four item inputs and two item
+/// outputs (`registerMachineTiers(.., 4, 2, 2, 2, ..)`), inputs first.
+const MIXER_SLOTS: usize = MIXER_INPUT_SLOTS + MIXER_OUTPUT_SLOTS;
+
+/// The mixer's fluid tanks in all: two inputs and two outputs of
+/// 16,000 mB each (`ioBucketCapacity` 16), inputs first in the saved
+/// `fluids` list, as upstream lists them.
+const MIXER_TANKS: usize = MIXER_FIRST_OUTPUT_TANK * 2;
 
 /// The marker this port keeps in its first data slot — no menu shows it — meaning "the engine has
 /// sized this entity's item slots". `data` is the one payload field nothing saves, so it is empty
@@ -203,6 +214,47 @@ impl Hooks for Mod {
             );
         }
 
+        // The electric mixer (slice 27): the LV electric machine with four
+        // item inputs, two item outputs and two fluid inputs and outputs
+        // of 16 buckets (`SingleBlockCraftingMachines` mixer row). Its
+        // buffer is the LV tier's own, insert-only like the macerator's;
+        // its tanks' contents live in the saved `fluids` list, which the
+        // tick reads and the game's fluid capability fills.
+        {
+            let block = r.block_key(ELECTRIC_MIXER_ID);
+            let kind = r
+                .block_entity_type("electric_mixer")
+                .blocks(&["electric_mixer"])
+                .build();
+            let _ = r.block_entity_part(&kind, MixerPart);
+            r.block_container(
+                &block,
+                ModContainer {
+                    slots: MIXER_SLOTS,
+                    faces: std::array::from_fn(|_| (0..MIXER_SLOTS).collect()),
+                    inputs: (0..MIXER_INPUT_SLOTS).collect(),
+                    outputs: (MIXER_INPUT_SLOTS..MIXER_SLOTS).collect(),
+                    ..Default::default()
+                },
+            );
+            r.block_energy(
+                &block,
+                ModEnergyBuffer {
+                    capacity: CAPACITY_FE,
+                    max_insert: CAPACITY_FE,
+                    max_extract: 0,
+                    insert_faces: [true; 6],
+                    extract_faces: [false; 6],
+                },
+            );
+            let mut tanks = ModFluidTanks::default();
+            tanks.tanks = vec![MIXER_TANK_MB; MIXER_TANKS];
+            tanks.faces = std::array::from_fn(|_| (0..MIXER_TANKS).collect());
+            tanks.inputs = (0..MIXER_FIRST_OUTPUT_TANK).collect();
+            tanks.outputs = (MIXER_FIRST_OUTPUT_TANK..MIXER_TANKS).collect();
+            r.block_fluids(&block, tanks);
+        }
+
         // The four bronze hatches: each is a block a shell position may hold, with
         // one item slot or one 4,000 mB tank (`MultiblockHatches.BRONZE_ITEM` /
         // `BRONZE_FLUID`). The hatch block entity ticks only to materialise its
@@ -295,6 +347,13 @@ impl Hooks for Mod {
             "modern_industrialization efficiency <amount:integer> <pos:block_pos>",
             2,
         ));
+        // The mixer's water tank, filled by the harness control (a pipe or
+        // a bucket through the fluid capability fills the same store in
+        // play; the harness has no fluid path of its own).
+        event.commands.push(Command::op(
+            "modern_industrialization fluid <amount:integer> <pos:block_pos>",
+            2,
+        ));
         // The mod-readable recipe kind, and the matcher's 3×3×4 harness check:
         // read-only additions (upstream has neither), recorded in `notes.md`.
         event
@@ -327,6 +386,10 @@ impl Hooks for Mod {
             }
             Some("efficiency") => {
                 set(host, event.command, Alter::Efficiency);
+                Flow::Cancel
+            }
+            Some("fluid") => {
+                set_fluid(host, event.command);
                 Flow::Cancel
             }
             Some("recipes") => {
@@ -497,7 +560,8 @@ impl BlockEntityPart for Machine {
             let mut slots = SlotsView {
                 host,
                 items: &mut fields.items,
-                input: INPUT_SLOT,
+                first_input: INPUT_SLOT,
+                inputs_end: INPUT_SLOT + 1,
                 first_output: FIRST_OUTPUT,
             };
             state.tick(&mut slots, &mut roll)
@@ -587,7 +651,8 @@ impl BlockEntityPart for CokeOvenPart {
             let mut slots = SlotsView {
                 host,
                 items: &mut fields.items,
-                input: COKE_INPUT,
+                first_input: COKE_INPUT,
+                inputs_end: COKE_INPUT + 1,
                 first_output: COKE_OUTPUT,
             };
             state.tick(&mut slots, &mut roll)
@@ -658,13 +723,76 @@ impl BlockEntityPart for SteamPart {
             let mut slots = SlotsView {
                 host,
                 items: &mut fields.items,
-                input: INPUT_SLOT,
+                first_input: INPUT_SLOT,
+                inputs_end: INPUT_SLOT + 1,
                 first_output: FIRST_OUTPUT,
             };
             state.tick(table, &mut slots, &mut roll)
         };
         if tick.active || tick.crafted.is_some() || state != before {
             store_steam(&mut fields.nbt, &state);
+        } else if fresh {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
+/// The electric mixer's block entity Part (slice 27): the macerator's
+/// tick over the mixer table, four item inputs and two outputs, and
+/// the fluid inputs taken from the saved `fluids` list at the start
+/// of a run (`black_dye.json`'s 50 mB of water is the carried case).
+struct MixerPart;
+
+#[mod_api::horizon_part]
+impl BlockPart for MixerPart {}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for MixerPart {
+    /// A fresh mixer starts empty, as its inventory component does.
+    fn block_entity(
+        &self,
+        _level: LevelSide,
+        _event: &mut BlockEntityEvent<'_>,
+    ) -> Option<Compound> {
+        Some(Compound::new())
+    }
+
+    /// The mixer ticks on the server.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One tick of the mixer: start a run if the buffer can pay for
+    /// it and every input is present, take the inputs, feed the run,
+    /// finish it into the output slots. The first-tick write-back
+    /// grows the slots as `Machine`'s does.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let pos = event.pos;
+        let fields = &mut *event.entity;
+        let fresh = !fields.data.is_empty() && fields.items.len() >= MIXER_SLOTS;
+        if !fresh {
+            fields.items.resize(MIXER_SLOTS, None);
+            fields.data = vec![SLOTS_READY];
+        }
+        let before = mixer_state(&fields.nbt);
+        let mut state = before;
+        let mut seed = roll_seed(pos, before.energy);
+        let mut roll = || next_roll(&mut seed);
+        let tick = {
+            let mut slots = SlotsView {
+                host,
+                items: &mut fields.items,
+                first_input: 0,
+                inputs_end: MIXER_INPUT_SLOTS,
+                first_output: MIXER_INPUT_SLOTS,
+            };
+            let mut fluids = FluidsView {
+                nbt: &mut fields.nbt,
+            };
+            state.tick(&mut slots, &mut fluids, &mut roll)
+        };
+        if tick.active || tick.crafted.is_some() || state != before {
+            store_mixer(&mut fields.nbt, &state);
         } else if fresh {
             *event.reply = BlockEntityTickReply::Unchanged;
         }
@@ -737,8 +865,12 @@ impl BlockEntityPart for EnergyHatchPart {
 struct SlotsView<'a> {
     host: &'a dyn ServerHost,
     items: &'a mut Vec<Option<ItemStack>>,
-    /// The slot a run takes its input from.
-    input: usize,
+    /// The first slot a run takes its inputs from.
+    first_input: usize,
+    /// One past the last input slot: runs take across this range, as
+    /// upstream's `takeItemInputs` takes across stacks (one slot for
+    /// the macerator, four for the mixer).
+    inputs_end: usize,
     /// The first slot a run puts its output into (every slot from here on is an output).
     first_output: usize,
 }
@@ -771,29 +903,43 @@ impl SlotsView<'_> {
 
 impl Slots for SlotsView<'_> {
     fn count(&self, item: &str) -> u32 {
-        match self.slot(self.input) {
-            Some(stack) if self.id_of(stack) == item => stack.count(),
-            _ => 0,
-        }
+        (self.first_input..self.inputs_end).fold(0, |total, index| {
+            total
+                + match self.slot(index) {
+                    Some(stack) if self.id_of(stack) == item => stack.count(),
+                    _ => 0,
+                }
+        })
     }
 
     fn take(&mut self, item: &str, amount: u32) -> u32 {
         let Self {
-            host, items, input, ..
+            host,
+            items,
+            first_input,
+            inputs_end,
+            ..
         } = self;
         let host: &dyn Host = &**host;
-        let input = *input;
-        let Some(stack) = items.get_mut(input).and_then(Option::as_mut) else {
-            return 0;
-        };
-        let key = stack.item();
-        let held = stack.count();
-        if key.id(host) != item {
-            return 0;
+        let (first_input, inputs_end) = (*first_input, *inputs_end);
+        let mut left = amount;
+        for index in first_input..inputs_end {
+            if left == 0 {
+                break;
+            }
+            let Some(stack) = items.get_mut(index).and_then(Option::as_mut) else {
+                continue;
+            };
+            let key = stack.item();
+            let held = stack.count();
+            if key.id(host) != item {
+                continue;
+            }
+            let taken = held.min(left);
+            items[index] = ItemStack::new(key, held - taken);
+            left -= taken;
         }
-        let taken = held.min(amount);
-        items[input] = ItemStack::new(key, held - taken);
-        taken
+        amount - left
     }
 
     fn room(&self, item: &str, amount: u32) -> u32 {
@@ -878,6 +1024,17 @@ fn set_be_long(nbt: &mut Compound, key: &str, value: i64) {
 /// again on load); a recipe the table no longer holds is no run.
 fn be_recipe(nbt: &Compound) -> Option<&'static str> {
     be_recipe_with(nbt, &recipe)
+}
+
+/// The mixer's saved active recipe id, through the mixer table.
+fn be_mixer_recipe(nbt: &Compound) -> Option<&'static str> {
+    match nbt.get(&"activeRecipe".into()) {
+        Some(Tag::String(value)) => {
+            let id = value.to_string_lossy();
+            mixer_recipe(&id).map(|found| found.id)
+        }
+        _ => None,
+    }
 }
 
 /// The same, through another machine's table.
@@ -1091,6 +1248,154 @@ fn store_oven(nbt: &mut Compound, state: &CokeOven) {
     set_be_long(nbt, "recipeEnergy", saved.recipe_energy);
     set_be_long(nbt, "recipeMaxEu", saved.recipe_max_eu);
     set_be_recipe(nbt, saved.active);
+}
+
+/// The saved mixer; a fresh compound is a fresh machine.
+fn mixer_state(nbt: &Compound) -> Mixer {
+    Mixer::from_saved(&Saved {
+        energy: be_int(nbt, "energy"),
+        used_eu: be_long(nbt, "usedEnergy"),
+        recipe_energy: be_long(nbt, "recipeEnergy"),
+        recipe_max_eu: be_long(nbt, "recipeMaxEu"),
+        efficiency: be_int(nbt, "efficiencyTicks"),
+        max_efficiency: be_int(nbt, "maxEfficiencyTicks"),
+        active: be_mixer_recipe(nbt),
+    })
+}
+
+/// Writes the mixer back under upstream's own keys, so a reload
+/// resumes the run. The `fluids` list is the tick's `FluidsView`
+/// write, left as it is here.
+fn store_mixer(nbt: &mut Compound, state: &Mixer) {
+    let saved = state.saved();
+    set_be_int(nbt, "energy", saved.energy);
+    set_be_long(nbt, "usedEnergy", saved.used_eu);
+    set_be_long(nbt, "recipeEnergy", saved.recipe_energy);
+    set_be_long(nbt, "recipeMaxEu", saved.recipe_max_eu);
+    set_be_int(nbt, "efficiencyTicks", saved.efficiency);
+    set_be_int(nbt, "maxEfficiencyTicks", saved.max_efficiency);
+    set_be_recipe(nbt, saved.active);
+}
+
+/// The saved `fluids` list as `(fluid, millibuckets)` per tank, in
+/// the shape the pin's fluid capability keeps it: one compound per
+/// tank with a `Fluid` string (`minecraft:empty` for none) and an
+/// `Amount` int. A missing list reads as no tanks.
+fn read_fluids(nbt: &Compound) -> Vec<(String, i32)> {
+    match nbt.get(&"fluids".into()) {
+        Some(Tag::List(list)) => list
+            .iter()
+            .map(|tag| match tag {
+                Tag::Compound(entry) => {
+                    let fluid = match entry.get(&"Fluid".into()) {
+                        Some(Tag::String(value)) => {
+                            let value = value.to_string_lossy();
+                            if value == "minecraft:empty" {
+                                String::new()
+                            } else {
+                                value
+                            }
+                        }
+                        _ => String::new(),
+                    };
+                    let amount = match entry.get(&"Amount".into()) {
+                        Some(Tag::Int(amount)) => *amount,
+                        _ => 0,
+                    };
+                    (fluid, amount)
+                }
+                _ => (String::new(), 0),
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The tanks as a saved `fluids` tag: one compound per tank with a
+/// `Fluid` string (`minecraft:empty` for none, so the tank numbers
+/// stay in place) and an `Amount` int — the pin's own `write_tanks`
+/// shape, which its fluid capability reads.
+fn fluids_tag(tanks: &[(String, i32)]) -> Tag {
+    Tag::List(
+        tanks
+            .iter()
+            .map(|(fluid, amount)| {
+                let mut entry = Compound::new();
+                entry.insert(
+                    "Fluid".into(),
+                    Tag::String(
+                        (if fluid.is_empty() {
+                            "minecraft:empty"
+                        } else {
+                            fluid.as_str()
+                        })
+                        .into(),
+                    ),
+                );
+                entry.insert("Amount".into(), Tag::Int(*amount));
+                Tag::Compound(entry)
+            })
+            .collect(),
+    )
+}
+
+/// Writes the tanks back into the saved compound under `fluids`.
+fn write_fluids(nbt: &mut Compound, tanks: &[(String, i32)]) {
+    nbt.insert("fluids".into(), fluids_tag(tanks));
+}
+
+/// How much water the mixer's input tanks hold, in millibuckets: the
+/// readout's number and the fluid gate's, over the first
+/// [`MIXER_FIRST_OUTPUT_TANK`] entries of the saved list.
+fn mixer_water_mb(nbt: &Compound) -> i32 {
+    read_fluids(nbt)
+        .iter()
+        .take(MIXER_FIRST_OUTPUT_TANK)
+        .filter(|(fluid, _)| fluid == "minecraft:water")
+        .map(|(_, amount)| (*amount).max(0))
+        .sum()
+}
+
+/// The mixer's fluid inputs as the tick works on them: the saved
+/// `fluids` list, input tanks first. A take drains the input tanks
+/// in order and writes the list back, so the capability and the
+/// readout see the same store.
+struct FluidsView<'a> {
+    nbt: &'a mut Compound,
+}
+
+impl Fluids for FluidsView<'_> {
+    fn count(&self, fluid: &str) -> u32 {
+        read_fluids(self.nbt)
+            .iter()
+            .take(MIXER_FIRST_OUTPUT_TANK)
+            .filter(|(held, _)| held == fluid)
+            .map(|(_, amount)| (*amount).max(0) as u32)
+            .sum()
+    }
+
+    fn take(&mut self, fluid: &str, amount: u32) -> u32 {
+        let mut tanks = read_fluids(self.nbt);
+        tanks.resize(MIXER_TANKS, (String::new(), 0));
+        let mut left = amount;
+        for (held, held_amount) in tanks.iter_mut().take(MIXER_FIRST_OUTPUT_TANK) {
+            if left == 0 {
+                break;
+            }
+            if held != fluid {
+                continue;
+            }
+            let taken = (*held_amount).max(0).min(left as i32);
+            *held_amount -= taken;
+            if *held_amount <= 0 {
+                *held_amount = 0;
+                held.clear();
+            }
+            left -= taken as u32;
+        }
+        write_fluids(self.nbt, &tanks);
+        amount - left
+    }
 }
 
 /// A shape match waiting for the level's tick to end, so it can be written into the
@@ -1520,6 +1825,12 @@ fn oven_id(host: &dyn Host, entity: BlockEntityRef) -> Option<String> {
     is_coke_oven(&id).then_some(id)
 }
 
+/// Whether the block entity is the electric mixer, answering its id when it is.
+fn mixer_id(host: &dyn Host, entity: BlockEntityRef) -> Option<String> {
+    let id = entity.kind(host)?.id(host);
+    is_electric_mixer(&id).then_some(id)
+}
+
 /// Whether the block entity is an energy hatch, answering its kind when it is.
 fn energy_hatch_kind(host: &dyn Host, entity: BlockEntityRef) -> Option<HatchKind> {
     let id = entity.kind(host)?.id(host);
@@ -1642,6 +1953,24 @@ fn report(host: &mut dyn ServerHost, command: &CommandInvocation) {
                 status.efficiency,
                 status.max_efficiency,
             )
+        } else if let Some(id) = mixer_id(base, entity) {
+            let status: Status = mixer_state(&nbt).status();
+            let active = status.active.unwrap_or("none");
+            let eu = status.energy / FE_PER_EU;
+            let fe_per_tick = status.recipe_max_eu * i64::from(FE_PER_EU);
+            let water = mixer_water_mb(&nbt);
+            format!(
+                "{id} at {},{},{}: {}/{} FE ({} EU), progress {}/1000, {fe_per_tick} FE/t, efficiency {}/{}, water {water}/{MIXER_TANK_MB} mB, active {active}, t={now}",
+                pos[0],
+                pos[1],
+                pos[2],
+                status.energy,
+                CAPACITY_FE,
+                eu,
+                status.progress_permille,
+                status.efficiency,
+                status.max_efficiency,
+            )
         } else if let Some((id, macerator)) = steam_machine(base, entity) {
             let status = steam_state(&nbt, macerator, base).status();
             let active = status.active.unwrap_or("none");
@@ -1732,11 +2061,18 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
     let is_oven = oven_id(base, entity).is_some();
     let hatch = energy_hatch_kind(base, entity);
     let steam = steam_machine(base, entity);
+    let mixer = mixer_id(base, entity).is_some();
     // `energy` fills either machine's buffer, a steam machine's slot or an energy
-    // hatch's; `efficiency` is the macerator's overclock only (the coke oven has
-    // none — upstream's steam tier caps its rate at its own 2 EU/t — the steam
-    // pair has none either, and a hatch has no run at all).
-    if machine_id(base, entity).is_none() && !is_oven && hatch.is_none() && steam.is_none() {
+    // hatch's; `efficiency` is the electric machines' overclock only (the
+    // macerator's and the mixer's — the coke oven has none, upstream's steam
+    // tier caps its rate at its own 2 EU/t — the steam pair has none either,
+    // and a hatch has no run at all).
+    if machine_id(base, entity).is_none()
+        && !is_oven
+        && hatch.is_none()
+        && steam.is_none()
+        && !mixer
+    {
         say(
             host,
             "That block entity is not one of this port's machines; nothing was changed.",
@@ -1815,4 +2151,52 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
         Alter::Energy => say(host, format!("Energy set to {after} FE.")),
         Alter::Efficiency => say(host, format!("Efficiency set to {after} ticks.")),
     }
+}
+
+/// `/modern_industrialization fluid`: the harness control for the
+/// mixer's water tank. It writes the first input tank of the saved
+/// `fluids` list — the same store the tick consumes from and the
+/// game's fluid capability fills in play — clamped to the tank's
+/// 16,000 mB, and refuses any block entity that is not the mixer.
+fn set_fluid(host: &mut dyn ServerHost, command: &CommandInvocation) {
+    let (Some(pos), Some(amount)) = (block_pos(command, "pos"), integer(command, "amount")) else {
+        say(
+            host,
+            "Usage: /modern_industrialization fluid <amount> <x> <y> <z>",
+        );
+        return;
+    };
+    let Some(entity) = entity_at(host, command, pos) else {
+        say(host, "No block entity there.");
+        return;
+    };
+    let base: &dyn Host = host;
+    if mixer_id(base, entity).is_none() {
+        say(
+            host,
+            "That block entity is not an electric mixer; nothing was changed.",
+        );
+        return;
+    }
+    let Some(nbt) = entity.data(base) else {
+        say(host, "No block entity there.");
+        return;
+    };
+    let mut tanks = read_fluids(&nbt);
+    tanks.resize(MIXER_TANKS, (String::new(), 0));
+    let after = amount.clamp(0, MIXER_TANK_MB);
+    tanks[0] = if after > 0 {
+        ("minecraft:water".to_string(), after)
+    } else {
+        (String::new(), 0)
+    };
+    // The patch carries the whole list, tank numbers in place, as
+    // `write_fluids` writes it into a tick's compound.
+    let mut patch = Compound::new();
+    patch.insert("fluids".into(), fluids_tag(&tanks));
+    if entity.merge_data(host, patch).is_err() {
+        say(host, "No block entity there.");
+        return;
+    }
+    say(host, format!("Fluid set to {after} mB water."));
 }
