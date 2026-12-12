@@ -5062,6 +5062,96 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 400,
     },
+    MachineRecipe {
+        // materials/aluminum/macerator/rotor.json
+        id: "modern_industrialization:aluminum_rotor_to_aluminum_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/bronze/macerator/rotor.json
+        id: "modern_industrialization:bronze_rotor_to_bronze_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/macerator/rotor.json
+        id: "modern_industrialization:copper_rotor_to_copper_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/macerator/rotor.json
+        id: "modern_industrialization:stainless_steel_rotor_to_stainless_steel_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tin/macerator/rotor.json
+        id: "modern_industrialization:tin_rotor_to_tin_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/titanium/macerator/rotor.json
+        id: "modern_industrialization:titanium_rotor_to_titanium_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_rotor",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_dust",
+            amount: 3,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -8185,9 +8275,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            293,
-            "287 rows through slice 22 plus the 6 slice-23 blade rows \
-             (one per jar materials/<mat>/macerator/blade.json)"
+            299,
+            "293 rows through slice 23 plus the 6 slice-24 rotor rows \
+             (one per jar materials/<mat>/macerator/rotor.json)"
         );
     }
 
@@ -9782,5 +9872,66 @@ mod tests {
             recipe("modern_industrialization:invar_rotary_blade_to_invar_tiny_dust").is_none(),
             "invar_rotary_blade has no jar blade row"
         );
+    }
+
+    #[test]
+    fn an_aluminum_rotor_makes_three_dust_for_exactly_400_eu() {
+        // Slice 24. materials/aluminum/macerator/rotor.json: eu 2 x
+        // 200 ticks = 400 EU, one aluminum_rotor to 3 aluminum_dust
+        // certain (one output entry). At the LV tier's 8 EU/t that is 50
+        // ticks, so 10,000 FE reads 6,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_rotor", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_dust"), 3);
+        assert_eq!(bench.held("modern_industrialization:aluminum_rotor"), 0);
+        assert_eq!(machine.energy, 10_000 - 400 * FE_PER_EU, "400 EU = 4000 FE");
+    }
+
+    #[test]
+    fn the_rotor_rows_are_the_jars_rows() {
+        // Slice 24. Jar 2.5.12 registers 6
+        // materials/<mat>/macerator/rotor.json files (eu 2, one
+        // <mat>_rotor in, one certain output entry of 3 <mat>_dust;
+        // no chance output). Every dust output already exists in
+        // this port (slice 9), so no carried row outputs an
+        // unregistered item.
+        let rows: &[(&str, i32)] = &[
+            ("aluminum", 200),
+            ("bronze", 100),
+            ("copper", 100),
+            ("stainless_steel", 400),
+            ("tin", 100),
+            ("titanium", 400),
+        ];
+        assert_eq!(rows.len(), 6, "the jar's 6 rotor materials");
+        for &(mat, duration) in rows {
+            let id = format!("modern_industrialization:{mat}_rotor_to_{mat}_dust");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, duration, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(
+                row.inputs[0].item,
+                format!("modern_industrialization:{mat}_rotor"),
+                "{id}: its input item"
+            );
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
+            assert_eq!(row.outputs[0].amount, 3, "{id}: the jar's amount");
+            assert_eq!(
+                row.outputs[0].item,
+                format!("modern_industrialization:{mat}_dust"),
+                "{id}: its output item"
+            );
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
     }
 }

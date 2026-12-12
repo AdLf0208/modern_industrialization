@@ -360,6 +360,12 @@
     "modern_industrialization:copper_blade",
     "modern_industrialization:stainless_steel_blade",
     "modern_industrialization:tin_blade",
-    "modern_industrialization:titanium_blade"
+    "modern_industrialization:titanium_blade",
+    "modern_industrialization:aluminum_rotor",
+    "modern_industrialization:bronze_rotor",
+    "modern_industrialization:copper_rotor",
+    "modern_industrialization:stainless_steel_rotor",
+    "modern_industrialization:tin_rotor",
+    "modern_industrialization:titanium_rotor"
   ]
 }

@@ -426,6 +426,16 @@ ITEMS = [
     ("stainless_steel_blade", "Stainless Steel Blade"),
     ("tin_blade", "Tin Blade"),
     ("titanium_blade", "Titanium Blade"),
+    # Slice 24: the jar's 6 plain <mat>_rotor items (item model,
+    # texture and lang key each in the jar). Every row's <mat>_dust
+    # output was already registered from slice 9, so no new dust
+    # lands here. The jar ships no c:rotors tag.
+    ("aluminum_rotor", "Aluminum Rotor"),
+    ("bronze_rotor", "Bronze Rotor"),
+    ("copper_rotor", "Copper Rotor"),
+    ("stainless_steel_rotor", "Stainless Steel Rotor"),
+    ("tin_rotor", "Tin Rotor"),
+    ("titanium_rotor", "Titanium Rotor"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

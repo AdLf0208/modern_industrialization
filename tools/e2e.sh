@@ -83,12 +83,17 @@
 #     (bauxite, lignite coal, monazite, salt stone+deepslate, quartz stone):
 #     each places and reads back, and bauxite_ore runs to exactly 3
 #     bauxite_crushed_dust for exactly 200 EU (2,000 FE).
-# SELFTEST=material runs the material legs with the AN aluminum-blade
-# assertion inverted first (slice 23), then AM aluminum-drill-head,
+# SELFTEST=material runs the material legs with the AO aluminum-rotor
+# assertion inverted first (slice 24), then AN aluminum-blade, then AM aluminum-drill-head,
 # AL aluminum-large-plate,
 # AK aluminum-curved-plate, AJ aluminum-nugget, AI
 # aluminum-ring, AH aluminum-wire, AZ loaded-smelting and aluminum rod
 # assertions (slices 7-21 earlier legs).
+#  AO (slice 24) registers the jar's 6 plain <mat>_rotor items
+#     whose macerator row exists: every rotor is give-accepted,
+#     and aluminum_rotor runs to exactly 3 aluminum_dust
+#     for 400 EU (readout 6000/32000 FE). All 6 dust outputs
+#     were already registered from slice 9.
 #  AN (slice 23) registers the jar's 6 plain <mat>_blade items
 #     whose macerator row exists: every blade is give-accepted,
 #     and aluminum_blade runs to exactly 5 aluminum_tiny_dust
@@ -292,6 +297,10 @@ DRILL_ALUMINUM_FE=4000
 # is 2 EU/t x 200 ticks = 400 EU, one aluminum_blade to 5
 # aluminum_tiny_dust certain (readout 6000/32000 FE from 10000 FE).
 BLADE_ALUMINUM_FE=4000
+# Slice 24's rotors: materials/aluminum/macerator/rotor.json
+# is 2 EU/t x 200 ticks = 400 EU, one aluminum_rotor to 3
+# aluminum_dust certain (readout 6000/32000 FE from 10000 FE).
+ROTOR_ALUMINUM_FE=4000
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -1234,6 +1243,43 @@ steam_legs() {
 # ---------------------------------------------------------------------------
 
 material_legs() {
+    echo "== AO: slice 24's rotors are accepted, and aluminum rotor runs for exactly $ROTOR_ALUMINUM_FE FE =="
+    # The jar registers 6 <mat>_rotor items (model/texture/lang
+    # each), and all 6 carry a materials/<mat>/macerator/
+    # rotor.json row. Every row's <mat>_dust output was
+    # already registered from slice 9.
+    # Every registered rotor must be give-accepted.
+    for new_rotor in aluminum bronze copper stainless_steel tin titanium; do
+        given=$(ctl give "modern_industrialization:${new_rotor}_rotor" 1)
+        echo "  give(${new_rotor}_rotor) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${new_rotor}_rotor failed: $given"
+    done
+    # materials/aluminum/macerator/rotor.json: eu 2, 200 ticks,
+    # one aluminum_rotor to three certain aluminum_dust --
+    # exactly 400 EU, so 10,000 FE in reads 6,000 FE after the run.
+    place 24 100 68 modern_industrialization:electric_macerator
+    expect_slots 24 100 68 5
+    set_energy 24 100 68 10000
+    ctl container 24 100 68 modern_industrialization:aluminum_rotor 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 68)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - ROTOR_ALUMINUM_FE)))"
+    rotor_dust=$(slots 24 100 68 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
+    echo "  aluminum_dust count = $rotor_dust"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the aluminum rotor to have made no aluminum dust (this must fail)"
+        if [ "$rotor_dust" = 3 ] && [ "$(energy_of "$line")" = $((10000 - ROTOR_ALUMINUM_FE)) ]; then
+            fail "SELFTEST flipped: the macerator made 3 aluminum_dust from aluminum rotor for exactly $ROTOR_ALUMINUM_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - ROTOR_ALUMINUM_FE)) ] \
+        || fail "the aluminum rotor run did not cost exactly $ROTOR_ALUMINUM_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the aluminum rotor run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the aluminum rotor run did not end: $line"
+    [ "$rotor_dust" = 3 ] || fail "the aluminum rotor run did not make exactly 3 aluminum_dust: $line"
+    has 24 100 68 modern_industrialization:aluminum_rotor 0
+
     echo "== AN: slice 23's blades are accepted, and aluminum blade runs for exactly $BLADE_ALUMINUM_FE FE =="
     # The jar registers 6 <mat>_blade items (model/texture/lang
     # each), and all 6 carry a materials/<mat>/macerator/
@@ -1985,7 +2031,7 @@ if [ "$SELFTEST" = steam ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 elif [ "$SELFTEST" = material ]; then
-    echo "== SELFTEST=material: only the material legs run, with the AN aluminum-blade assertion inverted first =="
+    echo "== SELFTEST=material: only the material legs run, with the AO aluminum-rotor assertion inverted first =="
     material_legs
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
@@ -2015,4 +2061,4 @@ if [ "$SELFTEST" = 1 ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 fi
-echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each from smelting rows loaded at runtime from the game's own recipes (no vanilla-conversion block ships in the package; the carried table is the jar's 3 dust rows) while a fed but empty furnace burns nothing; the material chains — raw iron to at least one iron dust for exactly $RAW_IRON_FE FE in the electric macerator, coal crushed dust to at least one coal dust for exactly $CRUSHED_COAL_FE FE, bauxite crushed dust to at least one bauxite dust for exactly $CRUSHED_BAUXITE_FE FE with every new crushed dust (bauxite, chromium, lignite coal, manganese, monazite, salt) give-accepted, and iron dust to one iron ingot for exactly $STEAM_FURNACE_MB mB in the bronze furnace; the nine MI ore blocks (bauxite, lignite coal, monazite, salt and quartz) each place and read back and one bauxite ore makes exactly 3 bauxite crushed dust for exactly $ORE_FE FE; the 32 material ingots are each give-accepted and one tin ingot makes at least one tin dust for exactly $TIN_FE FE (readout 8000/32000 FE) while raw tin makes at least one tin dust for exactly $RAW_TIN_FE FE; the fifteen MI ore blocks for the nine ore -> raw materials each place and read back and one tin ore makes exactly 3 raw_tin for exactly $ORE_RAW_FE FE (readout 8000/32000 FE); the 25 double ingots are each give-accepted and one aluminum double ingot makes exactly 2 aluminum_dust for exactly $DOUBLE_ALUMINUM_FE FE (readout 6000/32000 FE); the 29 plates are each give-accepted and one aluminum plate makes exactly 1 aluminum_dust for exactly $PLATE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 gears are each give-accepted and one aluminum gear makes exactly 2 aluminum_dust for exactly $GEAR_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 bolts and 10 tiny dusts are each give-accepted and one aluminum bolt makes exactly 2 aluminum_tiny_dust for exactly $BOLT_ALUMINUM_FE FE (readout 6000/32000 FE); the 16 rods and 6 new tiny dusts are each give-accepted and one aluminum rod makes exactly 4 aluminum_tiny_dust for exactly $ROD_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 wires and 7 new tiny dusts are each give-accepted and one aluminum wire makes exactly 4 aluminum_tiny_dust for exactly $WIRE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 rings are each give-accepted and one aluminum ring makes exactly 4 aluminum_tiny_dust for exactly $RING_ALUMINUM_FE FE (readout 6000/32000 FE); the 32 MI nuggets and 12 new tiny dusts are each give-accepted and one aluminum nugget makes exactly 1 aluminum_tiny_dust for exactly $NUGGET_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 curved plates are each give-accepted and one aluminum curved plate makes exactly 1 aluminum_dust for exactly $CURVED_ALUMINUM_FE FE (readout 6000/32000 FE); the 9 large plates are each give-accepted and one aluminum large plate makes exactly 4 aluminum_dust for exactly $LARGE_ALUMINUM_FE FE (readout 6000/32000 FE); the 7 drill heads are each give-accepted and one aluminum drill head makes exactly 67 aluminum_tiny_dust for exactly $DRILL_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 blades are each give-accepted and one aluminum blade makes exactly 5 aluminum_tiny_dust for exactly $BLADE_ALUMINUM_FE FE (readout 6000/32000 FE); one .hmod carries the blocks, the data and the behaviour"
+echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each from smelting rows loaded at runtime from the game's own recipes (no vanilla-conversion block ships in the package; the carried table is the jar's 3 dust rows) while a fed but empty furnace burns nothing; the material chains — raw iron to at least one iron dust for exactly $RAW_IRON_FE FE in the electric macerator, coal crushed dust to at least one coal dust for exactly $CRUSHED_COAL_FE FE, bauxite crushed dust to at least one bauxite dust for exactly $CRUSHED_BAUXITE_FE FE with every new crushed dust (bauxite, chromium, lignite coal, manganese, monazite, salt) give-accepted, and iron dust to one iron ingot for exactly $STEAM_FURNACE_MB mB in the bronze furnace; the nine MI ore blocks (bauxite, lignite coal, monazite, salt and quartz) each place and read back and one bauxite ore makes exactly 3 bauxite crushed dust for exactly $ORE_FE FE; the 32 material ingots are each give-accepted and one tin ingot makes at least one tin dust for exactly $TIN_FE FE (readout 8000/32000 FE) while raw tin makes at least one tin dust for exactly $RAW_TIN_FE FE; the fifteen MI ore blocks for the nine ore -> raw materials each place and read back and one tin ore makes exactly 3 raw_tin for exactly $ORE_RAW_FE FE (readout 8000/32000 FE); the 25 double ingots are each give-accepted and one aluminum double ingot makes exactly 2 aluminum_dust for exactly $DOUBLE_ALUMINUM_FE FE (readout 6000/32000 FE); the 29 plates are each give-accepted and one aluminum plate makes exactly 1 aluminum_dust for exactly $PLATE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 gears are each give-accepted and one aluminum gear makes exactly 2 aluminum_dust for exactly $GEAR_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 bolts and 10 tiny dusts are each give-accepted and one aluminum bolt makes exactly 2 aluminum_tiny_dust for exactly $BOLT_ALUMINUM_FE FE (readout 6000/32000 FE); the 16 rods and 6 new tiny dusts are each give-accepted and one aluminum rod makes exactly 4 aluminum_tiny_dust for exactly $ROD_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 wires and 7 new tiny dusts are each give-accepted and one aluminum wire makes exactly 4 aluminum_tiny_dust for exactly $WIRE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 rings are each give-accepted and one aluminum ring makes exactly 4 aluminum_tiny_dust for exactly $RING_ALUMINUM_FE FE (readout 6000/32000 FE); the 32 MI nuggets and 12 new tiny dusts are each give-accepted and one aluminum nugget makes exactly 1 aluminum_tiny_dust for exactly $NUGGET_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 curved plates are each give-accepted and one aluminum curved plate makes exactly 1 aluminum_dust for exactly $CURVED_ALUMINUM_FE FE (readout 6000/32000 FE); the 9 large plates are each give-accepted and one aluminum large plate makes exactly 4 aluminum_dust for exactly $LARGE_ALUMINUM_FE FE (readout 6000/32000 FE); the 7 drill heads are each give-accepted and one aluminum drill head makes exactly 67 aluminum_tiny_dust for exactly $DRILL_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 blades are each give-accepted and one aluminum blade makes exactly 5 aluminum_tiny_dust for exactly $BLADE_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 rotors are each give-accepted and one aluminum rotor makes exactly 3 aluminum_dust for exactly $ROTOR_ALUMINUM_FE FE (readout 6000/32000 FE); one .hmod carries the blocks, the data and the behaviour"
