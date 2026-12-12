@@ -619,6 +619,24 @@ SELECTED = [
      "steel_drill_head_to_steel_tiny_dust"),
     ("materials/titanium/macerator/drill_head.json", None,
      "titanium_drill_head_to_titanium_tiny_dust"),
+    # Slice 23: the jar's 6 materials/<mat>/macerator/blade.json
+    # rows (eu 2, one <mat>_blade in, one certain output entry of
+    # 5 <mat>_tiny_dust; aluminum 200t, bronze/copper/tin 100t,
+    # stainless_steel/titanium 400t). Every tiny-dust output already
+    # exists in this port (slice 14). invar_rotary_blade has no
+    # blade row.
+    ("materials/aluminum/macerator/blade.json", None,
+     "aluminum_blade_to_aluminum_tiny_dust"),
+    ("materials/bronze/macerator/blade.json", None,
+     "bronze_blade_to_bronze_tiny_dust"),
+    ("materials/copper/macerator/blade.json", None,
+     "copper_blade_to_copper_tiny_dust"),
+    ("materials/stainless_steel/macerator/blade.json", None,
+     "stainless_steel_blade_to_stainless_steel_tiny_dust"),
+    ("materials/tin/macerator/blade.json", None,
+     "tin_blade_to_tin_tiny_dust"),
+    ("materials/titanium/macerator/blade.json", None,
+     "titanium_blade_to_titanium_tiny_dust"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

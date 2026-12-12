@@ -414,6 +414,18 @@ ITEMS = [
     ("stainless_steel_drill_head", "Stainless Steel Drill Head"),
     ("steel_drill_head", "Steel Drill Head"),
     ("titanium_drill_head", "Titanium Drill Head"),
+    # Slice 23: the jar's 6 plain <mat>_blade items (item model,
+    # texture and lang key each in the jar). Every row's
+    # <mat>_tiny_dust output was already registered from slice 14's
+    # bolt set, so no new tiny dust lands here. The jar ships no
+    # c:blades tag. invar_rotary_blade has no blade macerator row, so
+    # it is not registered here.
+    ("aluminum_blade", "Aluminum Blade"),
+    ("bronze_blade", "Bronze Blade"),
+    ("copper_blade", "Copper Blade"),
+    ("stainless_steel_blade", "Stainless Steel Blade"),
+    ("tin_blade", "Tin Blade"),
+    ("titanium_blade", "Titanium Blade"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

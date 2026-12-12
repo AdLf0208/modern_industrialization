@@ -354,6 +354,12 @@
     "modern_industrialization:gold_drill_head",
     "modern_industrialization:stainless_steel_drill_head",
     "modern_industrialization:steel_drill_head",
-    "modern_industrialization:titanium_drill_head"
+    "modern_industrialization:titanium_drill_head",
+    "modern_industrialization:aluminum_blade",
+    "modern_industrialization:bronze_blade",
+    "modern_industrialization:copper_blade",
+    "modern_industrialization:stainless_steel_blade",
+    "modern_industrialization:tin_blade",
+    "modern_industrialization:titanium_blade"
   ]
 }
