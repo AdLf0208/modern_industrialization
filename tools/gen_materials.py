@@ -436,6 +436,13 @@ ITEMS = [
     ("stainless_steel_rotor", "Stainless Steel Rotor"),
     ("tin_rotor", "Tin Rotor"),
     ("titanium_rotor", "Titanium Rotor"),
+    # Slice 26: the jar's wood_pulp item (item model, texture and
+    # lang key each in the jar), the output of the
+    # materials/macerator/wood_pulp.json row (#minecraft:logs -> 12).
+    # It is the only new item this slice registers; coke, coke_dust,
+    # lignite_coal, lignite_coal_dust, brick_dust and lapis_dust
+    # already exist here.
+    ("wood_pulp", "Wood Pulp"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar

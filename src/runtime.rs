@@ -460,9 +460,15 @@ impl Macerator {
 /// certain; every output already registered from slice 14). Slice 25 added
 /// the 21 macerator-type dye rows from `vanilla_recipes/mixer/dye/` (eu 2 x
 /// 100t, one vanilla item to one dye certain; lilac, peony, rose_bush and
-/// sunflower make 2). The mod's other
-/// macerator recipes need the remaining material items, which this port does
-/// not register yet.
+/// sunflower make 2). Slice 26 added the jar's 6 remaining non-compat
+/// macerator files (eu 2 x 100t each): coke and lignite coal to one
+/// dust certain each, the 17 `minecraft:terracotta` members to 4
+/// brick dust, the 48 `minecraft:logs` members to 12 wood pulp (the
+/// item registered with this slice), `c:dusts/lapis` (this port's
+/// lapis dust alone, as the jar's tag) to 1 blue dye and the 16
+/// `minecraft:wool` members to 4 string. The 16 compat files stay
+/// out. The mod's other macerator recipes need the remaining
+/// material items, which this port does not register yet.
 pub const RECIPES: &[MachineRecipe] = &[
     MachineRecipe {
         // vanilla_recipes/macerator/stone_to_cobblestone.json
@@ -5470,6 +5476,1266 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 100,
     },
+    MachineRecipe {
+        // materials/coke/macerator/gem.json
+        id: "modern_industrialization:coke_to_coke_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:coke",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:coke_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/lignite_coal/macerator/gem.json
+        id: "modern_industrialization:lignite_coal_to_lignite_coal_dust",
+        inputs: &[Input {
+            item: "modern_industrialization:lignite_coal",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lignite_coal_dust",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust",
+        inputs: &[Input {
+            item: "minecraft:terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_white_terracotta",
+        inputs: &[Input {
+            item: "minecraft:white_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_orange_terracotta",
+        inputs: &[Input {
+            item: "minecraft:orange_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_magenta_terracotta",
+        inputs: &[Input {
+            item: "minecraft:magenta_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_light_blue_terracotta",
+        inputs: &[Input {
+            item: "minecraft:light_blue_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_yellow_terracotta",
+        inputs: &[Input {
+            item: "minecraft:yellow_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_lime_terracotta",
+        inputs: &[Input {
+            item: "minecraft:lime_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_pink_terracotta",
+        inputs: &[Input {
+            item: "minecraft:pink_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_gray_terracotta",
+        inputs: &[Input {
+            item: "minecraft:gray_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_light_gray_terracotta",
+        inputs: &[Input {
+            item: "minecraft:light_gray_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_cyan_terracotta",
+        inputs: &[Input {
+            item: "minecraft:cyan_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_purple_terracotta",
+        inputs: &[Input {
+            item: "minecraft:purple_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_blue_terracotta",
+        inputs: &[Input {
+            item: "minecraft:blue_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_brown_terracotta",
+        inputs: &[Input {
+            item: "minecraft:brown_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_green_terracotta",
+        inputs: &[Input {
+            item: "minecraft:green_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_red_terracotta",
+        inputs: &[Input {
+            item: "minecraft:red_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/brick_dust_from_terracotta.json (tag minecraft:terracotta)
+        id: "modern_industrialization:terracotta_to_brick_dust_from_black_terracotta",
+        inputs: &[Input {
+            item: "minecraft:black_terracotta",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:brick_dust",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp",
+        inputs: &[Input {
+            item: "minecraft:oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_dark_oak_log",
+        inputs: &[Input {
+            item: "minecraft:dark_oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_dark_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:dark_oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_dark_oak_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_dark_oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_dark_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_dark_oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_pale_oak_log",
+        inputs: &[Input {
+            item: "minecraft:pale_oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_pale_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:pale_oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_pale_oak_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_pale_oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_pale_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_pale_oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_oak_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_oak_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_oak_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_oak_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_acacia_log",
+        inputs: &[Input {
+            item: "minecraft:acacia_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_acacia_wood",
+        inputs: &[Input {
+            item: "minecraft:acacia_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_acacia_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_acacia_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_acacia_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_acacia_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_birch_log",
+        inputs: &[Input {
+            item: "minecraft:birch_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_birch_wood",
+        inputs: &[Input {
+            item: "minecraft:birch_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_birch_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_birch_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_birch_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_birch_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_jungle_log",
+        inputs: &[Input {
+            item: "minecraft:jungle_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_jungle_wood",
+        inputs: &[Input {
+            item: "minecraft:jungle_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_jungle_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_jungle_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_jungle_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_jungle_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_spruce_log",
+        inputs: &[Input {
+            item: "minecraft:spruce_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_spruce_wood",
+        inputs: &[Input {
+            item: "minecraft:spruce_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_spruce_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_spruce_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_spruce_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_spruce_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_mangrove_log",
+        inputs: &[Input {
+            item: "minecraft:mangrove_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_mangrove_wood",
+        inputs: &[Input {
+            item: "minecraft:mangrove_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_mangrove_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_mangrove_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_mangrove_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_mangrove_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_cherry_log",
+        inputs: &[Input {
+            item: "minecraft:cherry_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_cherry_wood",
+        inputs: &[Input {
+            item: "minecraft:cherry_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_cherry_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_cherry_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_cherry_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_cherry_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_poplar_log",
+        inputs: &[Input {
+            item: "minecraft:poplar_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_poplar_wood",
+        inputs: &[Input {
+            item: "minecraft:poplar_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_poplar_log",
+        inputs: &[Input {
+            item: "minecraft:stripped_poplar_log",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_poplar_wood",
+        inputs: &[Input {
+            item: "minecraft:stripped_poplar_wood",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_crimson_stem",
+        inputs: &[Input {
+            item: "minecraft:crimson_stem",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_crimson_stem",
+        inputs: &[Input {
+            item: "minecraft:stripped_crimson_stem",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_crimson_hyphae",
+        inputs: &[Input {
+            item: "minecraft:crimson_hyphae",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_crimson_hyphae",
+        inputs: &[Input {
+            item: "minecraft:stripped_crimson_hyphae",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_warped_stem",
+        inputs: &[Input {
+            item: "minecraft:warped_stem",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_warped_stem",
+        inputs: &[Input {
+            item: "minecraft:stripped_warped_stem",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_warped_hyphae",
+        inputs: &[Input {
+            item: "minecraft:warped_hyphae",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/macerator/wood_pulp.json (tag minecraft:logs)
+        id: "modern_industrialization:oak_log_to_wood_pulp_from_stripped_warped_hyphae",
+        inputs: &[Input {
+            item: "minecraft:stripped_warped_hyphae",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:wood_pulp",
+            amount: 12,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/blue_dye1.json (tag c:dusts/lapis)
+        id: "modern_industrialization:lapis_dust_to_blue_dye",
+        inputs: &[Input {
+            item: "modern_industrialization:lapis_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:blue_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string",
+        inputs: &[Input {
+            item: "minecraft:white_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_orange_wool",
+        inputs: &[Input {
+            item: "minecraft:orange_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_magenta_wool",
+        inputs: &[Input {
+            item: "minecraft:magenta_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_light_blue_wool",
+        inputs: &[Input {
+            item: "minecraft:light_blue_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_yellow_wool",
+        inputs: &[Input {
+            item: "minecraft:yellow_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_lime_wool",
+        inputs: &[Input {
+            item: "minecraft:lime_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_pink_wool",
+        inputs: &[Input {
+            item: "minecraft:pink_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_gray_wool",
+        inputs: &[Input {
+            item: "minecraft:gray_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_light_gray_wool",
+        inputs: &[Input {
+            item: "minecraft:light_gray_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_cyan_wool",
+        inputs: &[Input {
+            item: "minecraft:cyan_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_purple_wool",
+        inputs: &[Input {
+            item: "minecraft:purple_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_blue_wool",
+        inputs: &[Input {
+            item: "minecraft:blue_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_brown_wool",
+        inputs: &[Input {
+            item: "minecraft:brown_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_green_wool",
+        inputs: &[Input {
+            item: "minecraft:green_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_red_wool",
+        inputs: &[Input {
+            item: "minecraft:red_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/macerator/strings.json (tag minecraft:wool)
+        id: "modern_industrialization:white_wool_to_string_from_black_wool",
+        inputs: &[Input {
+            item: "minecraft:black_wool",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:string",
+            amount: 4,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -8593,9 +9859,11 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            320,
-            "299 rows through slice 24 plus the 21 slice-25 dye rows \
-             (one per jar vanilla_recipes/mixer/dye macerator file)"
+            404,
+            "320 rows through slice 25 plus the 84 slice-26 remnant rows \
+             (2 gem rows, the 17 minecraft:terracotta members, the 48 \
+             minecraft:logs members, c:dusts/lapis and the 16 \
+             minecraft:wool members)"
         );
     }
 
@@ -10323,6 +11591,212 @@ mod tests {
             assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
             assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
             assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+    }
+
+    #[test]
+    fn a_coke_makes_one_coke_dust_for_exactly_200_eu() {
+        // Slice 26. materials/coke/macerator/gem.json: eu 2 x 100
+        // ticks = 200 EU, one coke to 1 coke_dust certain, no chance
+        // output. At the LV tier's 8 EU/t that is 25 ticks, so
+        // 10,000 FE reads 8,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:coke", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:coke_dust"), 1);
+        assert_eq!(bench.held("modern_industrialization:coke"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn the_remnant_rows_are_the_jars_rows() {
+        // Slice 26. The jar's 6 remaining non-compat macerator files,
+        // each eu 2 x 100 ticks, one input, one certain output entry:
+        // materials/coke/macerator/gem.json (1 coke -> 1 coke_dust),
+        // materials/lignite_coal/macerator/gem.json (1 lignite_coal ->
+        // 1 lignite_coal_dust), materials/macerator/
+        // brick_dust_from_terracotta.json (#minecraft:terracotta ->
+        // 4 brick_dust), materials/macerator/wood_pulp.json
+        // (#minecraft:logs -> 12 wood_pulp), vanilla_recipes/
+        // macerator/blue_dye1.json (#c:dusts/lapis -> 1 blue_dye) and
+        // vanilla_recipes/macerator/strings.json (#minecraft:wool ->
+        // 4 string). The minecraft tag memberships are the 26.3
+        // prepared tags resolved (logs through its sub-tags); the
+        // c:dusts/lapis tag names this port's lapis_dust alone, as
+        // the jar's tag does. The 16 compat files stay out.
+        let direct: &[(&str, &str, &str, u32)] = &[
+            (
+                "coke_to_coke_dust",
+                "modern_industrialization:coke",
+                "modern_industrialization:coke_dust",
+                1,
+            ),
+            (
+                "lignite_coal_to_lignite_coal_dust",
+                "modern_industrialization:lignite_coal",
+                "modern_industrialization:lignite_coal_dust",
+                1,
+            ),
+            (
+                "lapis_dust_to_blue_dye",
+                "modern_industrialization:lapis_dust",
+                "minecraft:blue_dye",
+                1,
+            ),
+        ];
+        for &(suffix, input, output, amount) in direct {
+            let id = format!("modern_industrialization:{suffix}");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, 100, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}: its input item");
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
+            assert_eq!(row.outputs[0].item, output, "{id}: its output item");
+            assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+        // (base id suffix, output item, amount, tag members in
+        // generator order). The generator names the base row with the
+        // suffix and each later variant `<suffix>_from_<item>`.
+        let tagged: &[(&str, &str, u32, &[&str])] = &[
+            (
+                "terracotta_to_brick_dust",
+                "modern_industrialization:brick_dust",
+                4,
+                &[
+                    "minecraft:terracotta",
+                    "minecraft:white_terracotta",
+                    "minecraft:orange_terracotta",
+                    "minecraft:magenta_terracotta",
+                    "minecraft:light_blue_terracotta",
+                    "minecraft:yellow_terracotta",
+                    "minecraft:lime_terracotta",
+                    "minecraft:pink_terracotta",
+                    "minecraft:gray_terracotta",
+                    "minecraft:light_gray_terracotta",
+                    "minecraft:cyan_terracotta",
+                    "minecraft:purple_terracotta",
+                    "minecraft:blue_terracotta",
+                    "minecraft:brown_terracotta",
+                    "minecraft:green_terracotta",
+                    "minecraft:red_terracotta",
+                    "minecraft:black_terracotta",
+                ],
+            ),
+            (
+                "oak_log_to_wood_pulp",
+                "modern_industrialization:wood_pulp",
+                12,
+                &[
+                    "minecraft:oak_log",
+                    "minecraft:dark_oak_log",
+                    "minecraft:dark_oak_wood",
+                    "minecraft:stripped_dark_oak_log",
+                    "minecraft:stripped_dark_oak_wood",
+                    "minecraft:pale_oak_log",
+                    "minecraft:pale_oak_wood",
+                    "minecraft:stripped_pale_oak_log",
+                    "minecraft:stripped_pale_oak_wood",
+                    "minecraft:oak_wood",
+                    "minecraft:stripped_oak_log",
+                    "minecraft:stripped_oak_wood",
+                    "minecraft:acacia_log",
+                    "minecraft:acacia_wood",
+                    "minecraft:stripped_acacia_log",
+                    "minecraft:stripped_acacia_wood",
+                    "minecraft:birch_log",
+                    "minecraft:birch_wood",
+                    "minecraft:stripped_birch_log",
+                    "minecraft:stripped_birch_wood",
+                    "minecraft:jungle_log",
+                    "minecraft:jungle_wood",
+                    "minecraft:stripped_jungle_log",
+                    "minecraft:stripped_jungle_wood",
+                    "minecraft:spruce_log",
+                    "minecraft:spruce_wood",
+                    "minecraft:stripped_spruce_log",
+                    "minecraft:stripped_spruce_wood",
+                    "minecraft:mangrove_log",
+                    "minecraft:mangrove_wood",
+                    "minecraft:stripped_mangrove_log",
+                    "minecraft:stripped_mangrove_wood",
+                    "minecraft:cherry_log",
+                    "minecraft:cherry_wood",
+                    "minecraft:stripped_cherry_log",
+                    "minecraft:stripped_cherry_wood",
+                    "minecraft:poplar_log",
+                    "minecraft:poplar_wood",
+                    "minecraft:stripped_poplar_log",
+                    "minecraft:stripped_poplar_wood",
+                    "minecraft:crimson_stem",
+                    "minecraft:stripped_crimson_stem",
+                    "minecraft:crimson_hyphae",
+                    "minecraft:stripped_crimson_hyphae",
+                    "minecraft:warped_stem",
+                    "minecraft:stripped_warped_stem",
+                    "minecraft:warped_hyphae",
+                    "minecraft:stripped_warped_hyphae",
+                ],
+            ),
+            (
+                "white_wool_to_string",
+                "minecraft:string",
+                4,
+                &[
+                    "minecraft:white_wool",
+                    "minecraft:orange_wool",
+                    "minecraft:magenta_wool",
+                    "minecraft:light_blue_wool",
+                    "minecraft:yellow_wool",
+                    "minecraft:lime_wool",
+                    "minecraft:pink_wool",
+                    "minecraft:gray_wool",
+                    "minecraft:light_gray_wool",
+                    "minecraft:cyan_wool",
+                    "minecraft:purple_wool",
+                    "minecraft:blue_wool",
+                    "minecraft:brown_wool",
+                    "minecraft:green_wool",
+                    "minecraft:red_wool",
+                    "minecraft:black_wool",
+                ],
+            ),
+        ];
+        let tag_counts: Vec<usize> = tagged
+            .iter()
+            .map(|(_, _, _, members)| members.len())
+            .collect();
+        assert_eq!(tag_counts, vec![17, 48, 16], "the 26.3 prepared tag sizes");
+        for &(suffix, output, amount, members) in tagged {
+            for (position, input) in members.iter().enumerate() {
+                let id = if position == 0 {
+                    format!("modern_industrialization:{suffix}")
+                } else {
+                    format!(
+                        "modern_industrialization:{suffix}_from_{}",
+                        input.split(':').nth(1).expect("a namespaced item id")
+                    )
+                };
+                let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+                assert_eq!(row.eu, 2, "{id}: the jar's eu");
+                assert_eq!(row.duration, 100, "{id}: the jar's duration");
+                assert_eq!(row.inputs.len(), 1, "{id}");
+                assert_eq!(row.inputs[0].item, *input, "{id}: its input item");
+                assert_eq!(row.inputs[0].amount, 1, "{id}");
+                assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
+                assert_eq!(row.outputs[0].item, output, "{id}: its output item");
+                assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
+                assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+            }
         }
     }
 }

@@ -704,6 +704,30 @@ SELECTED = [
      "sunflower_to_yellow_dye"),
     ("vanilla_recipes/mixer/dye/yellow_dye2.json", None,
      "dandelion_to_yellow_dye"),
+    # Slice 26: the jar's 6 remaining non-compat macerator files (all
+    # eu 2, 100 ticks, one certain output entry). The coke and
+    # lignite gem rows read the MI gem items themselves; the other
+    # four read tags. `minecraft:terracotta`, `minecraft:logs` and
+    # `minecraft:wool` are the 26.3 prepared tags (logs resolved
+    # through its sub-tags: 17, 48 and 16 members, TAG_ITEMS below,
+    # with oak_log first so the wood_pulp base row reads naturally);
+    # `c:dusts/lapis` names this port's lapis_dust alone, as the
+    # jar's tag does. `wood_pulp` is registered with this slice
+    # (gen_materials.py); every other input and output already
+    # exists here or is vanilla. The 16 compat files stay out (each
+    # behind a neoforge:mod_loaded condition, outputting another
+    # mod's item).
+    ("materials/coke/macerator/gem.json", None, "coke_to_coke_dust"),
+    ("materials/lignite_coal/macerator/gem.json", None,
+     "lignite_coal_to_lignite_coal_dust"),
+    ("materials/macerator/brick_dust_from_terracotta.json",
+     "minecraft:terracotta", "terracotta_to_brick_dust"),
+    ("materials/macerator/wood_pulp.json", "minecraft:logs",
+     "oak_log_to_wood_pulp"),
+    ("vanilla_recipes/macerator/blue_dye1.json", "c:dusts/lapis",
+     "lapis_dust_to_blue_dye"),
+    ("vanilla_recipes/macerator/strings.json", "minecraft:wool",
+     "white_wool_to_string"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
@@ -903,6 +927,65 @@ TAG_ITEMS = {
     "c:nuggets/uranium": ["modern_industrialization:uranium_nugget"],
     "c:nuggets/uranium_235": ["modern_industrialization:uranium_235_nugget"],
     "c:nuggets/uranium_238": ["modern_industrialization:uranium_238_nugget"],
+    # Slice 26: the 26.3 prepared tags resolved in
+    # /home/adlf/Desktop/horizon/.local/horizon-client/26.3/data/
+    # minecraft/tags/item/: terracotta names itself and its 16 dyed
+    # forms (17); wool names its 16 colours; logs names
+    # #minecraft:logs_that_burn, #minecraft:crimson_stems and
+    # #minecraft:warped_stems, resolved through their sub-tags to 48
+    # items (oak_log first for the base row id, the rest in prepared
+    # order). The jar's c:dusts/lapis tag names the MI lapis_dust
+    # alone, and this port registers that item, so it is the one
+    # member here; the prepared tree has no c: namespace tag.
+    "minecraft:terracotta": [
+        "minecraft:terracotta", "minecraft:white_terracotta",
+        "minecraft:orange_terracotta", "minecraft:magenta_terracotta",
+        "minecraft:light_blue_terracotta", "minecraft:yellow_terracotta",
+        "minecraft:lime_terracotta", "minecraft:pink_terracotta",
+        "minecraft:gray_terracotta", "minecraft:light_gray_terracotta",
+        "minecraft:cyan_terracotta", "minecraft:purple_terracotta",
+        "minecraft:blue_terracotta", "minecraft:brown_terracotta",
+        "minecraft:green_terracotta", "minecraft:red_terracotta",
+        "minecraft:black_terracotta",
+    ],
+    "minecraft:logs": [
+        "minecraft:oak_log",
+        "minecraft:dark_oak_log", "minecraft:dark_oak_wood",
+        "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood",
+        "minecraft:pale_oak_log", "minecraft:pale_oak_wood",
+        "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood",
+        "minecraft:oak_wood",
+        "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood",
+        "minecraft:acacia_log", "minecraft:acacia_wood",
+        "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood",
+        "minecraft:birch_log", "minecraft:birch_wood",
+        "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood",
+        "minecraft:jungle_log", "minecraft:jungle_wood",
+        "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood",
+        "minecraft:spruce_log", "minecraft:spruce_wood",
+        "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood",
+        "minecraft:mangrove_log", "minecraft:mangrove_wood",
+        "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood",
+        "minecraft:cherry_log", "minecraft:cherry_wood",
+        "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood",
+        "minecraft:poplar_log", "minecraft:poplar_wood",
+        "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood",
+        "minecraft:crimson_stem", "minecraft:stripped_crimson_stem",
+        "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae",
+        "minecraft:warped_stem", "minecraft:stripped_warped_stem",
+        "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae",
+    ],
+    "c:dusts/lapis": ["modern_industrialization:lapis_dust"],
+    "minecraft:wool": [
+        "minecraft:white_wool", "minecraft:orange_wool",
+        "minecraft:magenta_wool", "minecraft:light_blue_wool",
+        "minecraft:yellow_wool", "minecraft:lime_wool",
+        "minecraft:pink_wool", "minecraft:gray_wool",
+        "minecraft:light_gray_wool", "minecraft:cyan_wool",
+        "minecraft:purple_wool", "minecraft:blue_wool",
+        "minecraft:brown_wool", "minecraft:green_wool",
+        "minecraft:red_wool", "minecraft:black_wool",
+    ],
 }
 
 
