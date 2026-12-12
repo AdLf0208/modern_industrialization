@@ -654,6 +654,56 @@ SELECTED = [
      "tin_rotor_to_tin_dust"),
     ("materials/titanium/macerator/rotor.json", None,
      "titanium_rotor_to_titanium_dust"),
+    # Slice 25: the jar's 21 macerator-type files under
+    # vanilla_recipes/mixer/dye/ (eu 2, 100t, one vanilla item in,
+    # one certain output entry; lilac, peony, rose_bush and
+    # sunflower make 2). Every input and output is vanilla, so
+    # no new item needs registering. The 13 mixer-type dye files
+    # in the same directory (including black_dye.json: coal dust
+    # plus a 50 mB water fluid input) are a different machine
+    # family and stay uncarried.
+    ("vanilla_recipes/mixer/dye/black_dye2.json", None,
+     "ink_sac_to_black_dye"),
+    ("vanilla_recipes/mixer/dye/black_dye3.json", None,
+     "wither_rose_to_black_dye"),
+    ("vanilla_recipes/mixer/dye/blue_dye2.json", None,
+     "cornflower_to_blue_dye"),
+    ("vanilla_recipes/mixer/dye/brown_dye.json", None,
+     "cocoa_beans_to_brown_dye"),
+    ("vanilla_recipes/mixer/dye/light_blue_dye.json", None,
+     "blue_orchid_to_light_blue_dye"),
+    ("vanilla_recipes/mixer/dye/light_gray_dye1.json", None,
+     "azure_bluet_to_light_gray_dye"),
+    ("vanilla_recipes/mixer/dye/light_gray_dye2.json", None,
+     "oxeye_daisy_to_light_gray_dye"),
+    ("vanilla_recipes/mixer/dye/light_gray_dye3.json", None,
+     "white_tulip_to_light_gray_dye"),
+    ("vanilla_recipes/mixer/dye/magenta_dye1.json", None,
+     "allium_to_magenta_dye"),
+    ("vanilla_recipes/mixer/dye/magenta_dye2.json", None,
+     "lilac_to_magenta_dye"),
+    ("vanilla_recipes/mixer/dye/orange_dye1.json", None,
+     "orange_tulip_to_orange_dye"),
+    ("vanilla_recipes/mixer/dye/pink_dye.json", None,
+     "peony_to_pink_dye"),
+    ("vanilla_recipes/mixer/dye/pink_dye2.json", None,
+     "pink_tulip_to_pink_dye"),
+    ("vanilla_recipes/mixer/dye/red_dye1.json", None,
+     "beetroot_to_red_dye"),
+    ("vanilla_recipes/mixer/dye/red_dye2.json", None,
+     "poppy_to_red_dye"),
+    ("vanilla_recipes/mixer/dye/red_dye3.json", None,
+     "rose_bush_to_red_dye"),
+    ("vanilla_recipes/mixer/dye/red_dye4.json", None,
+     "red_tulip_to_red_dye"),
+    ("vanilla_recipes/mixer/dye/white_dye1.json", None,
+     "bone_meal_to_white_dye"),
+    ("vanilla_recipes/mixer/dye/white_dye2.json", None,
+     "lily_of_the_valley_to_white_dye"),
+    ("vanilla_recipes/mixer/dye/yellow_dye.json", None,
+     "sunflower_to_yellow_dye"),
+    ("vanilla_recipes/mixer/dye/yellow_dye2.json", None,
+     "dandelion_to_yellow_dye"),
 ]
 
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar

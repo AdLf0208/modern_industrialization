@@ -457,7 +457,10 @@ impl Macerator {
 /// `<mat>_tiny_dust` certain, with the seven further tiny dusts registered;
 /// `*_me_wire`/`*_fine_wire` items stay out). Slice 18 added the 10 plain
 /// ring -> tiny-dust rows (eu 2, one `<mat>_ring` to four `<mat>_tiny_dust`
-/// certain; every output already registered from slice 14). The mod's other
+/// certain; every output already registered from slice 14). Slice 25 added
+/// the 21 macerator-type dye rows from `vanilla_recipes/mixer/dye/` (eu 2 x
+/// 100t, one vanilla item to one dye certain; lilac, peony, rose_bush and
+/// sunflower make 2). The mod's other
 /// macerator recipes need the remaining material items, which this port does
 /// not register yet.
 pub const RECIPES: &[MachineRecipe] = &[
@@ -5152,6 +5155,321 @@ pub const RECIPES: &[MachineRecipe] = &[
         eu: 2,
         duration: 400,
     },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/black_dye2.json
+        id: "modern_industrialization:ink_sac_to_black_dye",
+        inputs: &[Input {
+            item: "minecraft:ink_sac",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:black_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/black_dye3.json
+        id: "modern_industrialization:wither_rose_to_black_dye",
+        inputs: &[Input {
+            item: "minecraft:wither_rose",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:black_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/blue_dye2.json
+        id: "modern_industrialization:cornflower_to_blue_dye",
+        inputs: &[Input {
+            item: "minecraft:cornflower",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:blue_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/brown_dye.json
+        id: "modern_industrialization:cocoa_beans_to_brown_dye",
+        inputs: &[Input {
+            item: "minecraft:cocoa_beans",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:brown_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/light_blue_dye.json
+        id: "modern_industrialization:blue_orchid_to_light_blue_dye",
+        inputs: &[Input {
+            item: "minecraft:blue_orchid",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:light_blue_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/light_gray_dye1.json
+        id: "modern_industrialization:azure_bluet_to_light_gray_dye",
+        inputs: &[Input {
+            item: "minecraft:azure_bluet",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:light_gray_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/light_gray_dye2.json
+        id: "modern_industrialization:oxeye_daisy_to_light_gray_dye",
+        inputs: &[Input {
+            item: "minecraft:oxeye_daisy",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:light_gray_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/light_gray_dye3.json
+        id: "modern_industrialization:white_tulip_to_light_gray_dye",
+        inputs: &[Input {
+            item: "minecraft:white_tulip",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:light_gray_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/magenta_dye1.json
+        id: "modern_industrialization:allium_to_magenta_dye",
+        inputs: &[Input {
+            item: "minecraft:allium",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:magenta_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/magenta_dye2.json
+        id: "modern_industrialization:lilac_to_magenta_dye",
+        inputs: &[Input {
+            item: "minecraft:lilac",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:magenta_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/orange_dye1.json
+        id: "modern_industrialization:orange_tulip_to_orange_dye",
+        inputs: &[Input {
+            item: "minecraft:orange_tulip",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:orange_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/pink_dye.json
+        id: "modern_industrialization:peony_to_pink_dye",
+        inputs: &[Input {
+            item: "minecraft:peony",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:pink_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/pink_dye2.json
+        id: "modern_industrialization:pink_tulip_to_pink_dye",
+        inputs: &[Input {
+            item: "minecraft:pink_tulip",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:pink_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/red_dye1.json
+        id: "modern_industrialization:beetroot_to_red_dye",
+        inputs: &[Input {
+            item: "minecraft:beetroot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:red_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/red_dye2.json
+        id: "modern_industrialization:poppy_to_red_dye",
+        inputs: &[Input {
+            item: "minecraft:poppy",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:red_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/red_dye3.json
+        id: "modern_industrialization:rose_bush_to_red_dye",
+        inputs: &[Input {
+            item: "minecraft:rose_bush",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:red_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/red_dye4.json
+        id: "modern_industrialization:red_tulip_to_red_dye",
+        inputs: &[Input {
+            item: "minecraft:red_tulip",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:red_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/white_dye1.json
+        id: "modern_industrialization:bone_meal_to_white_dye",
+        inputs: &[Input {
+            item: "minecraft:bone_meal",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:white_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/white_dye2.json
+        id: "modern_industrialization:lily_of_the_valley_to_white_dye",
+        inputs: &[Input {
+            item: "minecraft:lily_of_the_valley",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:white_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/yellow_dye.json
+        id: "modern_industrialization:sunflower_to_yellow_dye",
+        inputs: &[Input {
+            item: "minecraft:sunflower",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:yellow_dye",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/mixer/dye/yellow_dye2.json
+        id: "modern_industrialization:dandelion_to_yellow_dye",
+        inputs: &[Input {
+            item: "minecraft:dandelion",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:yellow_dye",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -8275,9 +8593,9 @@ mod tests {
         }
         assert_eq!(
             RECIPES.len(),
-            299,
-            "293 rows through slice 23 plus the 6 slice-24 rotor rows \
-             (one per jar materials/<mat>/macerator/rotor.json)"
+            320,
+            "299 rows through slice 24 plus the 21 slice-25 dye rows \
+             (one per jar vanilla_recipes/mixer/dye macerator file)"
         );
     }
 
@@ -9931,6 +10249,79 @@ mod tests {
                 format!("modern_industrialization:{mat}_dust"),
                 "{id}: its output item"
             );
+            assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
+        }
+    }
+
+    #[test]
+    fn an_ink_sac_makes_one_black_dye_for_exactly_200_eu() {
+        // Slice 25. vanilla_recipes/mixer/dye/black_dye2.json: eu 2 x
+        // 100 ticks = 200 EU, one ink_sac to 1 black_dye certain.
+        // At the LV tier's 8 EU/t that is 25 ticks, so 10,000 FE
+        // reads 8,000 FE in the 60-tick wait.
+        let mut machine = Macerator::default();
+        machine.insert_fe(10_000);
+        let mut bench = Bench::new(&[("minecraft:ink_sac", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(25), "200 EU at the LV tier's 8 EU/t");
+        assert_eq!(bench.out("minecraft:black_dye"), 1);
+        assert_eq!(bench.held("minecraft:ink_sac"), 0);
+        assert_eq!(machine.energy, 10_000 - 200 * FE_PER_EU, "200 EU = 2000 FE");
+    }
+
+    #[test]
+    fn the_dye_rows_are_the_jars_rows() {
+        // Slice 25. Jar 2.5.12 registers 21 macerator-type files
+        // under vanilla_recipes/mixer/dye/ (eu 2, 100 ticks, one
+        // vanilla item in, one certain output entry; lilac, peony,
+        // rose_bush and sunflower make 2). Every input and output
+        // is a vanilla item, so no new item needs registering.
+        // The 13 mixer-type dye files (including black_dye.json:
+        // coal dust plus a 50 mB water fluid input) are a
+        // different machine family and are not carried here.
+        let rows: &[(&str, &str, u32)] = &[
+            ("ink_sac_to_black_dye", "minecraft:ink_sac", 1),
+            ("wither_rose_to_black_dye", "minecraft:wither_rose", 1),
+            ("cornflower_to_blue_dye", "minecraft:cornflower", 1),
+            ("cocoa_beans_to_brown_dye", "minecraft:cocoa_beans", 1),
+            ("blue_orchid_to_light_blue_dye", "minecraft:blue_orchid", 1),
+            ("azure_bluet_to_light_gray_dye", "minecraft:azure_bluet", 1),
+            ("oxeye_daisy_to_light_gray_dye", "minecraft:oxeye_daisy", 1),
+            ("white_tulip_to_light_gray_dye", "minecraft:white_tulip", 1),
+            ("allium_to_magenta_dye", "minecraft:allium", 1),
+            ("lilac_to_magenta_dye", "minecraft:lilac", 2),
+            ("orange_tulip_to_orange_dye", "minecraft:orange_tulip", 1),
+            ("peony_to_pink_dye", "minecraft:peony", 2),
+            ("pink_tulip_to_pink_dye", "minecraft:pink_tulip", 1),
+            ("beetroot_to_red_dye", "minecraft:beetroot", 1),
+            ("poppy_to_red_dye", "minecraft:poppy", 1),
+            ("rose_bush_to_red_dye", "minecraft:rose_bush", 2),
+            ("red_tulip_to_red_dye", "minecraft:red_tulip", 1),
+            ("bone_meal_to_white_dye", "minecraft:bone_meal", 1),
+            (
+                "lily_of_the_valley_to_white_dye",
+                "minecraft:lily_of_the_valley",
+                1,
+            ),
+            ("sunflower_to_yellow_dye", "minecraft:sunflower", 2),
+            ("dandelion_to_yellow_dye", "minecraft:dandelion", 1),
+        ];
+        assert_eq!(rows.len(), 21, "the jar's 21 macerator dye files");
+        for &(suffix, input, amount) in rows {
+            let id = format!("modern_industrialization:{suffix}");
+            let row = recipe(&id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, 2, "{id}: the jar's eu");
+            assert_eq!(row.duration, 100, "{id}: the jar's duration");
+            assert_eq!(row.inputs.len(), 1, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}: its input item");
+            assert_eq!(row.inputs[0].amount, 1, "{id}");
+            assert_eq!(row.outputs.len(), 1, "{id}: one output entry");
+            assert_eq!(row.outputs[0].amount, amount, "{id}: the jar's amount");
             assert_eq!(row.outputs[0].permille, PROBABILITY_SCALE, "{id}: certain");
         }
     }
