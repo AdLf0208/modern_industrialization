@@ -8859,6 +8859,1689 @@ impl SteamMixer {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Slice 29: the compressor family (bronze / steel / electric)
+// ---------------------------------------------------------------------------
+
+/// The electric compressor's block id (`SingleBlockCraftingMachines`, the
+/// compressor row's electric tier: one item input, one item output, no
+/// fluid slots, built with `MachineTier.LV, 3200`).
+pub const ELECTRIC_COMPRESSOR_ID: &str = "modern_industrialization:electric_compressor";
+
+/// The bronze compressor's block id (the compressor row's bronze tier).
+pub const BRONZE_COMPRESSOR_ID: &str = "modern_industrialization:bronze_compressor";
+
+/// The steel compressor's block id (the compressor row's steel tier).
+pub const STEEL_COMPRESSOR_ID: &str = "modern_industrialization:steel_compressor";
+
+/// Whether a block entity is the electric compressor.
+#[must_use]
+pub fn is_electric_compressor(entity_id: &str) -> bool {
+    entity_id == ELECTRIC_COMPRESSOR_ID
+}
+
+/// Whether a block entity is the bronze compressor.
+#[must_use]
+pub fn is_bronze_compressor(entity_id: &str) -> bool {
+    entity_id == BRONZE_COMPRESSOR_ID
+}
+
+/// Whether a block entity is the steel compressor.
+#[must_use]
+pub fn is_steel_compressor(entity_id: &str) -> bool {
+    entity_id == STEEL_COMPRESSOR_ID
+}
+
+/// Whether a block entity is one of the steam compressors.
+#[must_use]
+pub fn is_steam_compressor(entity_id: &str) -> bool {
+    is_bronze_compressor(entity_id) || is_steel_compressor(entity_id)
+}
+
+/// A steam compressor's tier: its fixed EU a tick and its steam slot
+/// (the compressor row's `steamBuckets` 2 / 4, as the steam mixers').
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SteamCompressorTier {
+    /// Bronze: 2 EU/t on a two-bucket (2,000 mB) steam slot.
+    Bronze,
+    /// Steel: 4 EU/t on a four-bucket (4,000 mB) steam slot.
+    Steel,
+}
+
+impl SteamCompressorTier {
+    /// The tier's fixed rate, EU a tick (`MachineTier`'s base and max).
+    #[must_use]
+    pub fn eu(self) -> i32 {
+        match self {
+            Self::Bronze => STEAM_EU,
+            Self::Steel => STEEL_EU,
+        }
+    }
+
+    /// The steam slot's capacity as this port stores it, in FE
+    /// (1 mB of steam is 1 EU, held at the mod's own 10 FE/EU).
+    #[must_use]
+    pub fn capacity_fe(self) -> i32 {
+        match self {
+            Self::Bronze => STEAM_CAPACITY_FE,
+            Self::Steel => STEEL_STEAM_CAPACITY_FE,
+        }
+    }
+}
+
+/// The steam compressor tier a block entity belongs to, if it is one.
+#[must_use]
+pub fn steam_compressor_tier(entity_id: &str) -> Option<SteamCompressorTier> {
+    if is_bronze_compressor(entity_id) {
+        Some(SteamCompressorTier::Bronze)
+    } else if is_steel_compressor(entity_id) {
+        Some(SteamCompressorTier::Steel)
+    } else {
+        None
+    }
+}
+
+/// The compressor recipe with this id, if the table holds it.
+pub fn compressor_recipe(id: &str) -> Option<&'static MachineRecipe> {
+    COMPRESSOR_RECIPES.iter().find(|recipe| recipe.id == id)
+}
+
+/// The electric compressor's state: the LV buffer, the run in progress
+/// and the overclock ticks -- upstream's `CrafterComponent` tick over
+/// the compressor table, as the macerator's is over its own. The saved
+/// shape is [`Saved`]'s.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Compressor {
+    /// Stored FE (the block entity's saved `energy`).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now.
+    pub recipe_max_eu: i64,
+    /// Overclock ticks earned.
+    pub efficiency: i32,
+    /// The most overclock ticks this machine can hold.
+    pub max_efficiency: i32,
+    /// The active recipe's id; a warm machine stays locked to it.
+    pub active: Option<&'static str>,
+}
+
+impl Compressor {
+    /// A fresh compressor, empty, as upstream's component is.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The machine a saved compound describes; a recipe the table no
+    /// longer holds resets the run.
+    #[must_use]
+    pub fn from_saved(saved: &Saved) -> Self {
+        let active = saved.active.filter(|id| compressor_recipe(id).is_some());
+        let (used_eu, recipe_energy, recipe_max_eu) = match active {
+            Some(_) => (
+                saved.used_eu.max(0),
+                saved.recipe_energy.max(0),
+                saved.recipe_max_eu.max(0),
+            ),
+            None => (0, 0, 0),
+        };
+        Self {
+            energy: saved.energy.clamp(0, CAPACITY_FE),
+            used_eu,
+            recipe_energy,
+            recipe_max_eu,
+            efficiency: saved.efficiency.max(0),
+            max_efficiency: saved.max_efficiency.max(0),
+            active,
+        }
+    }
+
+    /// What to save.
+    #[must_use]
+    pub fn saved(&self) -> Saved {
+        Saved {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            efficiency: self.efficiency,
+            max_efficiency: self.max_efficiency,
+            active: self.active,
+        }
+    }
+
+    /// Takes up to `amount` FE into the buffer, answering how many it took.
+    pub fn insert_fe(&mut self, amount: i32) -> i32 {
+        let taken = amount.clamp(0, CAPACITY_FE - self.energy);
+        self.energy += taken;
+        taken
+    }
+
+    /// What the info command prints.
+    #[must_use]
+    pub fn status(&self) -> Status {
+        let progress = if self.recipe_energy > 0 {
+            (self.used_eu * 1_000 / self.recipe_energy).clamp(0, 1_000)
+        } else {
+            0
+        };
+        Status {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            efficiency: self.efficiency,
+            max_efficiency: self.max_efficiency,
+            active: self.active,
+            progress_permille: u16::try_from(progress).unwrap_or(0),
+        }
+    }
+
+    /// One server tick (`CrafterComponent.tickRecipe`) over the
+    /// compressor table at the LV tier: start a run if the buffer
+    /// holds at least 1 EU, feed it `recipe_max_eu` EU, finish it,
+    /// and move the overclock ticks.
+    pub fn tick(&mut self, slots: &mut dyn Slots, roll: &mut dyn FnMut() -> u32) -> Tick {
+        let mut started = false;
+
+        // START. A warm machine only restarts its own recipe, as
+        // upstream's `getRecipes` answers the active recipe while
+        // efficiency ticks remain.
+        if self.used_eu == 0 && self.energy >= FE_PER_EU {
+            let locked = if self.efficiency > 0 {
+                self.active.and_then(compressor_recipe)
+            } else {
+                None
+            };
+            let candidate = locked.or_else(|| {
+                COMPRESSOR_RECIPES
+                    .iter()
+                    .find(|recipe| recipe.eu <= MAX_EU && can_start(recipe, slots))
+            });
+            if let Some(found) = candidate
+                && can_start(found, slots)
+            {
+                if self.active != Some(found.id) || self.efficiency == 0 {
+                    self.max_efficiency = max_efficiency_ticks(found);
+                    self.efficiency = self.efficiency.min(self.max_efficiency);
+                }
+                take_inputs(found, slots);
+                self.active = Some(found.id);
+                self.used_eu = 0;
+                self.recipe_energy = found.total_eu();
+                self.recipe_max_eu = recipe_max_eu(found.eu, self.recipe_energy, self.efficiency);
+                started = true;
+            }
+        }
+
+        // PROCESS.
+        let mut energy_used_eu = 0;
+        let mut finished = false;
+        let mut crafted = None;
+        if let Some(found) = self.active.and_then(compressor_recipe) {
+            self.recipe_max_eu = recipe_max_eu(found.eu, self.recipe_energy, self.efficiency);
+            if self.used_eu > 0 || started {
+                let needed_eu = (self.recipe_energy - self.used_eu)
+                    .max(0)
+                    .min(self.recipe_max_eu);
+                let moved_eu = (needed_eu * i64::from(FE_PER_EU)).min(i64::from(self.energy))
+                    / i64::from(FE_PER_EU);
+                self.energy -= i32::try_from(moved_eu * i64::from(FE_PER_EU)).unwrap_or(0);
+                self.used_eu += moved_eu;
+                energy_used_eu = moved_eu;
+                if self.recipe_energy > 0 && self.used_eu == self.recipe_energy {
+                    apply_outputs(found, slots, roll);
+                    self.used_eu = 0;
+                    finished = true;
+                    crafted = Some(found.id);
+                }
+            }
+        }
+        let active = energy_used_eu > 0;
+
+        // EFFICIENCY.
+        if finished {
+            if self.efficiency < self.max_efficiency {
+                self.efficiency += 1;
+            }
+        } else if energy_used_eu < self.recipe_max_eu && self.efficiency > 0 {
+            self.efficiency -= 1;
+        }
+        if self.efficiency == 0 && self.used_eu == 0 {
+            self.active = None;
+        }
+
+        Tick {
+            energy_used_eu,
+            crafted,
+            active,
+        }
+    }
+}
+
+/// One steam compressor's state: its steam store (held as FE, slice 5's
+/// modelling), its run, and its tier. The saved shape is
+/// [`SteamSaved`]'s, without the electric machine's efficiency ticks:
+/// a steam tier has no overclock headroom, so a finished run clears
+/// its recipe at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SteamCompressor {
+    /// The compressor's tier, fixed at registration.
+    pub tier: SteamCompressorTier,
+    /// Stored FE (the saved `energy` key).
+    pub energy: i32,
+    /// EU the active run has used.
+    pub used_eu: i64,
+    /// EU the active run costs in all.
+    pub recipe_energy: i64,
+    /// EU a tick the active run takes now (the tier's fixed rate).
+    pub recipe_max_eu: i64,
+    /// The active recipe's id.
+    pub active: Option<&'static str>,
+}
+
+impl SteamCompressor {
+    /// A fresh steam compressor at `tier`, empty, as upstream's
+    /// component is.
+    #[must_use]
+    pub fn new(tier: SteamCompressorTier) -> Self {
+        Self {
+            tier,
+            energy: 0,
+            used_eu: 0,
+            recipe_energy: 0,
+            recipe_max_eu: 0,
+            active: None,
+        }
+    }
+
+    /// The machine a saved compound describes; a recipe the table no
+    /// longer holds resets the run.
+    #[must_use]
+    pub fn from_saved(saved: &SteamSaved, tier: SteamCompressorTier) -> Self {
+        let active = saved.active.filter(|id| compressor_recipe(id).is_some());
+        let (used_eu, recipe_energy, recipe_max_eu) = match active {
+            Some(_) => (
+                saved.used_eu.max(0),
+                saved.recipe_energy.max(0),
+                saved.recipe_max_eu.max(0),
+            ),
+            None => (0, 0, 0),
+        };
+        Self {
+            tier,
+            energy: saved.energy.clamp(0, tier.capacity_fe()),
+            used_eu,
+            recipe_energy,
+            recipe_max_eu,
+            active,
+        }
+    }
+
+    /// What to save.
+    #[must_use]
+    pub fn saved(&self) -> SteamSaved {
+        SteamSaved {
+            energy: self.energy,
+            used_eu: self.used_eu,
+            recipe_energy: self.recipe_energy,
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+        }
+    }
+
+    /// Takes up to `amount` FE of steam into the slot, answering how many.
+    pub fn insert_fe(&mut self, amount: i32) -> i32 {
+        let taken = amount.clamp(0, self.tier.capacity_fe() - self.energy);
+        self.energy += taken;
+        taken
+    }
+
+    /// Steam held, in millibuckets: 1 mB is 1 EU, and the store is FE.
+    #[must_use]
+    pub fn steam_mb(&self) -> i32 {
+        self.energy / FE_PER_EU
+    }
+
+    /// What the info command prints (the steam pair's readout shape).
+    #[must_use]
+    pub fn status(&self) -> SteamStatus {
+        let progress = if self.recipe_energy > 0 {
+            (self.used_eu * 1_000 / self.recipe_energy).clamp(0, 1_000)
+        } else {
+            0
+        };
+        SteamStatus {
+            energy: self.energy,
+            steam_mb: self.steam_mb(),
+            recipe_max_eu: self.recipe_max_eu,
+            active: self.active,
+            progress_permille: u16::try_from(progress).unwrap_or(0),
+        }
+    }
+
+    /// One server tick of `CrafterComponent` over the compressor
+    /// table at the tier's fixed rate, drawing steam at 1 mB per EU
+    /// and taking the item input at the start. A recipe above the
+    /// tier's ceiling never starts.
+    pub fn tick(&mut self, slots: &mut dyn Slots, roll: &mut dyn FnMut() -> u32) -> Tick {
+        let rate = i64::from(self.tier.eu());
+        let mut started = false;
+
+        // START, or resume the paused run as upstream's TRYING_TO_RESUME does.
+        if self.used_eu == 0 && self.energy >= FE_PER_EU {
+            let resumable = self
+                .active
+                .and_then(compressor_recipe)
+                .filter(|found| found.eu <= self.tier.eu() && can_start(found, slots));
+            let found = resumable.or_else(|| {
+                COMPRESSOR_RECIPES
+                    .iter()
+                    .find(|found| found.eu <= self.tier.eu() && can_start(found, slots))
+            });
+            if let Some(found) = found {
+                take_inputs(found, slots);
+                self.active = Some(found.id);
+                self.used_eu = 0;
+                self.recipe_energy = found.total_eu();
+                self.recipe_max_eu = rate;
+                started = true;
+            }
+        }
+
+        // PROCESS.
+        let mut energy_used_eu = 0;
+        let mut crafted = None;
+        if let Some(found) = self.active.and_then(compressor_recipe) {
+            self.recipe_max_eu = rate;
+            if self.used_eu > 0 || started {
+                let needed_eu = (self.recipe_energy - self.used_eu)
+                    .max(0)
+                    .min(self.recipe_max_eu);
+                let moved_eu = (needed_eu * i64::from(FE_PER_EU)).min(i64::from(self.energy))
+                    / i64::from(FE_PER_EU);
+                self.energy -= i32::try_from(moved_eu * i64::from(FE_PER_EU)).unwrap_or(0);
+                self.used_eu += moved_eu;
+                energy_used_eu = moved_eu;
+                if self.recipe_energy > 0 && self.used_eu == self.recipe_energy {
+                    apply_outputs(found, slots, roll);
+                    self.used_eu = 0;
+                    crafted = Some(found.id);
+                }
+            }
+        }
+        // No efficiency ticks at a steam tier, so a finished run clears
+        // its recipe at once.
+        if self.used_eu == 0 && crafted.is_some() {
+            self.active = None;
+        }
+
+        Tick {
+            energy_used_eu,
+            crafted,
+            active: energy_used_eu > 0,
+        }
+    }
+}
+
+/// The compressor recipes this port carries: 83 of the jar's 92
+/// compressor-type files (slice 29's gate, in
+/// `tools/carry_recipes.py`'s `COMPRESSOR_SELECTED`; every eu, duration,
+/// amount is the jar file's, named in each row's comment). The 9 blocked
+/// files are the 5 compat/create rows, the 3 blastproof_alloy rows and
+/// `vanilla_recipes/compressor/glass_bottle.json` (`c:glass_blocks`
+/// unresolved); see `notes.md` slice 29.
+pub const COMPRESSOR_RECIPES: &[MachineRecipe] = &[
+    MachineRecipe {
+        // materials/aluminum/compressor/double_ingot.json
+        id: "modern_industrialization:aluminum_double_ingot_to_aluminum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/aluminum/compressor/main.json
+        id: "modern_industrialization:aluminum_ingot_to_aluminum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/aluminum/compressor/plate.json
+        id: "modern_industrialization:aluminum_plate_to_aluminum_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/aluminum/compressor/ring.json
+        id: "modern_industrialization:aluminum_rod_to_aluminum_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:aluminum_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:aluminum_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/annealed_copper/compressor/double_ingot.json
+        id: "modern_industrialization:annealed_copper_double_ingot_to_annealed_copper_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:annealed_copper_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:annealed_copper_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/annealed_copper/compressor/main.json
+        id: "modern_industrialization:annealed_copper_ingot_to_annealed_copper_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:annealed_copper_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:annealed_copper_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/battery_alloy/compressor/double_ingot.json
+        id: "modern_industrialization:battery_alloy_double_ingot_to_battery_alloy_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:battery_alloy_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:battery_alloy_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/battery_alloy/compressor/main.json
+        id: "modern_industrialization:battery_alloy_ingot_to_battery_alloy_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:battery_alloy_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:battery_alloy_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/battery_alloy/compressor/plate.json
+        id: "modern_industrialization:battery_alloy_plate_to_battery_alloy_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:battery_alloy_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:battery_alloy_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/beryllium/compressor/double_ingot.json
+        id: "modern_industrialization:beryllium_double_ingot_to_beryllium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:beryllium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:beryllium_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/beryllium/compressor/main.json
+        id: "modern_industrialization:beryllium_ingot_to_beryllium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:beryllium_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:beryllium_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/bronze/compressor/double_ingot.json
+        id: "modern_industrialization:bronze_double_ingot_to_bronze_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/bronze/compressor/main.json
+        id: "modern_industrialization:bronze_ingot_to_bronze_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/bronze/compressor/plate.json
+        id: "modern_industrialization:bronze_plate_to_bronze_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/bronze/compressor/ring.json
+        id: "modern_industrialization:bronze_rod_to_bronze_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:bronze_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:bronze_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cadmium/compressor/double_ingot.json
+        id: "modern_industrialization:cadmium_double_ingot_to_cadmium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:cadmium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cadmium_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cadmium/compressor/main.json
+        id: "modern_industrialization:cadmium_ingot_to_cadmium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:cadmium_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cadmium_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/carbon/compressor/dust.json
+        id: "modern_industrialization:carbon_dust_to_carbon_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:carbon_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:carbon_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/chromium/compressor/double_ingot.json
+        id: "modern_industrialization:chromium_double_ingot_to_chromium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:chromium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:chromium_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/chromium/compressor/main.json
+        id: "modern_industrialization:chromium_ingot_to_chromium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:chromium_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:chromium_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/coal/compressor/coal.json
+        id: "modern_industrialization:coal_dust_to_coal",
+        inputs: &[Input {
+            item: "modern_industrialization:coal_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:coal",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/coke/compressor/dust.json
+        id: "modern_industrialization:coke_dust_to_coke",
+        inputs: &[Input {
+            item: "modern_industrialization:coke_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:coke",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/compressor/tungsten_tiny_dust_to_ingot.json
+        id: "modern_industrialization:tungsten_tiny_dust_to_tungsten_nugget",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_tiny_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_nugget",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 32,
+        duration: 2400,
+    },
+    MachineRecipe {
+        // materials/copper/compressor/double_ingot.json
+        id: "modern_industrialization:copper_double_ingot_to_copper_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/compressor/main.json
+        id: "modern_industrialization:copper_ingot_to_copper_plate",
+        inputs: &[Input {
+            item: "minecraft:copper_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/compressor/plate.json
+        id: "modern_industrialization:copper_plate_to_copper_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/copper/compressor/ring.json
+        id: "modern_industrialization:copper_rod_to_copper_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:copper_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:copper_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cupronickel/compressor/double_ingot.json
+        id: "modern_industrialization:cupronickel_double_ingot_to_cupronickel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:cupronickel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cupronickel_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/cupronickel/compressor/main.json
+        id: "modern_industrialization:cupronickel_ingot_to_cupronickel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:cupronickel_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:cupronickel_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/diamond/compressor/main.json
+        id: "modern_industrialization:diamond_to_diamond_plate",
+        inputs: &[Input {
+            item: "minecraft:diamond",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:diamond_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/electrum/compressor/double_ingot.json
+        id: "modern_industrialization:electrum_double_ingot_to_electrum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:electrum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:electrum_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/electrum/compressor/main.json
+        id: "modern_industrialization:electrum_ingot_to_electrum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:electrum_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:electrum_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/emerald/compressor/main.json
+        id: "modern_industrialization:emerald_to_emerald_plate",
+        inputs: &[Input {
+            item: "minecraft:emerald",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:emerald_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/gold/compressor/double_ingot.json
+        id: "modern_industrialization:gold_double_ingot_to_gold_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/compressor/main.json
+        id: "modern_industrialization:gold_ingot_to_gold_plate",
+        inputs: &[Input {
+            item: "minecraft:gold_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/compressor/plate.json
+        id: "modern_industrialization:gold_plate_to_gold_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/gold/compressor/ring.json
+        id: "modern_industrialization:gold_rod_to_gold_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:gold_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:gold_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/invar/compressor/double_ingot.json
+        id: "modern_industrialization:invar_double_ingot_to_invar_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/invar/compressor/main.json
+        id: "modern_industrialization:invar_ingot_to_invar_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/invar/compressor/ring.json
+        id: "modern_industrialization:invar_rod_to_invar_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:invar_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:invar_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iridium/compressor/plate.json
+        id: "modern_industrialization:iridium_plate_to_iridium_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:iridium_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iridium_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/iron/compressor/double_ingot.json
+        id: "modern_industrialization:iron_double_ingot_to_iron_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iron/compressor/main.json
+        id: "modern_industrialization:iron_ingot_to_iron_plate",
+        inputs: &[Input {
+            item: "minecraft:iron_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/iron/compressor/ring.json
+        id: "modern_industrialization:iron_rod_to_iron_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:iron_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:iron_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/kanthal/compressor/double_ingot.json
+        id: "modern_industrialization:kanthal_double_ingot_to_kanthal_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:kanthal_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:kanthal_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/kanthal/compressor/main.json
+        id: "modern_industrialization:kanthal_ingot_to_kanthal_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:kanthal_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:kanthal_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/lapis/compressor/lapis.json
+        id: "modern_industrialization:lapis_dust_to_lapis_lazuli",
+        inputs: &[Input {
+            item: "modern_industrialization:lapis_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:lapis_lazuli",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/lead/compressor/double_ingot.json
+        id: "modern_industrialization:lead_double_ingot_to_lead_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:lead_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lead_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/lead/compressor/main.json
+        id: "modern_industrialization:lead_ingot_to_lead_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:lead_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lead_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/lignite_coal/compressor/lignite_coal.json
+        id: "modern_industrialization:lignite_coal_dust_to_lignite_coal",
+        inputs: &[Input {
+            item: "modern_industrialization:lignite_coal_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:lignite_coal",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/nickel/compressor/double_ingot.json
+        id: "modern_industrialization:nickel_double_ingot_to_nickel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:nickel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:nickel_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/nickel/compressor/main.json
+        id: "modern_industrialization:nickel_ingot_to_nickel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:nickel_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:nickel_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/platinum/compressor/double_ingot.json
+        id: "modern_industrialization:platinum_double_ingot_to_platinum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:platinum_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/platinum/compressor/main.json
+        id: "modern_industrialization:platinum_ingot_to_platinum_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:platinum_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:platinum_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/quartz/compressor/quartz.json
+        id: "modern_industrialization:quartz_dust_to_quartz",
+        inputs: &[Input {
+            item: "modern_industrialization:quartz_dust",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:quartz",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silicon/compressor/double_ingot.json
+        id: "modern_industrialization:silicon_double_ingot_to_silicon_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:silicon_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silicon_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silicon/compressor/main.json
+        id: "modern_industrialization:silicon_ingot_to_silicon_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:silicon_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silicon_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silver/compressor/double_ingot.json
+        id: "modern_industrialization:silver_double_ingot_to_silver_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:silver_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silver_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/silver/compressor/main.json
+        id: "modern_industrialization:silver_ingot_to_silver_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:silver_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:silver_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/compressor/double_ingot.json
+        id: "modern_industrialization:stainless_steel_double_ingot_to_stainless_steel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/compressor/main.json
+        id: "modern_industrialization:stainless_steel_ingot_to_stainless_steel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/compressor/plate.json
+        id: "modern_industrialization:stainless_steel_plate_to_stainless_steel_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/stainless_steel/compressor/ring.json
+        id: "modern_industrialization:stainless_steel_rod_to_stainless_steel_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:stainless_steel_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:stainless_steel_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/steel/compressor/double_ingot.json
+        id: "modern_industrialization:steel_double_ingot_to_steel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/steel/compressor/main.json
+        id: "modern_industrialization:steel_ingot_to_steel_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/steel/compressor/plate.json
+        id: "modern_industrialization:steel_plate_to_steel_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/steel/compressor/ring.json
+        id: "modern_industrialization:steel_rod_to_steel_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:steel_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:steel_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 200,
+    },
+    MachineRecipe {
+        // materials/superconductor/compressor/double_ingot.json
+        id: "modern_industrialization:superconductor_double_ingot_to_superconductor_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:superconductor_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:superconductor_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/superconductor/compressor/main.json
+        id: "modern_industrialization:superconductor_ingot_to_superconductor_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:superconductor_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:superconductor_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tin/compressor/double_ingot.json
+        id: "modern_industrialization:tin_double_ingot_to_tin_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/tin/compressor/main.json
+        id: "modern_industrialization:tin_ingot_to_tin_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/tin/compressor/plate.json
+        id: "modern_industrialization:tin_plate_to_tin_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/tin/compressor/ring.json
+        id: "modern_industrialization:tin_rod_to_tin_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:tin_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tin_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // materials/titanium/compressor/double_ingot.json
+        id: "modern_industrialization:titanium_double_ingot_to_titanium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/titanium/compressor/main.json
+        id: "modern_industrialization:titanium_ingot_to_titanium_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/titanium/compressor/plate.json
+        id: "modern_industrialization:titanium_plate_to_titanium_curved_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_plate",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_curved_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/titanium/compressor/ring.json
+        id: "modern_industrialization:titanium_rod_to_titanium_ring",
+        inputs: &[Input {
+            item: "modern_industrialization:titanium_rod",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:titanium_ring",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 400,
+    },
+    MachineRecipe {
+        // materials/tungsten/compressor/double_ingot.json
+        id: "modern_industrialization:tungsten_double_ingot_to_tungsten_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_double_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_plate",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // materials/tungsten/compressor/main.json
+        id: "modern_industrialization:tungsten_ingot_to_tungsten_plate",
+        inputs: &[Input {
+            item: "modern_industrialization:tungsten_ingot",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "modern_industrialization:tungsten_plate",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 800,
+    },
+    MachineRecipe {
+        // vanilla_recipes/compressor/diamond_from_coal.json
+        id: "modern_industrialization:coal_block_to_diamond",
+        inputs: &[Input {
+            item: "minecraft:coal_block",
+            amount: 16,
+        }],
+        outputs: &[Output {
+            item: "minecraft:diamond",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 4,
+        duration: 6000,
+    },
+    MachineRecipe {
+        // vanilla_recipes/compressor/packed_mud.json
+        id: "modern_industrialization:mud_to_packed_mud",
+        inputs: &[Input {
+            item: "minecraft:mud",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:packed_mud",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/compressor/paper_with_sugarcane.json
+        id: "modern_industrialization:sugar_cane_to_paper",
+        inputs: &[Input {
+            item: "minecraft:sugar_cane",
+            amount: 1,
+        }],
+        outputs: &[Output {
+            item: "minecraft:paper",
+            amount: 2,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+    MachineRecipe {
+        // vanilla_recipes/compressor/string_to_wool.json
+        id: "modern_industrialization:string_to_wool",
+        inputs: &[Input {
+            item: "minecraft:string",
+            amount: 4,
+        }],
+        outputs: &[Output {
+            item: "minecraft:white_wool",
+            amount: 1,
+            permille: 10000,
+        }],
+        eu: 2,
+        duration: 100,
+    },
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -13132,5 +14815,323 @@ mod tests {
         assert_eq!(bench.out("minecraft:black_dye"), 0);
         assert_eq!(bench.held("modern_industrialization:coal_dust"), 1);
         assert_eq!(machine.energy, STEAM_CAPACITY_FE);
+    }
+
+    #[test]
+    fn the_compressor_tiers_are_the_jars_tiers() {
+        // Slice 29. `SingleBlockCraftingMachines` registers the compressor
+        // (`"Compressor", "compressor", COMPRESSOR, 1, 1, 0, 0`, tiers
+        // BRONZE | STEEL | ELECTRIC): one item in, one item out, no fluid
+        // slots, `steamBuckets` 2 (bronze) / 4 (steel) ahead of that
+        // layout, and the electric tier built with `MachineTier.LV, 3200`
+        // like the macerator's (32,000 FE, base 8 EU/t, ceiling 32 EU/t).
+        assert_eq!(
+            ELECTRIC_COMPRESSOR_ID,
+            "modern_industrialization:electric_compressor"
+        );
+        assert_eq!(
+            BRONZE_COMPRESSOR_ID,
+            "modern_industrialization:bronze_compressor"
+        );
+        assert_eq!(
+            STEEL_COMPRESSOR_ID,
+            "modern_industrialization:steel_compressor"
+        );
+        assert!(is_electric_compressor(ELECTRIC_COMPRESSOR_ID));
+        assert!(is_bronze_compressor(BRONZE_COMPRESSOR_ID));
+        assert!(is_steel_compressor(STEEL_COMPRESSOR_ID));
+        assert!(is_steam_compressor(BRONZE_COMPRESSOR_ID));
+        assert!(is_steam_compressor(STEEL_COMPRESSOR_ID));
+        assert!(!is_steam_compressor(ELECTRIC_COMPRESSOR_ID));
+        assert!(!is_electric_compressor(BRONZE_COMPRESSOR_ID));
+        assert_eq!(SteamCompressorTier::Bronze.eu(), STEAM_EU);
+        assert_eq!(SteamCompressorTier::Steel.eu(), STEEL_EU);
+        assert_eq!(SteamCompressorTier::Bronze.capacity_fe(), STEAM_CAPACITY_FE);
+        assert_eq!(
+            SteamCompressorTier::Steel.capacity_fe(),
+            STEEL_STEAM_CAPACITY_FE
+        );
+        assert_eq!(
+            steam_compressor_tier(BRONZE_COMPRESSOR_ID),
+            Some(SteamCompressorTier::Bronze)
+        );
+        assert_eq!(
+            steam_compressor_tier(STEEL_COMPRESSOR_ID),
+            Some(SteamCompressorTier::Steel)
+        );
+        assert_eq!(steam_compressor_tier(ELECTRIC_COMPRESSOR_ID), None);
+    }
+
+    #[test]
+    fn an_electric_compressor_makes_one_aluminum_plate_for_exactly_400_eu() {
+        // Slice 29. materials/aluminum/compressor/main.json: eu 2 x 200
+        // ticks = 400 EU, one aluminum_ingot to one aluminum_plate. At
+        // the LV tier's base rate (max(8, 2) EU/t) that is 50 ticks and
+        // exactly 4,000 FE: 10,000 FE in reads 6,000 FE after the run.
+        let row = compressor_recipe("modern_industrialization:aluminum_ingot_to_aluminum_plate")
+            .expect("the aluminum compressor row is carried");
+        assert_eq!(max_efficiency_ticks(row), 36);
+        let mut machine = Compressor::new();
+        assert_eq!(machine.insert_fe(99_999), CAPACITY_FE);
+        machine.energy = 0;
+        assert_eq!(machine.insert_fe(10_000), 10_000);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_ingot", 1)]);
+        let mut crafted = None;
+        for tick in 1..=60 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(50), "400 EU at 8 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_plate"), 1);
+        assert_eq!(bench.held("modern_industrialization:aluminum_ingot"), 0);
+        assert_eq!(machine.energy, 6_000, "exactly 400 EU = 4,000 FE spent");
+    }
+
+    #[test]
+    fn a_bronze_steam_compressor_makes_one_aluminum_plate_for_four_hundred_mb() {
+        // Slice 29. The same 400 EU row on the bronze tier: fixed
+        // 2 EU/t, so 200 ticks, and 400 mB of steam (1 mB = 1 EU) off a
+        // full 2,000 mB slot: 20,000 FE in reads 16,000 FE (1,600 mB).
+        let mut machine = SteamCompressor::new(SteamCompressorTier::Bronze);
+        assert_eq!(machine.insert_fe(99_999), STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_ingot", 1)]);
+        let mut crafted = None;
+        for tick in 1..=220 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(200), "400 EU at the bronze tier's 2 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_plate"), 1);
+        assert_eq!(bench.held("modern_industrialization:aluminum_ingot"), 0);
+        assert_eq!(machine.energy, 16_000);
+        assert_eq!(machine.steam_mb(), 1_600);
+        assert_eq!(machine.status().steam_mb, 1_600);
+    }
+
+    #[test]
+    fn a_steel_steam_compressor_makes_one_aluminum_plate_at_four_eu_a_tick() {
+        // Slice 29. The steel tier's fixed 4 EU/t: the same 400 EU row
+        // finishes in 100 ticks off a 4,000 mB (40,000 FE) slot, leaving
+        // 36,000 FE (3,600 mB) -- the same 400 mB of steam.
+        let mut machine = SteamCompressor::new(SteamCompressorTier::Steel);
+        assert_eq!(machine.insert_fe(99_999), STEEL_STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_ingot", 1)]);
+        let mut crafted = None;
+        for tick in 1..=120 {
+            if machine.tick(&mut bench, &mut always).crafted.is_some() {
+                crafted = Some(tick);
+            }
+        }
+        assert_eq!(crafted, Some(100), "400 EU at the steel tier's 4 EU/t");
+        assert_eq!(bench.out("modern_industrialization:aluminum_plate"), 1);
+        assert_eq!(machine.energy, 36_000);
+        assert_eq!(machine.steam_mb(), 3_600);
+    }
+
+    #[test]
+    fn a_steam_compressor_starts_nothing_without_steam_or_above_its_tier() {
+        // Slice 29. The controls: no steam burns nothing, and a recipe
+        // above a steam tier's ceiling never starts on it -- the
+        // tungsten tiny-dust row (eu 32) on either steam tier, and the
+        // diamond-from-coal row (eu 4) on bronze.
+        let mut dry = SteamCompressor::new(SteamCompressorTier::Bronze);
+        let mut bench = Bench::new(&[("modern_industrialization:aluminum_ingot", 1)]);
+        for _ in 0..10 {
+            assert_eq!(dry.tick(&mut bench, &mut always).crafted, None);
+        }
+        assert_eq!(bench.out("modern_industrialization:aluminum_plate"), 0);
+        assert_eq!(dry.energy, 0);
+
+        for tier in [SteamCompressorTier::Bronze, SteamCompressorTier::Steel] {
+            let mut machine = SteamCompressor::new(tier);
+            machine.insert_fe(tier.capacity_fe());
+            let mut bench = Bench::new(&[("modern_industrialization:tungsten_tiny_dust", 1)]);
+            for _ in 0..50 {
+                assert_eq!(machine.tick(&mut bench, &mut always).crafted, None);
+            }
+            assert_eq!(bench.out("modern_industrialization:tungsten_nugget"), 0);
+            assert_eq!(bench.held("modern_industrialization:tungsten_tiny_dust"), 1);
+            assert_eq!(machine.energy, tier.capacity_fe());
+        }
+
+        let mut bronze = SteamCompressor::new(SteamCompressorTier::Bronze);
+        bronze.insert_fe(STEAM_CAPACITY_FE);
+        let mut bench = Bench::new(&[("minecraft:coal_block", 16)]);
+        for _ in 0..50 {
+            assert_eq!(bronze.tick(&mut bench, &mut always).crafted, None);
+        }
+        assert_eq!(bench.out("minecraft:diamond"), 0);
+        assert_eq!(bronze.energy, STEAM_CAPACITY_FE);
+    }
+
+    #[test]
+    fn the_compressor_rows_are_the_jars_rows() {
+        // Slice 29. The gate, pinned: 83 of the jar's 92 compressor-type
+        // files are carried (every input and output registered here or
+        // vanilla), each eu/duration is the jar file's, inputs and
+        // outputs are single certain entries, and ids are unique. The
+        // 9 blocked files are the 5 compat/create rows (foreign items),
+        // the 3 blastproof_alloy rows (its ingot, plate and curved plate
+        // are not registered here) and glass_bottle (`c:glass_blocks`
+        // resolves in neither the jar nor the 26.3 prepared tags).
+        assert_eq!(COMPRESSOR_RECIPES.len(), 83, "92 jar files minus 9 blocked");
+        let mut ids: Vec<&str> = COMPRESSOR_RECIPES.iter().map(|recipe| recipe.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(
+            ids.len(),
+            COMPRESSOR_RECIPES.len(),
+            "compressor ids are unique"
+        );
+        for recipe in COMPRESSOR_RECIPES {
+            assert_eq!(recipe.inputs.len(), 1, "{}", recipe.id);
+            assert_eq!(recipe.outputs.len(), 1, "{}", recipe.id);
+            assert_eq!(
+                recipe.outputs[0].permille, PROBABILITY_SCALE,
+                "{}",
+                recipe.id
+            );
+            assert!(recipe.eu > 0 && recipe.duration > 0, "{}", recipe.id);
+            assert!(!recipe.inputs[0].item.starts_with("create:"));
+            assert!(!recipe.outputs[0].item.starts_with("create:"));
+            assert_ne!(recipe.outputs[0].item, "minecraft:glass_bottle");
+            assert_ne!(
+                recipe.outputs[0].item,
+                "modern_industrialization:blastproof_alloy_plate"
+            );
+            assert_ne!(
+                recipe.outputs[0].item,
+                "modern_industrialization:blastproof_alloy_curved_plate"
+            );
+            assert_ne!(
+                recipe.inputs[0].item,
+                "modern_industrialization:mixed_ingot_blastproof"
+            );
+        }
+        let pin = |id: &str,
+                   eu: i32,
+                   duration: i32,
+                   input: &str,
+                   amount: u32,
+                   output: &str,
+                   out_amount: u32| {
+            let row = compressor_recipe(id).unwrap_or_else(|| panic!("{id} is carried"));
+            assert_eq!(row.eu, eu, "{id}");
+            assert_eq!(row.duration, duration, "{id}");
+            assert_eq!(row.inputs[0].item, input, "{id}");
+            assert_eq!(row.inputs[0].amount, amount, "{id}");
+            assert_eq!(row.outputs[0].item, output, "{id}");
+            assert_eq!(row.outputs[0].amount, out_amount, "{id}");
+        };
+        pin(
+            "modern_industrialization:aluminum_ingot_to_aluminum_plate",
+            2,
+            200,
+            "modern_industrialization:aluminum_ingot",
+            1,
+            "modern_industrialization:aluminum_plate",
+            1,
+        );
+        pin(
+            "modern_industrialization:aluminum_double_ingot_to_aluminum_plate",
+            2,
+            200,
+            "modern_industrialization:aluminum_double_ingot",
+            1,
+            "modern_industrialization:aluminum_plate",
+            2,
+        );
+        pin(
+            "modern_industrialization:aluminum_plate_to_aluminum_curved_plate",
+            2,
+            200,
+            "modern_industrialization:aluminum_plate",
+            1,
+            "modern_industrialization:aluminum_curved_plate",
+            1,
+        );
+        pin(
+            "modern_industrialization:aluminum_rod_to_aluminum_ring",
+            2,
+            200,
+            "modern_industrialization:aluminum_rod",
+            1,
+            "modern_industrialization:aluminum_ring",
+            1,
+        );
+        pin(
+            "modern_industrialization:carbon_dust_to_carbon_plate",
+            2,
+            100,
+            "modern_industrialization:carbon_dust",
+            1,
+            "modern_industrialization:carbon_plate",
+            1,
+        );
+        pin(
+            "modern_industrialization:coal_dust_to_coal",
+            2,
+            100,
+            "modern_industrialization:coal_dust",
+            1,
+            "minecraft:coal",
+            1,
+        );
+        pin(
+            "modern_industrialization:diamond_to_diamond_plate",
+            2,
+            800,
+            "minecraft:diamond",
+            1,
+            "modern_industrialization:diamond_plate",
+            1,
+        );
+        pin(
+            "modern_industrialization:coal_block_to_diamond",
+            4,
+            6_000,
+            "minecraft:coal_block",
+            16,
+            "minecraft:diamond",
+            1,
+        );
+        pin(
+            "modern_industrialization:tungsten_tiny_dust_to_tungsten_nugget",
+            32,
+            2_400,
+            "modern_industrialization:tungsten_tiny_dust",
+            1,
+            "modern_industrialization:tungsten_nugget",
+            1,
+        );
+        pin(
+            "modern_industrialization:sugar_cane_to_paper",
+            2,
+            100,
+            "minecraft:sugar_cane",
+            1,
+            "minecraft:paper",
+            2,
+        );
+        pin(
+            "modern_industrialization:string_to_wool",
+            2,
+            100,
+            "minecraft:string",
+            4,
+            "minecraft:white_wool",
+            1,
+        );
+        pin(
+            "modern_industrialization:mud_to_packed_mud",
+            2,
+            100,
+            "minecraft:mud",
+            1,
+            "minecraft:packed_mud",
+            1,
+        );
     }
 }

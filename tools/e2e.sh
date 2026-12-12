@@ -131,6 +131,19 @@
 #  AY (slice 28) the bronze steam mixer's fluid row: black_dye.json,
 #     one coal_dust and 50 mB of water to exactly 1 black_dye for
 #     exactly 200 mB of steam, coal dust and water consumed.
+#  BA (slice 29) registers the electric compressor (1 item input,
+#     1 item output, no fluid slots, LV 32,000 FE buffer) with the
+#     jar's 83 gated-carried compressor rows (eu 2, except
+#     coal_block_to_diamond eu 4 and tungsten_tiny_dust_to_ingot
+#     eu 32); materials/aluminum/compressor/main.json -- one
+#     aluminum_ingot to exactly 1 aluminum_plate for 400 EU (readout
+#     6000/32000 FE), input consumed. BB the bronze steam compressor
+#     runs the same row on its 2,000 mB steam slot at 2 EU/t to
+#     exactly 400 mB spent (16000/20000 FE, 1600/2000 mB steam);
+#     BC the steel tier runs it at 4 EU/t on its 4,000 mB slot to
+#     the same 400 mB (36000/40000 FE, 3600/4000 mB steam). The 5
+#     compat/create rows, the 3 blastproof_alloy rows and the
+#     glass_bottle row (c:glass_blocks unresolved) stay blocked.
 #  AP (slice 25) carries the jar's 21 macerator-type dye rows
 #     (vanilla_recipes/mixer/dye/, eu 2 x 100t = 200 EU): every
 #     vanilla input is give-accepted, and one ink_sac runs to
@@ -375,6 +388,16 @@ MIXER_WATER_MB=50
 STEAM_MIXER_FE=2000
 STEEL_STEAM_CAPACITY=40000
 STEEL_STEAM_MB=4000
+# Slice 29's compressors: materials/aluminum/compressor/main.json is
+# 2 EU/t x 200 ticks = 400 EU (one aluminum_ingot to one
+# aluminum_plate). The electric tier runs it at its LV base rate
+# (max(8, 2) EU/t, 50 ticks: 10,000 FE in reads 6,000 FE); the bronze
+# steam tier at its fixed 2 EU/t (200 ticks, 400 mB of steam: a full
+# 20,000 FE slot reads 16,000 FE / 1,600 mB); the steel tier at 4 EU/t
+# (100 ticks, the same 400 mB: a full 40,000 FE slot reads 36,000 FE
+# / 3,600 mB).
+COMPRESSOR_FE=4000
+COMPRESSOR_MB=400
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
@@ -1537,6 +1560,109 @@ material_legs() {
     has 24 100 120 modern_industrialization:coal_dust 0
     [ "$(water_of "$line")" = 0 ] \
         || fail "the bronze steam mixer black dye run did not consume its $MIXER_WATER_MB mB of water: $line"
+
+    echo "== BA: slice 29's electric compressor runs its aluminum row, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly $COMPRESSOR_FE FE =="
+    # materials/aluminum/compressor/main.json: eu 2, 200 ticks, one
+    # aluminum_ingot (c:ingots/aluminum) to 1 certain aluminum_plate
+    # -- exactly 400 EU. At the LV tier's base rate (max(8, 2) EU/t)
+    # that is 50 ticks, so 10,000 FE in reads 6,000 FE after the run,
+    # inside the 60-tick wait. The three compressor blocks and the
+    # row's input/output items are give-accepted first.
+    for compressor_item in modern_industrialization:electric_compressor modern_industrialization:bronze_compressor modern_industrialization:steel_compressor modern_industrialization:aluminum_ingot modern_industrialization:aluminum_plate; do
+        given=$(ctl give "$compressor_item" 1)
+        echo "  give(${compressor_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${compressor_item} failed: $given"
+    done
+    place 24 100 128 modern_industrialization:electric_compressor
+    expect_slots 24 100 128 2
+    set_energy 24 100 128 10000
+    ctl container 24 100 128 modern_industrialization:aluminum_ingot 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 128)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - COMPRESSOR_FE)))"
+    plate_count=$(slots 24 100 128 | jq '[.[] | select(.item == "modern_industrialization:aluminum_plate") | .count] | add // 0')
+    echo "  aluminum_plate count = $plate_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the electric compressor to have made no aluminum plate (this must fail)"
+        if [ "$plate_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - COMPRESSOR_FE)) ]; then
+            fail "SELFTEST flipped: the electric compressor made 1 aluminum_plate from aluminum_ingot for exactly $COMPRESSOR_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - COMPRESSOR_FE)) ] \
+        || fail "the electric compressor run did not cost exactly $COMPRESSOR_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric compressor run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the electric compressor run did not end: $line"
+    [ "$plate_count" = 1 ] || fail "the electric compressor run did not make exactly 1 aluminum_plate: $line"
+    has 24 100 128 modern_industrialization:aluminum_ingot 0
+
+    echo "== BB: slice 29's bronze steam compressor runs the same row on steam, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly $COMPRESSOR_MB mB of steam =="
+    # The compressor row's bronze tier: a locked 2-bucket steam slot
+    # ahead of the 1-in/1-out layout, at the bronze tier's fixed
+    # 2 EU/t. The same 400 EU row therefore finishes in 200 ticks
+    # and spends exactly 400 mB of steam (1 mB = 1 EU): a full slot
+    # reads 16,000/20,000 FE (1,600/2,000 mB steam) after the run,
+    # inside the 220-tick wait.
+    place 24 100 132 modern_industrialization:bronze_compressor
+    expect_slots 24 100 132 2
+    set_energy 24 100 132 $STEAM_CAPACITY
+    line=$(info 24 100 132)
+    echo "  $line"
+    [ "$(capacity_of "$line")" = "$STEAM_CAPACITY" ] \
+        || fail "the bronze compressor steam slot is not $STEAM_CAPACITY FE: $line"
+    [ "$(steam_of "$line")" = "$STEAM_CAPACITY_MB" ] \
+        || fail "the bronze compressor steam slot does not hold $STEAM_CAPACITY_MB mB: $line"
+    ctl container 24 100 132 modern_industrialization:aluminum_ingot 1 >/dev/null
+    ctl wait 220
+    line=$(info 24 100 132)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEAM_CAPACITY - COMPRESSOR_FE))), steam = $(steam_of "$line") mB (expected $((STEAM_CAPACITY_MB - COMPRESSOR_MB)))"
+    plate_count=$(slots 24 100 132 | jq '[.[] | select(.item == "modern_industrialization:aluminum_plate") | .count] | add // 0')
+    echo "  aluminum_plate count = $plate_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the bronze steam compressor to have made no aluminum plate (this must fail)"
+        if [ "$plate_count" = 1 ] && [ "$(energy_of "$line")" = $((STEAM_CAPACITY - COMPRESSOR_FE)) ]; then
+            fail "SELFTEST flipped: the bronze steam compressor made 1 aluminum_plate from aluminum_ingot for exactly $COMPRESSOR_MB mB of steam, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((STEAM_CAPACITY - COMPRESSOR_FE)) ] \
+        || fail "the bronze steam compressor run did not cost exactly $COMPRESSOR_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEAM_CAPACITY_MB - COMPRESSOR_MB)) ] \
+        || fail "the bronze steam compressor did not spend exactly $COMPRESSOR_MB mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the bronze steam compressor run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the bronze steam compressor run did not end: $line"
+    [ "$plate_count" = 1 ] || fail "the bronze steam compressor run did not make exactly 1 aluminum_plate: $line"
+    has 24 100 132 modern_industrialization:aluminum_ingot 0
+
+    echo "== BC: slice 29's steel steam compressor runs the same row on steam, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly $COMPRESSOR_MB mB of steam =="
+    # The compressor row's steel tier: a locked 4-bucket steam slot
+    # at the steel tier's fixed 4 EU/t, so the same 400 EU row
+    # finishes in 100 ticks and a full slot reads 36,000/40,000 FE
+    # (3,600/4,000 mB steam), inside the 120-tick wait.
+    place 24 100 136 modern_industrialization:steel_compressor
+    expect_slots 24 100 136 2
+    set_energy 24 100 136 $STEEL_STEAM_CAPACITY
+    line=$(info 24 100 136)
+    echo "  $line"
+    [ "$(capacity_of "$line")" = "$STEEL_STEAM_CAPACITY" ] \
+        || fail "the steel compressor steam slot is not $STEEL_STEAM_CAPACITY FE: $line"
+    [ "$(steam_of "$line")" = "$STEEL_STEAM_MB" ] \
+        || fail "the steel compressor steam slot does not hold $STEEL_STEAM_MB mB: $line"
+    ctl container 24 100 136 modern_industrialization:aluminum_ingot 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 136)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - COMPRESSOR_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - COMPRESSOR_MB)))"
+    plate_count=$(slots 24 100 136 | jq '[.[] | select(.item == "modern_industrialization:aluminum_plate") | .count] | add // 0')
+    echo "  aluminum_plate count = $plate_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - COMPRESSOR_FE)) ] \
+        || fail "the steel steam compressor run did not cost exactly $COMPRESSOR_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - COMPRESSOR_MB)) ] \
+        || fail "the steel steam compressor did not spend exactly $COMPRESSOR_MB mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam compressor run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the steel steam compressor run did not end: $line"
+    [ "$plate_count" = 1 ] || fail "the steel steam compressor run did not make exactly 1 aluminum_plate: $line"
+    has 24 100 136 modern_industrialization:aluminum_ingot 0
 
     echo "== AR: slice 26's coke gem row runs, and coke makes exactly 1 coke_dust for exactly $REMNANT_FE FE =="
     # The jar's 6 remaining non-compat macerator files (all eu 2,

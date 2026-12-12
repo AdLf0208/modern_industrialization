@@ -370,6 +370,9 @@
     "modern_industrialization:wood_pulp",
     "modern_industrialization:electric_mixer",
     "modern_industrialization:bronze_mixer",
-    "modern_industrialization:steel_mixer"
+    "modern_industrialization:steel_mixer",
+    "modern_industrialization:bronze_compressor",
+    "modern_industrialization:steel_compressor",
+    "modern_industrialization:electric_compressor"
   ]
 }

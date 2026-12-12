@@ -5152,6 +5152,253 @@ material and petrochem items and fluids):
 
 Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
 
+## Slice 29 — the compressor family (2026-12-12)
+
+**Pin** `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package version **0.2.28**.
+
+**The gap it closes.** Slice 28's `## Next slice`: *"The compressor family
+(`bronze_compressor`, `steel_compressor`, `electric_compressor`) — ...
+`registerMachineTiers("Compressor", "compressor", COMPRESSOR, 1, 1, 0, 0,
+.., TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16)` ..., one item in, one
+item out, no fluid slots, over the jar's 92 compressor-type files (minus
+compat) ... Jar-first: re-verify eu/duration per file and which rows read
+only registered items; a row reading an unregistered item is
+`blocked(<item>)` per row."* Class `content`, tier `deep`; shape
+`machines`, as slices 1–5 and 27–28. The 16 compat macerator files stay
+out, untouched.
+
+### The jar census and the gate (measured first, before any code)
+
+Read directly from `Modern-Industrialization-2.5.12.jar` (9,256 entries;
+evidence `compressor-census-gate.log`):
+
+- **92 files** have `type == modern_industrialization:compressor`
+  (`materials` 82, `compat` 5, `vanilla_recipes` 5) — the brief's 92,
+  recounted, not trusted. A substring count gives 102 because the 10
+  `modern_industrialization:implosion_compressor`-type files (a different
+  multiblock machine) also match; they are not this slice's table.
+- **Registration, read from tag 2.5.12**
+  (`SingleBlockCraftingMachines.java` compressor row, lines 77–83):
+  `"Compressor", "compressor", MIMachineRecipeTypes.COMPRESSOR, 1, 1, 0, 0,
+  .., TIER_BRONZE | TIER_STEEL | TIER_ELECTRIC, 16` — one item input, one
+  item output, **no fluid slots**. `registerMachineTiers` builds the steam
+  tiers with `steamBuckets` 2 (bronze) / 4 (steel) ahead of that layout
+  and the electric tier with `MachineTier.LV, 3200` (the macerator's
+  32,000 FE buffer, base 8 EU/t, ceiling 32 EU/t); `MachineTier.BRONZE`
+  is (2, 2) and `STEEL` is (4, 4). Steam is 1 mB = 1 EU
+  (`SteamHelper`), so each row spends `eu x duration` mB of steam.
+- **Per-row gate** against the current package (369 registered MI
+  items by `horizon/item` + `horizon/block` basenames, plus vanilla):
+  **83 files carry** (all eu 2 except `coal_block_to_diamond` eu 4 x
+  6000 and `tungsten_tiny_dust_to_ingot` eu 32 x 2400; durations
+  100/200/400/800 by material; every tag input here is a singleton in
+  this port, so 83 files are 83 expanded rows), and **9 stay blocked per
+  row**: the 5 compat/create files (`blocked(create:brass_sheet)`,
+  `blocked(create:cardboard)`/`blocked(create:cardboard_block)`,
+  `blocked(create:pulp)`, `blocked(create:belt_connector)` x2, one also
+  `blocked(modern_industrialization:rubber_sheet)`); the 3
+  blastproof_alloy rows (`blocked(modern_industrialization:blastproof_alloy_ingot)`
+  in / `blocked(...:blastproof_alloy_plate)` out for `main`,
+  `blocked(...:blastproof_alloy_plate)` in /
+  `blocked(...:blastproof_alloy_curved_plate)` out for `plate`, and
+  eu 32 x 600 `blocked(...:mixed_ingot_blastproof)` in /
+  `blocked(...:blastproof_alloy_plate)` out for the compressor file);
+  and `glass_bottle` (`blocked(c:glass_blocks)` — the tag resolves in
+  neither the jar's shipped tags nor the 26.3 prepared tags, so no
+  member is guessed). No new material item is registered by this slice:
+  the gate runs against the package as slice 28 left it.
+- **Steam admissibility:** bronze (max 2 EU/t) admits the 81 eu-2
+  carried rows; steel (max 4) admits those plus eu-4
+  `coal_block_to_diamond`; the eu-32 tungsten row starts on no steam
+  tier. All 83 are in the electric machine's table (`eu <= 32`).
+
+### The pin gate (measured before coding — verdict: expressible)
+
+| part | pin surface | verdict |
+|---|---|---|
+| electric buffer/tick | the macerator's LV `block_energy` + `CrafterComponent` tick shape (`Compressor` over `COMPRESSOR_RECIPES`, one output slot) | expressible, reused |
+| steam slots | slice 5/28 modelling: held as FE at 1 EU = 10 FE, insert-only (20,000 FE bronze / 40,000 FE steel); the pin keeps no mod fluid (`modern_industrialization:steam`) in a block-entity tank | expressible as FE, as slice 5 |
+| fixed steam rate | a pure tick at the tier's EU (2 / 4), no overclock, over `can_start`/`apply_outputs` | expressible in `runtime.rs`, unit-tested |
+| fluid slots | none upstream (`0, 0` in the registration), so no `block_fluids` declaration | nothing to model |
+
+### What was built
+
+| piece | where |
+|---|---|
+| `Compressor` (the LV crafter state over the compressor table: efficiency overclock, inputs taken at the start), `COMPRESSOR_RECIPES` (83 rows), `compressor_recipe` | `src/runtime.rs` (slice 29 section after `SteamMixer`) |
+| `SteamCompressor` + `SteamCompressorTier` (fixed 2 / 4 EU/t, 2,000 / 4,000 mB slots held as FE), the three block ids and predicates | `src/runtime.rs` |
+| `CompressorPart` / `SteamCompressorPart` (saved state, tick, first-tick slot materialisation), the three registrations (2 slots: input 0, output 1; LV / 20,000 FE / 40,000 FE buffers, insert-only; no fluid tanks), `compressor_state`/`store_compressor`, `steam_compressor_state`/`store_steam_compressor` | `src/lib.rs` |
+| info readouts for all three tiers (electric: FE/EU + efficiency; steam: FE/EU/mB-steam); `energy` fills any tier clamped to its slot, `efficiency` accepts the electric compressor only, `fluid` refuses all three | `src/lib.rs` (`report`, `set`) |
+| the `bronze_compressor`, `steel_compressor` and `electric_compressor` blocks: blockstates, models (tier casing + the jar's compressor front/top overlays), items, declarations, loot, lang, both block tags, creative tab, the jar's overlay textures (MIT) | `assets/`, `data/` — written by `tools/gen_compressors.py`, `--check` green |
+
+**Hooks:** none added — three more Part registrations of the proven
+shapes; `cargo horizon-mod check` counts **381 API items**, `Made for
+11cd443`.
+
+### The red proof
+
+`sdk-test-red-compressors.log`, exit **101**: the six new tests written
+first — `Compressor`, `SteamCompressor`, `SteamCompressorTier`,
+`COMPRESSOR_RECIPES`, `compressor_recipe` and the tier ids did not exist
+(47 errors, `cannot find type/value/function in this scope`).
+
+### Green (final tree)
+
+| step | evidence | result |
+|---|---|---|
+| tests | `sdk-ladder-compressors.log` (also canonical `sdk-test.log`) | **128 passed**, 0 failed (122 + 6 new) |
+| lints / format | `sdk-ladder-compressors.log`, `sdk-fmt-compressors.log` | exit 0, 0 warnings; fmt write then fmt-check clean |
+| generators | `sdk-ladder-compressors.log` (`gen_materials.py --check`, `gen_mixer.py --check`, `gen_steam_mixers.py --check`, `gen_compressors.py --check`, `gen_steam_pair.py --check`, `carry_recipes.py --compressor --check` matches (83 rows), `--mixer` and default counts, furnace `matches (3 rows)`) | exit 0 |
+| check (source) + build 1 + 2 | `sdk-build-compressors.log` | exit 0, `Made for 11cd443`, 381 API items; builds **byte-identical** (`cmp`), no packed `Cargo.lock` (`rm -f Cargo.lock` before each) |
+| package | `sdk-build-compressors.log` | **774,428 B**, SHA-256 `d8061a7e2fad7c9d718adaed0089d6d07ad51a25f6b58d791e6b86421ffe1740`, **1882 entries**, `0.2.28 (native-mod, format native-1/11cd443…/e59da909…, for 26.3)` |
+| fits | `sdk-build-compressors.log` (copied as `sdk-fits-compressors.log`) | `11cd443  made for`, exit 0 |
+| verify | `sdk-verify-compressors.log` | **1/1** (package==tree, tests 128 passed, skills PASS) |
+| launcher | `launcher-build-compressors.log` | `native-11cd443-3fd6862a00db`, `Compiling modern_industrialization (1 of 1)`, 0.2.28 |
+| in game | `evidence/modern_industrialization-e2e/e2e-compressors-default.log` | **PASS** + `EXIT:0` |
+| fail-capability | `e2e-compressors-selftest.log` | **FAIL** + `EXIT:1` (below) |
+
+Every cargo, launcher and e2e step ran through
+`ports/tools/build-slot.sh` with `BUILD_LOCAL=1` and
+`HORIZON_SDK_BASE=…/sdk/11cd443/channel` for check/fits/build/launcher,
+invoked from the port directory for cargo steps and from the campaign
+root for the launcher and e2e. The content generator's write ran as
+plain python file generation; its `--check` ran inside the ladder
+lease. The delivered `.hmod` in the port root is the byte-identical
+build output above. The scene is headless; no visual claim is made.
+
+### The in-game legs (quoted from `e2e-compressors-default.log`, legs BA/BB/BC)
+
+```
+== BA: slice 29's electric compressor runs its aluminum row, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly 4000 FE ==
+  give(modern_industrialization:electric_compressor) = {"given":1,"ok":true}
+  … (bronze_compressor, steel_compressor, aluminum_ingot and aluminum_plate each give-accepted) …
+  block(24,100,128) = modern_industrialization:electric_compressor
+  slots(24,100,128) = 2
+  set_energy(24,100,128) = 10000 FE
+  modern_industrialization:electric_compressor at 24,100,128: 6000/32000 FE (600 EU), progress 0/1000, 0 FE/t, efficiency 0/36, active none, t=8509
+  readout FE = 6000 (expected 6000)
+  aluminum_plate count = 1
+  has(24,100,128) modern_industrialization:aluminum_ingot x0: ok
+== BB: slice 29's bronze steam compressor runs the same row on steam, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly 400 mB of steam ==
+  block(24,100,132) = modern_industrialization:bronze_compressor
+  slots(24,100,132) = 2
+  set_energy(24,100,132) = 20000 FE
+  modern_industrialization:bronze_compressor at 24,100,132: 20000/20000 FE (2000 EU, 2000/2000 mB steam), progress 0/1000, 0 FE/t, active none, t=8542
+  modern_industrialization:bronze_compressor at 24,100,132: 16000/20000 FE (1600 EU, 1600/2000 mB steam), progress 0/1000, 0 FE/t, active none, t=8777
+  readout FE = 16000 (expected 16000), steam = 1600 mB (expected 1600)
+  aluminum_plate count = 1
+  has(24,100,132) modern_industrialization:aluminum_ingot x0: ok
+== BC: slice 29's steel steam compressor runs the same row on steam, and one aluminum_ingot makes exactly 1 aluminum_plate for exactly 400 mB of steam ==
+  block(24,100,136) = modern_industrialization:steel_compressor
+  slots(24,100,136) = 2
+  set_energy(24,100,136) = 40000 FE
+  modern_industrialization:steel_compressor at 24,100,136: 40000/40000 FE (4000 EU, 4000/4000 mB steam), progress 0/1000, 0 FE/t, active none, t=8804
+  modern_industrialization:steel_compressor at 24,100,136: 36000/40000 FE (3600 EU, 3600/4000 mB steam), progress 0/1000, 0 FE/t, active none, t=8935
+  readout FE = 36000 (expected 36000), steam = 3600 mB (expected 3600)
+  aluminum_plate count = 1
+  has(24,100,136) modern_industrialization:aluminum_ingot x0: ok
+```
+
+What the numbers prove: all three tiers expose **2 slots** at their
+own buffers (32,000 FE electric, 20,000 FE / 2,000 mB bronze,
+40,000 FE / 4,000 mB steel, capacity segments parsed from the
+readout); the electric tier runs the 400 EU row in its 60-tick wait
+to exactly **6,000/32,000 FE** for exactly **1** `aluminum_plate`,
+input consumed; the bronze tier runs the same row to exactly
+**16,000/20,000 FE (1,600/2,000 mB steam)** — 400 mB spent at its
+fixed 2 EU/t; the steel tier runs it to exactly
+**36,000/40,000 FE (3,600/4,000 mB steam)** — the same 400 mB at
+4 EU/t. Slices 1–28 legs run green in the same pass, AU/AV/AW and
+AX/AX2/AY included. `SELFTEST=material` inverts the AU mixer cyan
+assertion first (the BA/BB compressor inversions sit after AY, as
+the brief asked, and fire when reached) and fails `EXIT:1` as
+required:
+
+```
+== SELFTEST=material: only the material legs run, with the AU mixer cyan-dye assertion inverted first ==
+  SELFTEST: expecting the mixer to have made no cyan dye (this must fail)
+FAIL: SELFTEST flipped: the mixer made 2 cyan_dye from green and blue for exactly 2000 FE, as it should
+EXIT:1
+```
+
+### Coverage (every family this slice ships)
+
+| family | state |
+|---|---|
+| the `electric_compressor` block + block entity (2 slots, LV buffer) | **tested** — BA: placed and read back, `slots = 2`, readout 6000/32000 FE exact; give-accepted in BA |
+| the `bronze_compressor` block + block entity (2 slots, 2,000 mB steam slot) | **tested** — BB: placed and read back, `slots = 2`, capacity/steam segments parsed, 16000/20000 FE exact; give-accepted in BA |
+| the `steel_compressor` block + block entity (2 slots, 4,000 mB steam slot) | **tested** — BC: placed and read back, `slots = 2`, 36000/40000 FE exact; give-accepted in BA |
+| the carried compressor rows at the electric tier (83) | **tested (1 of 83 in game)** — BA: aluminum ingot → exactly 1 aluminum_plate for exactly 4,000 FE, input consumed; the other 82 unit-pinned (`the_compressor_rows_are_the_jars_rows`: count, unique ids, single certain in/out, eu/duration per pinned row across every family — ingot, double ingot, plate→curved, rod→ring, dust→gem/plate, vanilla) |
+| the same rows at the steam tiers | **tested (1 eu-2 row per tier in game)** — BB (bronze) and BC (steel): the aluminum row for exactly 400 mB of steam, inputs consumed; eu admissibility unit-pinned (bronze admits eu ≤ 2, steel eu ≤ 4, neither admits the eu-32 tungsten row, which starts nothing and burns nothing on either) |
+| steam-less control | **tested (unit)** — no steam starts nothing and spends nothing |
+| the 5 compat/create compressor files | **blocked(create:brass_sheet / create:cardboard / create:pulp / create:belt_connector)** — foreign outputs this port does not register; unit-asserted absent from every carried row |
+| the 3 blastproof_alloy compressor files | **blocked(modern_industrialization:blastproof_alloy_ingot)**, **blocked(...:blastproof_alloy_plate)**, **blocked(...:blastproof_alloy_curved_plate)**, **blocked(...:mixed_ingot_blastproof)** — none of the four items is registered here; unit-asserted absent |
+| `vanilla_recipes/compressor/glass_bottle.json` | **blocked(c:glass_blocks)** — the tag resolves in neither the jar's shipped tags nor the 26.3 prepared tags; no member guessed, unit-asserted absent (`minecraft:glass_bottle` is no carried row's output) |
+| `coal_block_to_diamond` (eu 4 x 6000) and `tungsten_tiny_dust_to_ingot` (eu 32 x 2400) | **unit-pinned only** — totals (24,000 / 76,800 EU) exceed every buffer, so neither finishes in game without mid-run refills; eu/duration/amounts pinned in `the_compressor_rows_are_the_jars_rows`, steam refusal pinned in `a_steam_compressor_starts_nothing_without_steam_or_above_its_tier` |
+| the steam slot as a real fluid tank | **not ported** — held as FE per slice 5; a `modern_industrialization:steam` tank is the recorded mod-fluid gap |
+| slices 1–28 (regression) | **tested** — the full default leg PASSes in the same run, material legs AU–W and smelting legs included |
+
+### Deviations this slice introduces
+
+1. **Steam is modelled as FE**, as slice 5's steam pair, the coke
+   oven and slice 28's steam mixers already are: upstream's locked
+   steam slot is a fluid input of `MIFluids.STEAM`; the pin keeps no
+   mod fluid in a block-entity tank, so the same energy is stored as
+   FE at the mod's own 1 EU = 10 FE (20,000 / 40,000 FE). A steam
+   pipe filling the slot through the fluid capability is therefore
+   not modelled; the `energy` harness control fills the same store,
+   as it does for the steam pair.
+2. **Nine of the 92 jar files are blocked per row** (the gate above):
+   5 compat/create, 3 blastproof_alloy and `glass_bottle`
+   (`c:glass_blocks` unresolved). No row was invented and no member
+   guessed; when those items/tags land, the rows join the table by
+   extending `COMPRESSOR_SELECTED` in the generator.
+3. **`coal_block_to_diamond` (eu 4 x 6000 = 24,000 EU) and
+   `tungsten_tiny_dust_to_ingot` (eu 32 x 2400 = 76,800 EU) are
+   unit-pinned only**: each total exceeds any single buffer (32,000 FE
+   electric, 20,000/40,000 FE steam), so neither can finish in game
+   without refills mid-run; both are carried in the table at their jar
+   eu/duration and start (electric) or refuse (steam, eu above the
+   tier) exactly as upstream's tick decides.
+4. **Changelog 0.2.28:** the compressor family is registered
+   (bronze/steel/electric, 1 item in / 1 out, no fluid slots) with the
+   jar's 83 gated-carried compressor rows — 502 jar rows carried in
+   all (404 macerator, 2 coke oven, 13 mixer, 83 compressor); package
+   description updated to match.
+
+## Next slice
+
+From the jar census and the registration rows — the compressor family
+is complete at its gate (92 compressor-type files counted directly,
+83 carried on bronze/steel/electric, 9 blocked per row above):
+
+- **Family:** the wiremill (`steel_wiremill`, `electric_wiremill`) —
+  `## Next slices` #5's next same-shape machine:
+  `registerMachineTiers("Wiremill", "wiremill", WIREMILL, 1, 1, 0, 0,
+  .., TIER_STEEL | TIER_ELECTRIC, 16)` (tag 2.5.12, lines 141–146), one
+  item in, one item out, no fluid slots, over the jar's 13
+  wiremill-type files (counted directly at this slice's recording:
+  10 plate→wire rows eu 2 — aluminum 200t, platinum 200t, kanthal/
+  superconductor 400t, the rest 100t — whose wire outputs slice 17
+  already registers, and 3 fine-wire rows whose outputs
+  `copper_fine_wire`/`electrum_fine_wire`/`platinum_fine_wire` this
+  port does not register). Jar-first gate as this slice: carry the
+  10, `blocked(<fine_wire item>)` per fine-wire row.
+- **Why it fits the tier:** same `machines` shape as slices 1–5 and
+  27–29 — a new block entity per tier (steel steam at 4 EU/t on a
+  4,000 mB slot, electric LV) on the `SteamCompressor`/`Compressor`
+  pattern, no new hook expected.
+- **In-game assertion:** electric wiremill at 10,000 FE, insert one
+  `aluminum_plate`, wait its 50 ticks (eu 2 x 200 = 400 EU at the LV
+  base rate), assert the readout falls to exactly **6,000/32,000 FE**,
+  exactly **2** `aluminum_wire`, plate consumed — then the same row
+  on the steel steam tier at a full 40,000 FE slot, readout exactly
+  **36,000/40,000 FE (3,600/4,000 mB steam)**; `SELFTEST=material`
+  (extended, wiremill leg after AU) inverts it to `FAIL`/`EXIT:1`.
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
+
 ## Next slices (in dependency order)
 
 1. ~~**The steam pair** (`bronze_macerator`, `bronze_furnace`) on the same tick: a

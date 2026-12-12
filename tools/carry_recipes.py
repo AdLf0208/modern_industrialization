@@ -9,12 +9,16 @@ set and the material recipes over vanilla items), so nothing is dropped when the
 content loads. Tag inputs (`#c:ingots/iron`) are resolved to the vanilla items
 the tag holds in this pack; the tag is recorded in the row's comment.
 
-Usage: python3 tools/carry_recipes.py [--jar PATH] [--mixer]
+Usage: python3 tools/carry_recipes.py [--jar PATH] [--mixer | --compressor [--check]]
 
 The default output is the macerator table (`RECIPES`). `--mixer` prints the
 electric mixer's dye table (`MIXER_RECIPES`, slice 27) instead, from the
 13 mixer-type files under `vanilla_recipes/mixer/dye/`; `black_dye.json`
-alone carries a fluid input (50 mB of water).
+alone carries a fluid input (50 mB of water). `--compressor` prints the
+compressor table (`COMPRESSOR_RECIPES`, slice 29) from the 83 carried
+compressor-type files; `--compressor --check` instead compares that output
+(whitespace/comma-normalised, as rustfmt rewraps the rows) with the table
+in `src/runtime.rs` and exits 1 on any difference.
 """
 import argparse
 import json
@@ -772,6 +776,114 @@ MIXER_SELECTED = [
      "red_and_blue_dye_to_purple_dye"),
 ]
 
+# Slice 29: the jar's compressor-type files (`type ==
+# modern_industrialization:compressor`, 92 files counted directly from the
+# jar at this slice's start; the 10 `implosion_compressor`-type files are a
+# different multiblock machine and stay out). Gate first, per file: a row is
+# selected only when every input (tag-expanded through TAG_ITEMS) and every
+# output is registered in this port or vanilla. 83 files pass. The 9 that do
+# not, and stay blocked per row, are: the 5 compat/create files (outputs are
+# create:* items this port does not register, plus rubber_sheet in one);
+# materials/blastproof_alloy/compressor/main.json (blocked(
+# modern_industrialization:blastproof_alloy_ingot) and its plate output
+# blocked(modern_industrialization:blastproof_alloy_plate));
+# materials/blastproof_alloy/compressor/plate.json (blocked(
+# modern_industrialization:blastproof_alloy_plate) in,
+# blocked(modern_industrialization:blastproof_alloy_curved_plate) out);
+# materials/compressor/blastproof_alloy_plate.json (blocked(
+# modern_industrialization:mixed_ingot_blastproof) in, eu 32 x 600);
+# and vanilla_recipes/compressor/glass_bottle.json (blocked(c:glass_blocks)
+# -- the tag resolves in neither the jar's shipped tags nor the 26.3
+# prepared tags, so no member is guessed). Every carried row is one item
+# input entry to one certain item output entry, eu 2 except
+# coal_block_to_diamond (eu 4 x 6000) and tungsten_tiny_dust_to_ingot
+# (eu 32 x 2400); durations are the jar file's (100/200/400/800 by material).
+COMPRESSOR_SELECTED = [
+    ("materials/aluminum/compressor/double_ingot.json", "aluminum_double_ingot_to_aluminum_plate"),
+    ("materials/aluminum/compressor/main.json", "aluminum_ingot_to_aluminum_plate"),
+    ("materials/aluminum/compressor/plate.json", "aluminum_plate_to_aluminum_curved_plate"),
+    ("materials/aluminum/compressor/ring.json", "aluminum_rod_to_aluminum_ring"),
+    ("materials/annealed_copper/compressor/double_ingot.json", "annealed_copper_double_ingot_to_annealed_copper_plate"),
+    ("materials/annealed_copper/compressor/main.json", "annealed_copper_ingot_to_annealed_copper_plate"),
+    ("materials/battery_alloy/compressor/double_ingot.json", "battery_alloy_double_ingot_to_battery_alloy_plate"),
+    ("materials/battery_alloy/compressor/main.json", "battery_alloy_ingot_to_battery_alloy_plate"),
+    ("materials/battery_alloy/compressor/plate.json", "battery_alloy_plate_to_battery_alloy_curved_plate"),
+    ("materials/beryllium/compressor/double_ingot.json", "beryllium_double_ingot_to_beryllium_plate"),
+    ("materials/beryllium/compressor/main.json", "beryllium_ingot_to_beryllium_plate"),
+    ("materials/bronze/compressor/double_ingot.json", "bronze_double_ingot_to_bronze_plate"),
+    ("materials/bronze/compressor/main.json", "bronze_ingot_to_bronze_plate"),
+    ("materials/bronze/compressor/plate.json", "bronze_plate_to_bronze_curved_plate"),
+    ("materials/bronze/compressor/ring.json", "bronze_rod_to_bronze_ring"),
+    ("materials/cadmium/compressor/double_ingot.json", "cadmium_double_ingot_to_cadmium_plate"),
+    ("materials/cadmium/compressor/main.json", "cadmium_ingot_to_cadmium_plate"),
+    ("materials/carbon/compressor/dust.json", "carbon_dust_to_carbon_plate"),
+    ("materials/chromium/compressor/double_ingot.json", "chromium_double_ingot_to_chromium_plate"),
+    ("materials/chromium/compressor/main.json", "chromium_ingot_to_chromium_plate"),
+    ("materials/coal/compressor/coal.json", "coal_dust_to_coal"),
+    ("materials/coke/compressor/dust.json", "coke_dust_to_coke"),
+    ("materials/compressor/tungsten_tiny_dust_to_ingot.json", "tungsten_tiny_dust_to_tungsten_nugget"),
+    ("materials/copper/compressor/double_ingot.json", "copper_double_ingot_to_copper_plate"),
+    ("materials/copper/compressor/main.json", "copper_ingot_to_copper_plate"),
+    ("materials/copper/compressor/plate.json", "copper_plate_to_copper_curved_plate"),
+    ("materials/copper/compressor/ring.json", "copper_rod_to_copper_ring"),
+    ("materials/cupronickel/compressor/double_ingot.json", "cupronickel_double_ingot_to_cupronickel_plate"),
+    ("materials/cupronickel/compressor/main.json", "cupronickel_ingot_to_cupronickel_plate"),
+    ("materials/diamond/compressor/main.json", "diamond_to_diamond_plate"),
+    ("materials/electrum/compressor/double_ingot.json", "electrum_double_ingot_to_electrum_plate"),
+    ("materials/electrum/compressor/main.json", "electrum_ingot_to_electrum_plate"),
+    ("materials/emerald/compressor/main.json", "emerald_to_emerald_plate"),
+    ("materials/gold/compressor/double_ingot.json", "gold_double_ingot_to_gold_plate"),
+    ("materials/gold/compressor/main.json", "gold_ingot_to_gold_plate"),
+    ("materials/gold/compressor/plate.json", "gold_plate_to_gold_curved_plate"),
+    ("materials/gold/compressor/ring.json", "gold_rod_to_gold_ring"),
+    ("materials/invar/compressor/double_ingot.json", "invar_double_ingot_to_invar_plate"),
+    ("materials/invar/compressor/main.json", "invar_ingot_to_invar_plate"),
+    ("materials/invar/compressor/ring.json", "invar_rod_to_invar_ring"),
+    ("materials/iridium/compressor/plate.json", "iridium_plate_to_iridium_curved_plate"),
+    ("materials/iron/compressor/double_ingot.json", "iron_double_ingot_to_iron_plate"),
+    ("materials/iron/compressor/main.json", "iron_ingot_to_iron_plate"),
+    ("materials/iron/compressor/ring.json", "iron_rod_to_iron_ring"),
+    ("materials/kanthal/compressor/double_ingot.json", "kanthal_double_ingot_to_kanthal_plate"),
+    ("materials/kanthal/compressor/main.json", "kanthal_ingot_to_kanthal_plate"),
+    ("materials/lapis/compressor/lapis.json", "lapis_dust_to_lapis_lazuli"),
+    ("materials/lead/compressor/double_ingot.json", "lead_double_ingot_to_lead_plate"),
+    ("materials/lead/compressor/main.json", "lead_ingot_to_lead_plate"),
+    ("materials/lignite_coal/compressor/lignite_coal.json", "lignite_coal_dust_to_lignite_coal"),
+    ("materials/nickel/compressor/double_ingot.json", "nickel_double_ingot_to_nickel_plate"),
+    ("materials/nickel/compressor/main.json", "nickel_ingot_to_nickel_plate"),
+    ("materials/platinum/compressor/double_ingot.json", "platinum_double_ingot_to_platinum_plate"),
+    ("materials/platinum/compressor/main.json", "platinum_ingot_to_platinum_plate"),
+    ("materials/quartz/compressor/quartz.json", "quartz_dust_to_quartz"),
+    ("materials/silicon/compressor/double_ingot.json", "silicon_double_ingot_to_silicon_plate"),
+    ("materials/silicon/compressor/main.json", "silicon_ingot_to_silicon_plate"),
+    ("materials/silver/compressor/double_ingot.json", "silver_double_ingot_to_silver_plate"),
+    ("materials/silver/compressor/main.json", "silver_ingot_to_silver_plate"),
+    ("materials/stainless_steel/compressor/double_ingot.json", "stainless_steel_double_ingot_to_stainless_steel_plate"),
+    ("materials/stainless_steel/compressor/main.json", "stainless_steel_ingot_to_stainless_steel_plate"),
+    ("materials/stainless_steel/compressor/plate.json", "stainless_steel_plate_to_stainless_steel_curved_plate"),
+    ("materials/stainless_steel/compressor/ring.json", "stainless_steel_rod_to_stainless_steel_ring"),
+    ("materials/steel/compressor/double_ingot.json", "steel_double_ingot_to_steel_plate"),
+    ("materials/steel/compressor/main.json", "steel_ingot_to_steel_plate"),
+    ("materials/steel/compressor/plate.json", "steel_plate_to_steel_curved_plate"),
+    ("materials/steel/compressor/ring.json", "steel_rod_to_steel_ring"),
+    ("materials/superconductor/compressor/double_ingot.json", "superconductor_double_ingot_to_superconductor_plate"),
+    ("materials/superconductor/compressor/main.json", "superconductor_ingot_to_superconductor_plate"),
+    ("materials/tin/compressor/double_ingot.json", "tin_double_ingot_to_tin_plate"),
+    ("materials/tin/compressor/main.json", "tin_ingot_to_tin_plate"),
+    ("materials/tin/compressor/plate.json", "tin_plate_to_tin_curved_plate"),
+    ("materials/tin/compressor/ring.json", "tin_rod_to_tin_ring"),
+    ("materials/titanium/compressor/double_ingot.json", "titanium_double_ingot_to_titanium_plate"),
+    ("materials/titanium/compressor/main.json", "titanium_ingot_to_titanium_plate"),
+    ("materials/titanium/compressor/plate.json", "titanium_plate_to_titanium_curved_plate"),
+    ("materials/titanium/compressor/ring.json", "titanium_rod_to_titanium_ring"),
+    ("materials/tungsten/compressor/double_ingot.json", "tungsten_double_ingot_to_tungsten_plate"),
+    ("materials/tungsten/compressor/main.json", "tungsten_ingot_to_tungsten_plate"),
+    ("vanilla_recipes/compressor/diamond_from_coal.json", "coal_block_to_diamond"),
+    ("vanilla_recipes/compressor/packed_mud.json", "mud_to_packed_mud"),
+    ("vanilla_recipes/compressor/paper_with_sugarcane.json", "sugar_cane_to_paper"),
+    ("vanilla_recipes/compressor/string_to_wool.json", "string_to_wool"),
+]
+
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
 # names; these are the concrete ids the port matches on (a second recipe per
 # variant, as the tag would give the machine).
@@ -1028,6 +1140,16 @@ TAG_ITEMS = {
         "minecraft:brown_wool", "minecraft:green_wool",
         "minecraft:red_wool", "minecraft:black_wool",
     ],
+    # Slice 29: the compressor dust rows' tags. Each jar tag names this
+    # port's MI dust alone (read from the jar's data/c/tags/item/dusts/
+    # and tiny_dusts/ files at this slice's census), so each is the one
+    # member here, as c:dusts/lapis above.
+    "c:dusts/carbon": ["modern_industrialization:carbon_dust"],
+    "c:dusts/coal": ["modern_industrialization:coal_dust"],
+    "c:dusts/coke": ["modern_industrialization:coke_dust"],
+    "c:dusts/lignite_coal": ["modern_industrialization:lignite_coal_dust"],
+    "c:dusts/quartz": ["modern_industrialization:quartz_dust"],
+    "c:tiny_dusts/tungsten": ["modern_industrialization:tungsten_tiny_dust"],
 }
 
 
@@ -1143,12 +1265,101 @@ def rust_mixer(jar):
     return "\n".join(lines)
 
 
+def compressor_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path, recipe_id in COMPRESSOR_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:compressor", path
+            assert "fluid_inputs" not in data and "fluid_outputs" not in data, path
+            assert "neoforge:conditions" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            assert len(inputs) == 1 and len(outputs) == 1, path
+            assert outputs[0].get("probability", 1) == 1, path
+            yield path, recipe_id, data, inputs, outputs
+
+
+def rust_compressor(jar):
+    lines = []
+    for path, recipe_id, data, inputs, outputs in compressor_rows(jar):
+        entry = inputs[0]
+        if "item" in entry:
+            variants = [(entry["item"], entry["amount"])]
+        else:
+            variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        for position, (item, amount) in enumerate(variants):
+            lines.append(
+                "    MachineRecipe {\n"
+                "        // %s\n"
+                "        id: \"%s\",\n"
+                "        inputs: &[Input { item: \"%s\", amount: %d }],\n"
+                "        outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (
+                    path,
+                    "modern_industrialization:"
+                    + (recipe_id if position == 0 else recipe_id + "_from_" + item.split(":")[1]),
+                    item,
+                    amount,
+                    outs,
+                    data["eu"],
+                    data["duration"],
+                )
+            )
+    return "\n".join(lines)
+
+
+def _normalised(text):
+    return "".join(ch for ch in text if not ch.isspace() and ch != ",")
+
+
+def check_compressor(jar):
+    """Compare the generated compressor rows with runtime.rs's table.
+
+    rustfmt rewraps the rows the generator prints, so the comparison is
+    whitespace/comma-normalised (the slice-27 mixer precedent); every id,
+    item, amount, eu and duration must still match exactly.
+    """
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const COMPRESSOR_RECIPES")
+    rows_start = runtime.index("    MachineRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_compressor(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("COMPRESSOR_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    count = sum(1 for _ in compressor_rows(jar))
+    print(f"COMPRESSOR_RECIPES matches ({count} jar compressor files selected)", file=__import__("sys").stderr)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jar", type=Path, default=DEFAULT_JAR)
     parser.add_argument("--mixer", action="store_true",
                         help="print the mixer's dye table instead of the macerator's")
+    parser.add_argument("--compressor", action="store_true",
+                        help="print the compressor table instead of the macerator's")
+    parser.add_argument("--check", action="store_true",
+                        help="with --compressor: compare with runtime.rs instead of printing")
     args = parser.parse_args()
+    if args.compressor:
+        if args.check:
+            raise SystemExit(check_compressor(args.jar))
+        print(rust_compressor(args.jar))
+        count = sum(1 for _ in compressor_rows(args.jar))
+        print("# %d jar compressor recipes selected" % count, file=__import__("sys").stderr)
+        return
     if args.mixer:
         print(rust_mixer(args.jar))
         count = sum(1 for _ in mixer_rows(args.jar))

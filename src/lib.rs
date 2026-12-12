@@ -40,16 +40,19 @@ use mod_api::{
 };
 
 use runtime::{
-    BRONZE_FLUID_HATCH_CAPACITY, BRONZE_FURNACE_ID, BRONZE_MACERATOR_ID, BRONZE_MIXER_ID,
-    CAPACITY_FE, COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL, COKE_RECIPE_KIND, CokeOven,
-    ELECTRIC_MIXER_ID, FE_PER_EU, FURNACE_RECIPES, Fluids, HatchKind, Input, LoadedSmelting,
-    MACERATOR_ID, MIXER_FIRST_OUTPUT_TANK, MIXER_INPUT_SLOTS, MIXER_OUTPUT_SLOTS, MIXER_TANK_MB,
-    Macerator, MachineRecipe, Mixer, OUTPUT_SLOTS, Output, OvenSaved, PROBABILITY_SCALE, RECIPES,
-    SMELTING_KIND, STACK_SIZE, STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, STEAM_EU, STEEL_MIXER_ID,
-    Saved, Shell, ShellMatch, Slots, Status, SteamMachine, SteamMixer, SteamMixerTier, SteamSaved,
-    coke_recipe, furnace_rows_to_add, hatch_members, is_bronze_furnace, is_bronze_macerator,
-    is_coke_oven, is_electric_mixer, is_macerator, match_shell, merge_count, mixer_recipe,
-    move_energy_count, pyrolyse_shape_fixture, recipe, shell_relevant, steam_mixer_tier,
+    BRONZE_COMPRESSOR_ID, BRONZE_FLUID_HATCH_CAPACITY, BRONZE_FURNACE_ID, BRONZE_MACERATOR_ID,
+    BRONZE_MIXER_ID, CAPACITY_FE, COKE_CAPACITY_FE, COKE_OVEN_ID, COKE_OVEN_SHELL,
+    COKE_RECIPE_KIND, CokeOven, Compressor, ELECTRIC_COMPRESSOR_ID, ELECTRIC_MIXER_ID, FE_PER_EU,
+    FURNACE_RECIPES, Fluids, HatchKind, Input, LoadedSmelting, MACERATOR_ID,
+    MIXER_FIRST_OUTPUT_TANK, MIXER_INPUT_SLOTS, MIXER_OUTPUT_SLOTS, MIXER_TANK_MB, Macerator,
+    MachineRecipe, Mixer, OUTPUT_SLOTS, Output, OvenSaved, PROBABILITY_SCALE, RECIPES,
+    SMELTING_KIND, STACK_SIZE, STEAM_CAPACITY_FE, STEAM_CAPACITY_MB, STEAM_EU, STEEL_COMPRESSOR_ID,
+    STEEL_MIXER_ID, Saved, Shell, ShellMatch, Slots, Status, SteamCompressor, SteamCompressorTier,
+    SteamMachine, SteamMixer, SteamMixerTier, SteamSaved, coke_recipe, compressor_recipe,
+    furnace_rows_to_add, hatch_members, is_bronze_furnace, is_bronze_macerator, is_coke_oven,
+    is_electric_compressor, is_electric_mixer, is_macerator, match_shell, merge_count,
+    mixer_recipe, move_energy_count, pyrolyse_shape_fixture, recipe, shell_relevant,
+    steam_compressor_tier, steam_mixer_tier,
 };
 
 /// The item input slot (`MachineRecipeType.MACERATOR.withItemInputs()`).
@@ -94,6 +97,11 @@ const MIXER_SLOTS: usize = MIXER_INPUT_SLOTS + MIXER_OUTPUT_SLOTS;
 /// 16,000 mB each (`ioBucketCapacity` 16), inputs first in the saved
 /// `fluids` list, as upstream lists them.
 const MIXER_TANKS: usize = MIXER_FIRST_OUTPUT_TANK * 2;
+
+/// The compressor's slots in all: one item input and one item output
+/// (`registerMachineTiers(.., 1, 1, 0, 0, ..)` for the compressor), at
+/// every tier.
+const COMPRESSOR_SLOTS: usize = 2;
 
 /// The marker this port keeps in its first data slot — no menu shows it — meaning "the engine has
 /// sized this entity's item slots". `data` is the one payload field nothing saves, so it is empty
@@ -298,6 +306,72 @@ impl Hooks for Mod {
             tanks.inputs = (0..MIXER_FIRST_OUTPUT_TANK).collect();
             tanks.outputs = (MIXER_FIRST_OUTPUT_TANK..MIXER_TANKS).collect();
             r.block_fluids(&block, tanks);
+        }
+
+        // The compressors (slice 29): the compressor row's three tiers --
+        // one item input, one item output, no fluid slots. The electric
+        // tier is the LV machine (32,000 FE buffer, insert-only); the
+        // steam tiers carry the locked steam slot ahead of that layout,
+        // modelled as FE at the tiers' capacities, as the steam pair's
+        // and the steam mixers' are. No fluid tanks are declared: the
+        // compressor's recipe type has none.
+        {
+            let block = r.block_key(ELECTRIC_COMPRESSOR_ID);
+            let kind = r
+                .block_entity_type("electric_compressor")
+                .blocks(&["electric_compressor"])
+                .build();
+            let _ = r.block_entity_part(&kind, CompressorPart);
+            r.block_container(
+                &block,
+                ModContainer {
+                    slots: COMPRESSOR_SLOTS,
+                    faces: std::array::from_fn(|_| (0..COMPRESSOR_SLOTS).collect()),
+                    inputs: vec![INPUT_SLOT],
+                    outputs: (FIRST_OUTPUT..COMPRESSOR_SLOTS).collect(),
+                    ..Default::default()
+                },
+            );
+            r.block_energy(
+                &block,
+                ModEnergyBuffer {
+                    capacity: CAPACITY_FE,
+                    max_insert: CAPACITY_FE,
+                    max_extract: 0,
+                    insert_faces: [true; 6],
+                    extract_faces: [false; 6],
+                },
+            );
+        }
+        for (id, tier) in [
+            (BRONZE_COMPRESSOR_ID, SteamCompressorTier::Bronze),
+            (STEEL_COMPRESSOR_ID, SteamCompressorTier::Steel),
+        ] {
+            let path = id.strip_prefix("modern_industrialization:").unwrap_or(id);
+            let block = r.block_key(id);
+            let kind = r.block_entity_type(path).blocks(&[path]).build();
+            let _ = r.block_entity_part(&kind, SteamCompressorPart { tier });
+            r.block_container(
+                &block,
+                ModContainer {
+                    slots: COMPRESSOR_SLOTS,
+                    faces: std::array::from_fn(|_| (0..COMPRESSOR_SLOTS).collect()),
+                    inputs: vec![INPUT_SLOT],
+                    outputs: (FIRST_OUTPUT..COMPRESSOR_SLOTS).collect(),
+                    ..Default::default()
+                },
+            );
+            let capacity = tier.capacity_fe();
+            r.block_energy(
+                &block,
+                ModEnergyBuffer {
+                    capacity,
+                    max_insert: capacity,
+                    max_extract: 0,
+                    insert_faces: [true; 6],
+                    extract_faces: [false; 6],
+                },
+            );
         }
 
         // The four bronze hatches: each is a block a shell position may hold, with
@@ -910,6 +984,127 @@ impl BlockEntityPart for SteamMixerPart {
     }
 }
 
+/// The electric compressor's block entity Part (slice 29): the
+/// macerator's LV tick over the compressor table, one item input and
+/// one item output.
+struct CompressorPart;
+
+#[mod_api::horizon_part]
+impl BlockPart for CompressorPart {}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for CompressorPart {
+    /// A fresh compressor starts empty, as its inventory component does.
+    fn block_entity(
+        &self,
+        _level: LevelSide,
+        _event: &mut BlockEntityEvent<'_>,
+    ) -> Option<Compound> {
+        Some(Compound::new())
+    }
+
+    /// The compressor ticks on the server.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One tick of the compressor: start a run if the buffer can pay
+    /// for it, take the input, feed the run, finish it into the one
+    /// output slot. The first-tick write-back grows the slots as
+    /// `Machine`'s does.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let pos = event.pos;
+        let fields = &mut *event.entity;
+        let fresh = !fields.data.is_empty() && fields.items.len() >= COMPRESSOR_SLOTS;
+        if !fresh {
+            fields.items.resize(COMPRESSOR_SLOTS, None);
+            fields.data = vec![SLOTS_READY];
+        }
+        let before = compressor_state(&fields.nbt);
+        let mut state = before;
+        let mut seed = roll_seed(pos, before.energy);
+        let mut roll = || next_roll(&mut seed);
+        let tick = {
+            let mut slots = SlotsView {
+                host,
+                items: &mut fields.items,
+                first_input: INPUT_SLOT,
+                inputs_end: INPUT_SLOT + 1,
+                first_output: FIRST_OUTPUT,
+            };
+            state.tick(&mut slots, &mut roll)
+        };
+        if tick.active || tick.crafted.is_some() || state != before {
+            store_compressor(&mut fields.nbt, &state);
+        } else if fresh {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
+/// A steam compressor's block entity Part (slice 29): the compressor
+/// tick over the compressor table at the tier's fixed rate, one item
+/// input and one item output, fed from the tier's steam slot (held as
+/// FE) instead of an LV buffer.
+struct SteamCompressorPart {
+    /// The compressor's tier: its fixed rate and steam slot size.
+    tier: SteamCompressorTier,
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for SteamCompressorPart {}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for SteamCompressorPart {
+    /// A fresh steam compressor starts empty, as its inventory
+    /// component does.
+    fn block_entity(
+        &self,
+        _level: LevelSide,
+        _event: &mut BlockEntityEvent<'_>,
+    ) -> Option<Compound> {
+        Some(Compound::new())
+    }
+
+    /// The steam compressor ticks on the server.
+    fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+
+    /// One tick of the steam compressor: start a run if the steam
+    /// slot can pay for it, take the input, feed the run at the
+    /// tier's rate, finish it into the one output slot. The
+    /// first-tick write-back grows the slots as `Machine`'s does.
+    fn block_entity_tick(&self, host: &mut dyn ServerHost, event: &mut BlockEntityTickEvent<'_>) {
+        let pos = event.pos;
+        let fields = &mut *event.entity;
+        let fresh = !fields.data.is_empty() && fields.items.len() >= COMPRESSOR_SLOTS;
+        if !fresh {
+            fields.items.resize(COMPRESSOR_SLOTS, None);
+            fields.data = vec![SLOTS_READY];
+        }
+        let before = steam_compressor_state(&fields.nbt, self.tier);
+        let mut state = before;
+        let mut seed = roll_seed(pos, before.energy);
+        let mut roll = || next_roll(&mut seed);
+        let tick = {
+            let mut slots = SlotsView {
+                host,
+                items: &mut fields.items,
+                first_input: INPUT_SLOT,
+                inputs_end: INPUT_SLOT + 1,
+                first_output: FIRST_OUTPUT,
+            };
+            state.tick(&mut slots, &mut roll)
+        };
+        if tick.active || tick.crafted.is_some() || state != before {
+            store_steam_compressor(&mut fields.nbt, &state);
+        } else if fresh {
+            *event.reply = BlockEntityTickReply::Unchanged;
+        }
+    }
+}
+
 /// A bronze hatch's block entity Part. It runs no behaviour of its own: it ticks
 /// only so its storage is materialised once (`items` for an item hatch, the
 /// saved `fluids` for a fluid one), which the engine does on a tick that answers
@@ -1407,6 +1602,58 @@ fn steam_mixer_state(nbt: &Compound, tier: SteamMixerTier) -> SteamMixer {
 /// resumes the run. The `fluids` list is the tick's `FluidsView`
 /// write, left as it is here.
 fn store_steam_mixer(nbt: &mut Compound, state: &SteamMixer) {
+    let saved = state.saved();
+    set_be_int(nbt, "energy", saved.energy);
+    set_be_long(nbt, "usedEnergy", saved.used_eu);
+    set_be_long(nbt, "recipeEnergy", saved.recipe_energy);
+    set_be_long(nbt, "recipeMaxEu", saved.recipe_max_eu);
+    set_be_recipe(nbt, saved.active);
+}
+
+/// The saved electric compressor; a fresh compound is a fresh machine.
+fn compressor_state(nbt: &Compound) -> Compressor {
+    Compressor::from_saved(&Saved {
+        energy: be_int(nbt, "energy"),
+        used_eu: be_long(nbt, "usedEnergy"),
+        recipe_energy: be_long(nbt, "recipeEnergy"),
+        recipe_max_eu: be_long(nbt, "recipeMaxEu"),
+        efficiency: be_int(nbt, "efficiencyTicks"),
+        max_efficiency: be_int(nbt, "maxEfficiencyTicks"),
+        active: be_recipe_with(nbt, &compressor_recipe),
+    })
+}
+
+/// Writes the electric compressor back under upstream's own keys, so a
+/// reload resumes the run (the macerator's shape).
+fn store_compressor(nbt: &mut Compound, state: &Compressor) {
+    let saved = state.saved();
+    set_be_int(nbt, "energy", saved.energy);
+    set_be_long(nbt, "usedEnergy", saved.used_eu);
+    set_be_long(nbt, "recipeEnergy", saved.recipe_energy);
+    set_be_long(nbt, "recipeMaxEu", saved.recipe_max_eu);
+    set_be_int(nbt, "efficiencyTicks", saved.efficiency);
+    set_be_int(nbt, "maxEfficiencyTicks", saved.max_efficiency);
+    set_be_recipe(nbt, saved.active);
+}
+
+/// The saved steam compressor; a fresh compound is a fresh machine.
+fn steam_compressor_state(nbt: &Compound, tier: SteamCompressorTier) -> SteamCompressor {
+    SteamCompressor::from_saved(
+        &SteamSaved {
+            energy: be_int(nbt, "energy"),
+            used_eu: be_long(nbt, "usedEnergy"),
+            recipe_energy: be_long(nbt, "recipeEnergy"),
+            recipe_max_eu: be_long(nbt, "recipeMaxEu"),
+            active: be_recipe_with(nbt, &compressor_recipe),
+        },
+        tier,
+    )
+}
+
+/// Writes the steam compressor back under upstream's own keys (the
+/// steam pair's shape: no efficiency ticks at a steam tier), so a
+/// reload resumes the run.
+fn store_steam_compressor(nbt: &mut Compound, state: &SteamCompressor) {
     let saved = state.saved();
     set_be_int(nbt, "energy", saved.energy);
     set_be_long(nbt, "usedEnergy", saved.used_eu);
@@ -1975,6 +2222,21 @@ fn steam_mixer(host: &dyn Host, entity: BlockEntityRef) -> Option<(String, Steam
     steam_mixer_tier(&id).map(|tier| (id, tier))
 }
 
+/// Whether the block entity is the electric compressor, answering its id.
+fn compressor_id(host: &dyn Host, entity: BlockEntityRef) -> Option<String> {
+    let id = entity.kind(host)?.id(host);
+    is_electric_compressor(&id).then_some(id)
+}
+
+/// Whether the block entity is a steam compressor, answering its id and tier.
+fn steam_compressor(
+    host: &dyn Host,
+    entity: BlockEntityRef,
+) -> Option<(String, SteamCompressorTier)> {
+    let id = entity.kind(host)?.id(host);
+    steam_compressor_tier(&id).map(|tier| (id, tier))
+}
+
 /// Whether the block entity is an energy hatch, answering its kind when it is.
 fn energy_hatch_kind(host: &dyn Host, entity: BlockEntityRef) -> Option<HatchKind> {
     let id = entity.kind(host)?.id(host);
@@ -2135,6 +2397,42 @@ fn report(host: &mut dyn ServerHost, command: &CommandInvocation) {
                 capacity_mb,
                 status.progress_permille,
             )
+        } else if let Some(id) = compressor_id(base, entity) {
+            let status: Status = compressor_state(&nbt).status();
+            let active = status.active.unwrap_or("none");
+            let eu = status.energy / FE_PER_EU;
+            let fe_per_tick = status.recipe_max_eu * i64::from(FE_PER_EU);
+            format!(
+                "{id} at {},{},{}: {}/{} FE ({} EU), progress {}/1000, {fe_per_tick} FE/t, efficiency {}/{}, active {active}, t={now}",
+                pos[0],
+                pos[1],
+                pos[2],
+                status.energy,
+                CAPACITY_FE,
+                eu,
+                status.progress_permille,
+                status.efficiency,
+                status.max_efficiency,
+            )
+        } else if let Some((id, tier)) = steam_compressor(base, entity) {
+            let status = steam_compressor_state(&nbt, tier).status();
+            let active = status.active.unwrap_or("none");
+            let eu = status.energy / FE_PER_EU;
+            let fe_per_tick = status.recipe_max_eu * i64::from(FE_PER_EU);
+            let capacity = tier.capacity_fe();
+            let capacity_mb = capacity / FE_PER_EU;
+            format!(
+                "{id} at {},{},{}: {}/{} FE ({} EU, {}/{} mB steam), progress {}/1000, {fe_per_tick} FE/t, active {active}, t={now}",
+                pos[0],
+                pos[1],
+                pos[2],
+                status.energy,
+                capacity,
+                eu,
+                status.steam_mb,
+                capacity_mb,
+                status.progress_permille,
+            )
         } else if let Some((id, macerator)) = steam_machine(base, entity) {
             let status = steam_state(&nbt, macerator, base).status();
             let active = status.active.unwrap_or("none");
@@ -2226,6 +2524,8 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
     let hatch = energy_hatch_kind(base, entity);
     let steam = steam_machine(base, entity);
     let steam_mixer = steam_mixer(base, entity);
+    let steam_compressor = steam_compressor(base, entity);
+    let compressor = compressor_id(base, entity).is_some();
     let mixer = mixer_id(base, entity).is_some();
     // `energy` fills either machine's buffer, a steam machine's slot or an energy
     // hatch's; `efficiency` is the electric machines' overclock only (the
@@ -2237,6 +2537,8 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
         && hatch.is_none()
         && steam.is_none()
         && steam_mixer.is_none()
+        && steam_compressor.is_none()
+        && !compressor
         && !mixer
     {
         say(
@@ -2250,7 +2552,11 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
         return;
     };
     if matches!(alter, Alter::Efficiency)
-        && (is_oven || hatch.is_some() || steam.is_some() || steam_mixer.is_some())
+        && (is_oven
+            || hatch.is_some()
+            || steam.is_some()
+            || steam_mixer.is_some()
+            || steam_compressor.is_some())
     {
         say(
             host,
@@ -2275,6 +2581,15 @@ fn set(host: &mut dyn ServerHost, command: &CommandInvocation, alter: Alter) {
         }
     } else if let Some((_, tier)) = steam_mixer {
         let mut state = steam_mixer_state(&nbt, tier);
+        match alter {
+            Alter::Energy => {
+                state.energy = 0;
+                state.insert_fe(amount.max(0))
+            }
+            Alter::Efficiency => 0,
+        }
+    } else if let Some((_, tier)) = steam_compressor {
+        let mut state = steam_compressor_state(&nbt, tier);
         match alter {
             Alter::Energy => {
                 state.energy = 0;
