@@ -1,6 +1,6 @@
 id = "modern_industrialization"
 name = "Modern Industrialization"
-version = "0.2.28"
+version = "0.2.49"
 description = """A port of Modern Industrialization for Horizon: the electric macerator and the coke oven,
 the first machine and the first multiblock of the mod's steam and electric ages. The macerator carries
 a 32,000 FE buffer, one item input slot and four item output slots, and runs upstream's
@@ -69,11 +69,77 @@ The compressor family is registered too — bronze, steel and electric compresso
 item output with no fluid slots (the electric tier at the LV 32,000 FE buffer, the steam tiers at their
 fixed 2 and 4 EU/t on 2,000 mB and 4,000 mB steam slots; 1 mB of steam is 1 EU) — with the 83 carried
 compressor rows: one input to one certain output each for its jar eu x duration (the 5 compat rows, the
-3 blastproof_alloy rows and the glass_bottle row stay blocked). Five hundred and two of the jar's own
-recipe rows are carried (404 macerator rows, the two coke oven recipes, the mixer's 13 dye rows and
-the compressor's 83 rows), the blocks and items load from this package's own content, and
+3 blastproof_alloy rows and the glass_bottle row stay blocked). The wiremill family is registered too — steel and electric wiremills, one item input and one
+item output with no fluid slots (the electric tier at the LV 32,000 FE buffer, the steel tier at
+its fixed 4 EU/t on a 4,000 mB steam slot; 1 mB of steam is 1 EU) — with the 10 carried
+plate-to-wire rows: one plate to exactly two wire certain for its jar eu x duration (the 3
+fine-wire rows stay blocked). The cutting machine family is registered too — bronze, steel and electric cutting machines, one
+item input, one item output and one lubricant fluid input with no fluid output (the electric
+tier at the LV 32,000 FE buffer, the steam tiers at their fixed 2 and 4 EU/t on 2,000 mB and
+4,000 mB steam slots; 1 mB of steam is 1 EU) — with the 111 carried cutting rows (153 tag-expanded):
+one item and 1 mB of lubricant to its certain output for its jar eu x duration (the create
+compat row and the silicon wafer row stay blocked). The packer family is registered too — steel and electric packers (there is no bronze packer
+upstream), three item inputs and one item output with no fluid slots (the electric tier at
+the LV 32,000 FE buffer, the steel tier at its fixed 4 EU/t on a 4,000 mB steam slot; 1 mB of
+steam is 1 EU) — with the 177 carried packer rows (179 tag-expanded): its inputs for its jar
+eu x duration, the packer template catalysts present but never consumed (the create compat
+rows, the quantum upgrades, the MI block and cable outputs and the steel upgrades stay blocked). The unpacker family is registered too — steel and electric unpackers (there is no bronze unpacker
+upstream), one item input and two item outputs with no fluid slots (the electric tier at
+the LV 32,000 FE buffer, the steel tier at its fixed 4 EU/t on a 4,000 mB steam slot; 1 mB of
+steam is 1 EU) — with the 80 carried unpacker rows: one input to its certain output for its jar
+eu x duration (the create compat rows, the MI block inputs, the cable, hull, casing and tank
+outputs and the steel upgrades stay blocked). The polarizer family is registered too — the electric
+polarizer only (there is no steam polarizer upstream), two item inputs and one item output with no
+fluid slots at the LV 32,000 FE buffer — with the 3 carried polarizer rows: its inputs to its
+certain output for its jar eu x duration (the two-input stainless row included). The electric furnace
+is registered too — the furnace row's electric tier, one item input and one item output with no
+fluid slots at the LV 32,000 FE buffer, running the same merged table as the bronze furnace (the
+jar's carried dust rows under the vanilla smelting rows loaded at runtime), each row for its eu x
+duration. The electrolyzer is registered too — the electrolyzer row's only tier, electric LV,
+one item input and four item outputs with one fluid input and four fluid output tanks of 16,000 mB
+at the LV 32,000 FE buffer, running the 10 carried electrolyzer rows (item and fluid inputs taken
+at the start, item and fluid outputs given at the end), each for its eu x duration. The centrifuge
+is registered too — the centrifuge row's only tier, electric LV, one item input and four item
+outputs with one fluid input and four fluid output tanks of 16,000 mB at the LV 32,000 FE buffer,
+running the 15 carried centrifuge rows, each for its eu x duration. The distillery
+is registered too — the distillery row's only tier, electric LV, no item slots and one
+fluid input and one fluid output tank of 16,000 mB at the LV 32,000 FE buffer, running
+all 24 distillery rows (one MI fluid in to one MI fluid out), each for its eu x
+duration. The chemical reactor is registered too — the chemical reactor row's only tier,
+electric LV, three item inputs and three item outputs with three fluid inputs and
+three fluid outputs of 24,000 mB at the LV 32,000 FE buffer, running the 146 carried
+chemical reactor rows of the 144 carryable jar files (the create compat pair stays
+blocked), each for its eu x duration. The assembler is registered too — the
+assembler row's only tier, electric LV, nine item inputs and three item outputs
+with two fluid input tanks of 16,000 mB and no fluid outputs at the LV 32,000 FE
+buffer, running the 801 carried assembler rows of the 133 carryable jar files (the
+remaining 198 stay blocked per item), each for its eu x duration. The basic
+machine hull is registered as a block and the tin, electrum and aluminum cables
+as items, with the two rubber fluids the cable rows name declared; they unlock
+the assembler's two basic energy hatch rows and its six cable rows. The turbo
+and advanced machine hulls and the steel machine casing are registered as
+blocks, the analog and electronic circuits and the motor as items, and the 17
+fluid pipe items of the jar's own fluid pipe tag, so the assembler's advanced
+and turbo energy hatch rows, its motor row and its pipe rows run too. The
+highly advanced machine hull and the bronze machine casing are registered as
+blocks, the advanced pump, large motor, large pump, processing unit and robot
+arm as items, and the annealed copper cable, so the assembler's EV energy hatch
+row, its bronze machine casing row and its bronze macerator rows run too. The bronze and
+aluminum tanks are registered as blocks, and the electronic circuit board, electrum fine
+wire, large advanced motor, transistor and cadmium battery as items, so the assembler's
+bronze fluid hatch, large advanced motor and pump, electronic circuit, transistor and
+cadmium battery rows run too. The clean stainless steel and plasma handling
+iridium machine casings and the stainless steel tank are registered as blocks,
+the capacitor, cooling cell, not gate, or gate, quantum circuit board, rubber
+sheet, singularity and sodium battery as items, and the cupronickel and kanthal
+cables, so the assembler's capacitor, LV circuit, not gate, or gate, digital
+circuit, arithmetic logic unit, conveyor, LV circuit board, sodium battery and
+coil rows run too. One
+thousand nine hundred and seven of the jar's own
+recipe rows are carried (404 macerator rows, the two coke oven recipes, the mixer's 13 dye rows,
+the compressor's 83 rows and the wiremill's 10 plate-to-wire rows and the cutting machine's 153 tag-expanded rows and the packer's 179 rows and the unpacker's 80 rows and the polarizer's 3 rows and the electrolyzer's 10 rows and the centrifuge's 15 rows and the distillery's 24 rows and the chemical reactor's 146 rows and the assembler's 801 rows), the blocks and items load from this package's own content, and
 /modern_industrialization reports a machine's buffer, progress, efficiency and shell. The other
-machine families, the generators and the pipes are not ported yet."""
+machine families, the generators and the pipe mechanics are not ported yet."""
 authors = ["Azercoco", "Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins, beside
 # the data/ and assets/ of the same package. The id is the resource namespace and the only identity.
@@ -85,5 +151,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

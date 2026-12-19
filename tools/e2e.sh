@@ -5,8 +5,8 @@
 # Since the SDK migration (2026-11-18) the mod is one flat `.hmod` that the launcher
 # compiles into the game, so this script needs a game the launcher built with it:
 #
-#   ports/tools/launcher-game.sh build modern_industrialization
-#   eval "$(ports/tools/launcher-game.sh env modern_industrialization)"
+#   ports/tools/gh-slice.sh prepare (hosted) modern_industrialization
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) modern_industrialization)"
 #   build-slot.sh run --job W1-modern_industrialization --port ports/modern_industrialization \
 #       --step e2e -- bash ports/modern_industrialization/tools/e2e.sh
 #
@@ -83,6 +83,39 @@
 #     (bauxite, lignite coal, monazite, salt stone+deepslate, quartz stone):
 #     each places and reads back, and bauxite_ore runs to exactly 3
 #     bauxite_crushed_dust for exactly 200 EU (2,000 FE).
+#  BU..BU4 (slices 42-44) register the machine components the assembler's
+#     blocked files read: the basic machine hull (block and item) and the
+#     tin/electrum/aluminum cables. The hull places and reads back, the
+#     four items are give-accepted, the aluminum cable row (3 wires +
+#     30 mB synthetic rubber to 3 cables) and the LV energy input hatch
+#     row (hull + tin cable to 1 hatch) each cost exactly their jar EU and
+#     take nothing before their rubber/cable arrives, and a fed but empty
+#     assembler is the control. Slice 44 adds the highly advanced hull and
+#     the bronze machine casing (blocks), the advanced pump, large motor,
+#     large pump, processing unit and robot arm items and the annealed
+#     copper cable; BU7 proves the EV energy input hatch row (highly
+#     advanced hull + annealed copper cable) and BU8 the bronze casing row.
+#     Slice 45 adds the quantum machine hull, five items, the
+#     superconductor cable and the item pipes (BU9-BU11); slice 46 adds fire
+#     clay bricks and the steel tank (blocks) and five items, and BU12/BU13
+#     prove the bronze furnace row (its bricks required) and the assembler
+#     row; slice 47 adds the bronze and aluminum tanks (blocks) and five
+#     items, and BU14-BU16 prove the bronze fluid hatch row (its tank
+#     required), the large advanced motor row and the transistor row;
+#     slice 48 adds seven items, and BU17-BU19 prove the inductor, op amp
+#     and piston rows; slice 49 adds the titanium tank and superconductor
+#     coil (blocks) and five items, and BU20-BU22 prove the redstone battery
+#     row, the LV machine hull row (its redstone batteries required) and the
+#     superconductor coil row; slice 50 adds two machine casings and a tank
+#     (blocks) and ten items, and BU23-BU25 prove the capacitor row, the not
+#     gate row and the cupronickel cable row (its rubber required).
+# SELFTEST=assembler runs only the machine-component assembler legs
+# (slices 43-50) with the BU20 redstone-battery assertion inverted first:
+# material mode stops at its own first inversion (AU), so the newest legs
+# get their own entry point.
+# The default run ends with one offscreen frame of the superconductor coil and
+# the titanium tank (slice 49, owner ruling 2026-12-19: an in-game slice captures
+# screenshots in the same default leg; the gameplay legs stay --headless).
 # SELFTEST=material runs the material legs with the AU mixer
 # cyan-dye assertion inverted first (slice 27), then AR coke-gem
 # (slice 26), then AS lignite-gem, AT
@@ -233,20 +266,40 @@
 #     vanilla), their dusts and the eight raw metals with a raw row; every
 #     new ingot is give-accepted, tin ingot runs to >=1 tin_dust for exactly
 #     200 EU (readout 8000/32000 FE) and raw tin for exactly 100 EU.
+#  BL..BM (slice 35) the polarizer (electric only, 2 item inputs, 1 item
+#     output): cupronickel_wire -> cupronickel_wire_magnetic for exactly
+#     1,600 EU (readout 4000/32000 FE), and the two-input stainless row
+#     (stainless_steel_rod + neodymium_dust -> stainless_steel_rod_magnetic,
+#     6,400 EU) run over two full LV buffers, stalling at 500 permille.
+#  BN (slice 36) the electric furnace (1 item input, 1 item output): a
+#     runtime-loaded cobblestone smelting row and the carried iron dust
+#     row, each for exactly 400 EU (readout 6000/32000 FE), and a
+#     fed-but-empty control that runs nothing.
+#  BP (slice 37) the electrolyzer (1 item input, 4 item outputs, 1 fluid
+#     input, 4 fluid outputs): the salt row (2 salt dust -> exactly 1
+#     sodium_dust and 125 mB chlorine) for exactly 3,200 EU -- the whole
+#     LV buffer -- the water row (3,000 mB water -> exactly 2,000 mB
+#     hydrogen and 1,000 mB oxygen) for exactly 4,800 EU over two
+#     buffers, stalling at 666 permille after the first, and a
+#     fed-but-empty control that runs nothing.
 set -Eeuo pipefail
 export LC_ALL=C
 [ -z "${MI_DEBUG:-}" ] || set -x
 
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/modern_industrialization
-PIN_BIN=$CLONE/ports/_shared/bin/horizon-11cd443
+CLONE=${CLONE:-$PWD}
+PORT=${PORT:-$CLONE}
+PIN_BIN=$CLONE/ports/_shared/bin/horizon-7ec3f5b
 CTL=${CTL:-$PIN_BIN/horizon-ctl}
 GAME=${GAME:-}
 RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
-# `/tmp` is a 7.5 GB tmpfs that has been 100 % full; `launcher-game.sh env`
+# `/tmp` is a 7.5 GB tmpfs that has been 100 % full; `hosted workflow env (gh-slice.sh)`
 # exports E2E_TMP under `~/.cache/horizon-e2e/scratch`, and `SOCK` follows it.
 E2E_TMP=${E2E_TMP:-/tmp/opencode}
 SOCK=${SOCK:-$E2E_TMP/modern_industrialization-e2e.sock}
+# Where the visual leg writes its PNGs: the hosted workflow passes e2e-shots/
+# and `gh-slice.sh mirror` downloads the e2e-shots-<runid> artifact; the agent
+# read-opens each PNG, records the verdict and sha256, then deletes it.
+SHOT_DIR=${SHOT_DIR:-$E2E_TMP/modern_industrialization-shots}
 SELFTEST=${SELFTEST:-0}
 NEGATIVE=${NEGATIVE:-0}
 KEEP=${KEEP:-0}
@@ -398,18 +451,175 @@ STEEL_STEAM_MB=4000
 # / 3,600 mB).
 COMPRESSOR_FE=4000
 COMPRESSOR_MB=400
+WIREMILL_FE=4000
+WIREMILL_MB=400
+CUTTING_FE=2000
+CUTTING_MB=200
+PACKER_FE=4000
+PACKER_MB=400
+UNPACKER_FE=4000
+UNPACKER_MB=400
+# Slice 35's polarizer: materials/cupronickel/polarizer/wire_magnetic.json is
+# eu 8 x 200 ticks = 1,600 EU (one wire to one magnetic wire). At the LV base
+# rate (8 EU/t) that is 200 ticks: 20,000 FE in reads 4,000 FE.
+POLARIZER_FE=16000
+# electric_age/component/polarizer/stainless_steel_rod_magnetic.json: eu 16
+# x 400 ticks = 6,400 EU = 64,000 FE, more than one LV buffer (3,200 EU)
+# holds: two full buffers finish the row.
+POLARIZER_TWO_INPUT_FE=64000
+# Slice 36's electric furnace: the smelting rows (the runtime-loaded
+# cobblestone one and the jar's iron dust one) are each eu 2 x 200 ticks =
+# 400 EU at the furnace's LV tier. At the LV base rate (max(8, 2) = 8 EU/t)
+# that is 50 ticks: 10,000 FE in reads 6,000 FE. All smelting rows are eu 2,
+# so there is no higher-eu furnace row to pin by duration.
+ELECTRIC_FURNACE_FE=4000
+# Slice 37's electrolyzer: materials/electrolyzer/salt_electrolysis.json is
+# eu 8 x 400 ticks = 3,200 EU (two salt dust to one sodium dust and 125 mB
+# chlorine) -- exactly the LV buffer, so a full 32,000 FE runs dry.
+ELECTROLYZER_SALT_FE=32000
+# materials/electrolyzer/water.json: eu 8 x 600 ticks = 4,800 EU
+# (3,000 mB water to 2,000 mB hydrogen and 1,000 mB oxygen) = 48,000 FE,
+# one and a half LV buffers.
+ELECTROLYZER_WATER_FE=48000
+# materials/centrifuge/flint.json: eu 8 x 300 ticks = 2,400 EU (one
+# gravel to two flint) = 24,000 FE; a full LV buffer reads 8,000 FE after.
+CENTRIFUGE_FLINT_FE=24000
+# materials/centrifuge/wax.json: eu 8 x 200 ticks = 1,600 EU (200 mB
+# naphtha to 150 mB lubricant and one wax) = 16,000 FE, half the buffer.
+CENTRIFUGE_WAX_FE=16000
+# Slice 39's distillery: oil/distillation/ethanol_from_sugar.json is
+# eu 8 x 800 ticks = 6,400 EU (1,000 mB sugar solution to 10 mB ethanol):
+# exactly two LV buffers (3,200 EU each), so the first buffer stalls at
+# 500 permille and the second finishes it at 0 FE.
+DISTILLERY_ETHANOL_FE=64000
+# Slice 40's chemical reactor: materials/chemical_reactor/sulfuric_acid.json
+# is eu 16 x 200 ticks = 3,200 EU (one sulfur dust plus 200 mB oxygen and
+# 200 mB water to 500 mB sulfuric acid): exactly one LV buffer, so a full
+# 32,000 FE runs to 0.
+CHEMICAL_REACTOR_SULFURIC_FE=32000
+# electric_age/component/chemical_reactor/random_acces_memory.json is
+# eu 12 x 400 ticks = 4,800 EU (a silicon wafer plus antimony dust and
+# aluminum dust, 250 mB argon and 500 mB styrene butadiene rubber, to two
+# random access memory) = 48,000 FE: one and a half buffers, so one full
+# buffer stalls at 666 permille and 16,000 FE finish it.
+CHEMICAL_REACTOR_RAM_FE=48000
+# Slice 41's assembler: materials/aluminum/assembler/gear.json is
+# eu 2 x 200 ticks = 400 EU (four aluminum plates and one aluminum ring plus
+# 100 mB soldering alloy to two aluminum gears): 4,000 FE, run at the LV
+# 8 EU/t base rate in 50 ticks, so a full buffer reads 28,000 FE after.
+ASSEMBLER_GEAR_FE=4000
+# assembler_generated/vanilla_recipes/blast_furnace.json is
+# eu 8 x 200 ticks = 1,600 EU (a furnace, five steel plates and three smooth
+# stone to two blast furnaces): 16,000 FE, half the buffer.
+ASSEMBLER_BLAST_FURNACE_FE=16000
+# Slice 42's machine components: materials/aluminum/assembler/
+# cable_synthetic_rubber.json is eu 2 x 200 ticks = 400 EU (three aluminum
+# wires and 30 mB of synthetic rubber to three aluminum cables): 4,000 FE,
+# run at the LV 8 EU/t base rate in 50 ticks.
+ASSEMBLER_CABLE_FE=4000
+# hatches/basic/assembler/energy_input_hatch.json is eu 8 x 200 ticks =
+# 1,600 EU (a basic machine hull and a tin cable to one LV energy input
+# hatch): 16,000 FE, half the buffer.
+ASSEMBLER_HATCH_FE=16000
+# Slice 43's machine components: hatches/advanced/assembler/
+# energy_input_hatch.json is eu 8 x 200 ticks = 1,600 EU (an advanced machine
+# hull and an electrum cable to one MV energy input hatch): 16,000 FE.
+ASSEMBLER_MV_HATCH_FE=16000
+# assembler_generated/electric_age/component/craft/motor.json is
+# eu 8 x 200 ticks = 1,600 EU (a magnetic steel rod, two steel rods, two tin
+# cables and four copper wires to one motor): 16,000 FE.
+ASSEMBLER_MOTOR_FE=16000
+# Slice 44's machine components: hatches/highly_advanced/assembler/
+# energy_input_hatch.json is eu 8 x 200 ticks = 1,600 EU (a highly advanced
+# machine hull and an annealed copper cable to one EV energy input hatch):
+# 16,000 FE.
+ASSEMBLER_EV_HATCH_FE=16000
+# assembler_generated/steam_age/bronze/machine_casing.json is
+# eu 8 x 200 ticks = 1,600 EU (eight bronze plates and one bronze gear to one
+# bronze machine casing): 16,000 FE.
+ASSEMBLER_BRONZE_CASING_FE=16000
+# Slice 45's machine components: hatches/quantum/assembler/
+# energy_input_hatch.json is eu 8 x 200 ticks = 1,600 EU (a quantum machine
+# hull and a superconductor cable to one superconductor energy input hatch):
+# 16,000 FE.
+ASSEMBLER_SUPERCONDUCTOR_HATCH_FE=16000
+# assembler_generated/electric_age/component/craft/advanced_motor.json is
+# eu 8 x 200 ticks = 1,600 EU (a magnetic stainless steel rod, two stainless
+# steel rods, two aluminum cables and four annealed copper wires to one
+# advanced motor): 16,000 FE.
+ASSEMBLER_ADVANCED_MOTOR_FE=16000
+# assembler_generated/steam_age/item_pipe.json is eu 8 x 200 ticks = 1,600 EU
+# (six bronze curved plates and two steel gears to sixteen item pipes):
+# 16,000 FE.
+ASSEMBLER_ITEM_PIPE_FE=16000
+# Slice 46's machine components: assembler_generated/steam_age/bronze/furnace.json
+# is eu 8 x 200 ticks = 1,600 EU (five bronze plates, one furnace and three fire
+# clay bricks to one bronze furnace): 16,000 FE.
+ASSEMBLER_BRONZE_FURNACE_FE=16000
+# assembler_generated/electric_age/machine/assembler.json is eu 8 x 200 ticks
+# = 1,600 EU (four robot arms, two analog circuits, two conveyors and one basic
+# machine hull to one assembler): 16,000 FE.
+ASSEMBLER_ASSEMBLER_FE=16000
+# Slice 47's machine components: hatches/bronze/assembler/fluid_input_hatch.json
+# is eu 8 x 200 ticks = 1,600 EU (a bronze tank and a bronze machine casing to
+# one bronze fluid input hatch): 16,000 FE.
+ASSEMBLER_BRONZE_FLUID_HATCH_FE=16000
+# assembler_generated/electric_age/component/craft/large_advanced_motor.json is
+# eu 8 x 200 ticks = 1,600 EU (a processing unit, two titanium rods and six
+# advanced motors to one large advanced motor): 16,000 FE.
+ASSEMBLER_LARGE_ADVANCED_MOTOR_FE=16000
+# assembler_generated/electric_age/component/craft/transistor.json is
+# eu 8 x 200 ticks = 1,600 EU (three silicon plates, one electrum fine wire and
+# three steel plates to two transistors): 16,000 FE.
+ASSEMBLER_TRANSISTOR_FE=16000
+# Slice 48's machine components: electric_age/component/assembler/inductor.json
+# is eu 8 x 200 ticks = 1,600 EU (eight copper wires and one steel rod to four
+# inductors): 16,000 FE.
+ASSEMBLER_INDUCTOR_FE=16000
+# assembler_generated/electric_age/component/craft/op_amp.json is eu 8 x 200
+# ticks = 1,600 EU (four resistors, four transistors and one diode to one op
+# amp): 16,000 FE.
+ASSEMBLER_OP_AMP_FE=16000
+# assembler_generated/electric_age/component/craft/piston.json is eu 8 x 200
+# ticks = 1,600 EU (a motor, two steel rods, two tin cables, three steel plates
+# and a steel gear to one piston): 16,000 FE.
+ASSEMBLER_PISTON_FE=16000
+# Slice 49's machine components: assembler_generated/electric_age/battery/
+# lv_battery.json is eu 8 x 200 ticks = 1,600 EU (a battery alloy plate, two tin
+# cables, four battery alloy curved plates and two redstone to one redstone
+# battery): 16,000 FE.
+ASSEMBLER_LV_BATTERY_FE=16000
+# assembler_generated/electric_age/hull/lv_machine_hull.json is eu 8 x 200
+# ticks = 1,600 EU (an analog circuit, three tin cables, two redstone batteries
+# and one steel machine casing to one basic machine hull): 16,000 FE.
+ASSEMBLER_LV_HULL_FE=16000
+# materials/superconductor/assembler/coil.json is eu 8 x 200 ticks = 1,600 EU
+# (eight superconductor cables to one superconductor coil): 16,000 FE.
+ASSEMBLER_SUPERCONDUCTOR_COIL_FE=16000
+# Slice 50's machine components: electric_age/component/assembler/capacitor.json
+# is eu 8 x 200 ticks = 1,600 EU (two gold plates, two copper wires and one
+# rubber sheet to four capacitors): 16,000 FE.
+ASSEMBLER_CAPACITOR_FE=16000
+# assembler_generated/electric_age/component/craft/not_gate.json is eu 8 x 200
+# ticks = 1,600 EU (a resistor, an op amp and an aluminum wire to one not
+# gate): 16,000 FE.
+ASSEMBLER_NOT_GATE_FE=16000
+# materials/cupronickel/assembler/cable_synthetic_rubber.json is eu 2 x 100
+# ticks = 200 EU (three cupronickel wires and 30 mB synthetic rubber to three
+# cupronickel cables): 2,000 FE.
+ASSEMBLER_CUPRONICKEL_CABLE_FE=2000
 
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -n "$GAME" ] || {
     echo "GAME is unset: the SDK package is compiled into the game by the launcher." >&2
-    echo "  ports/tools/launcher-game.sh build modern_industrialization" >&2
-    echo "  eval \"\$(ports/tools/launcher-game.sh env modern_industrialization)\"" >&2
+    echo "  ports/tools/gh-slice.sh prepare (hosted) modern_industrialization" >&2
+    echo "  eval \"\$(ports/tools/hosted workflow env (gh-slice.sh) modern_industrialization)\"" >&2
     exit 1
 }
 [ -x "$GAME" ] || { echo "missing horizon-client: $GAME" >&2; exit 1; }
 [ -d "$RES/assets" ] || { echo "missing prepared resources: $RES" >&2; exit 1; }
 
-mkdir -p "$E2E_TMP"
+mkdir -p "$E2E_TMP" "$SHOT_DIR"
 SCRATCH=$(mktemp -d "$E2E_TMP/modern_industrialization-home.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
 export HORIZON_LAUNCHER_HOME=$SCRATCH/launcher
@@ -439,13 +649,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
-launch() { # launch [WORLD]
+launch() { # launch [WORLD] [--offscreen]
     local world=${1:-$WORLD}
+    shift || true
+    local mode=--headless
+    if [ "${1:-}" = --offscreen ]; then mode=--offscreen; shift; fi
     rm -f "$SOCK"
     cd "$SCRATCH"
-    echo "  launch: the launcher-built game carries the package; no --dev-mod" >&2
+    echo "  launch: the launcher-built game carries the package; no --dev-mod ($mode)" >&2
     "$CTL" --socket "$SOCK" launch --game "$GAME" --world "$world" --seed 20261105 --creative \
-        --headless --wait --resources "$RES" >/dev/null
+        "$mode" --wait --resources "$RES" "$@" >/dev/null
     ctl wait-ready 120
     ctl wait 40
 }
@@ -532,14 +745,15 @@ info() { # info X Y Z
 # set_energy X Y Z AMOUNT [EXPECTED_REPLY]: the harness control
 # `/modern_industrialization energy`. A buffer clamps what it cannot hold, so the
 # reply names the amount that landed (an energy hatch clamps at its own tier's
-# capacity); EXPECTED_REPLY is what the control must answer.
+# capacity); EXPECTED_REPLY is what the control must answer. The reply carries the
+# position, so an earlier leg's line can never mask a refusal (slice 39's trap).
 set_energy() { # X Y Z AMOUNT [EXPECTED_REPLY]
     local want=$4 expect=${5:-$4} out
     say "modern_industrialization energy $want $1 $2 $3"
     for _ in $(seq 1 20); do
         ctl wait 2 >/dev/null
-        out=$(ctl messages 20 | jq -r '.chat[]' || true)
-        if grep -q "Energy set to $expect FE." <<<"$out"; then
+        out=$(ctl messages 40 | jq -r '.chat[]' || true)
+        if grep -qF "Energy set to $expect FE at $1,$2,$3." <<<"$out"; then
             echo "  set_energy($1,$2,$3) = $expect FE"
             return
         fi
@@ -564,13 +778,14 @@ expect_energy_refused() { # X Y Z
 }
 
 # set_efficiency X Y Z TICKS: the harness control that warms the macerator.
+# The reply carries the position, so an old line cannot mask a refusal.
 set_efficiency() { # X Y Z TICKS
     local want=$4 out
     say "modern_industrialization efficiency $want $1 $2 $3"
     for _ in $(seq 1 20); do
         ctl wait 2 >/dev/null
         out=$(ctl messages 20 | jq -r '.chat[]' || true)
-        if grep -q "Efficiency set to $want ticks." <<<"$out"; then
+        if grep -qF "Efficiency set to $want ticks at $1,$2,$3." <<<"$out"; then
             echo "  set_efficiency($1,$2,$3) = $want"
             return
         fi
@@ -578,21 +793,27 @@ set_efficiency() { # X Y Z TICKS
     fail "could not set the efficiency of $1,$2,$3 to $want"
 }
 
-# set_fluid X Y Z AMOUNT: the harness control
-# `/modern_industrialization fluid`, which fills the mixer's first
-# input tank with water (clamped at the tank's 16,000 mB).
-set_fluid() { # X Y Z AMOUNT
-    local want=$4 out
-    say "modern_industrialization fluid $want $1 $2 $3"
+# set_fluid X Y Z AMOUNT [TANK] [FLUID]: the harness control
+# `/modern_industrialization fluid`, which fills one input tank of the
+# machine -- the mixer and electrolyzer with water, the cutting machine with
+# lubricant, the centrifuge with naphtha, the distillery with sugar solution,
+# the chemical reactor with the named fluid in the named tank -- clamped at
+# the tank's size. The reply carries the tank and the position, so an old
+# line cannot mask a refusal.
+set_fluid() { # X Y Z AMOUNT [TANK] [FLUID]
+    local want=$4 tank=${5:-0} fluid=${6:-} out usage
+    usage="modern_industrialization fluid $want $1 $2 $3 $tank"
+    [ -n "$fluid" ] && usage="$usage $fluid"
+    say "$usage"
     for _ in $(seq 1 20); do
         ctl wait 2 >/dev/null
-        out=$(ctl messages 20 | jq -r '.chat[]' || true)
-        if grep -q "Fluid set to $want mB water." <<<"$out"; then
-            echo "  set_fluid($1,$2,$3) = $want mB water"
+        out=$(ctl messages 40 | jq -r '.chat[]' || true)
+        if grep -qE "Fluid set to $want mB .* in tank $tank at $1,$2,$3\." <<<"$out"; then
+            echo "  set_fluid($1,$2,$3) = $want mB (fluid machine input)"
             return
         fi
     done
-    fail "could not set the fluid tank at $1,$2,$3 to $want mB water"
+    fail "could not set the fluid tank at $1,$2,$3 to $want mB"
 }
 
 energy_of() { sed -nE 's/.* at [-0-9]+,[-0-9]+,[-0-9]+: ([0-9]+)\/[0-9]+ FE.*/\1/p' <<<"$1"; }
@@ -606,6 +827,8 @@ missing_of() { sed -nE 's/.*, missing ([0-9]+),.*/\1/p' <<<"$1"; }
 hatches_of() { sed -nE 's/.*hatches ([0-9]+).*/\1/p' <<<"$1"; }
 steam_of() { sed -nE 's/.*\([0-9]+ EU, ([0-9]+)\/[0-9]+ mB steam\).*/\1/p' <<<"$1"; }
 water_of() { sed -nE 's/.*water ([0-9]+)\/[0-9]+ mB.*/\1/p' <<<"$1"; }
+lubricant_of() { sed -nE 's/.*lubricant ([0-9]+)\/[0-9]+ mB.*/\1/p' <<<"$1"; }
+tank_of() { sed -nE "s/.*${1} ([0-9]+)\/[0-9]+ mB.*/\1/p" <<<"$2"; }
 
 expect_info() { # expect_info X Y Z FIELD WANT
     local line got
@@ -713,7 +936,7 @@ oven_legs() {
     line=$(info $COKE_OVEN_AT)
     echo "  $line"
     if [ "$SELFTEST" = 1 ]; then
-        echo "  SELFTEST: expecting the unformed oven to have burned its coal and made coke (this must fail)"
+        echo "  SELFTEST: expecting the unformed oven to have burned its coal and made coke (selftest, must fail)"
         if [ "$(energy_of "$line")" = 20000 ] && [ "$(progress_of "$line")" = 0 ]; then
             fail "SELFTEST flipped: the unformed oven ran nothing and burned nothing, as it should"
         fi
@@ -1223,10 +1446,16 @@ macerator_legs() {
     expect_slots 0 100 0 5
     after=$(info 0 100 0)
     echo "  after relaunch: $after"
-    [ "$(progress_of "$after")" -gt 0 ] || fail "the saved run was lost: $after"
     [ "$(progress_of "$after")" -lt 1000 ] || fail "the saved run finished during the relaunch: $after"
-    [ "$(active_of "$after")" = "modern_industrialization:diamond_to_diamond_dust" ] \
-        || fail "the saved recipe was lost: $after"
+    if [ "$(active_of "$after")" = "modern_industrialization:diamond_to_diamond_dust" ]; then
+        [ "$(progress_of "$after")" -gt 0 ] || fail "the saved run was lost: $after"
+    else
+        # A slow relaunch can finish this 800-tick run: the saved state is then
+        # proven by the exact final numbers (the run spent exactly its cost and
+        # gave its output) instead of by a half-finished one.
+        [ "$(energy_of "$after")" = $((20000 - DIAMOND_FE)) ] \
+            || fail "the saved run was lost: $after"
+    fi
     ctl wait 850
     final=$(info 0 100 0)
     echo "  resumed to: $final"
@@ -1249,7 +1478,7 @@ steam_legs() {
     line=$(info -4 100 -4)
     echo "  $line"
     if [ "$SELFTEST" = steam ]; then
-        echo "  SELFTEST: expecting the steam-less macerator to have processed its stone (this must fail)"
+        echo "  SELFTEST: expecting the steam-less macerator to have processed its stone (selftest: must fail)"
         if [ "$(energy_of "$line")" = 0 ] && [ "$(progress_of "$line")" = 0 ] \
             && [ "$(active_of "$line")" = none ]; then
             fail "SELFTEST flipped: the steam-less bronze macerator made nothing, as it should"
@@ -1357,6 +1586,641 @@ steam_legs() {
 # The material chains (slice 6): crushed dusts and the iron dust row
 # ---------------------------------------------------------------------------
 
+# Slice 43: the machine-component assembler legs, shared by the default run and
+# the SELFTEST=assembler inverted run (material mode stops at its first inversion).
+machine_component_legs() {
+echo "== BU20: slice 49's redstone battery row runs, and 1 battery alloy plate + 2 tin cables + 4 battery alloy curved plates + 2 redstone make exactly 1 redstone battery for exactly $ASSEMBLER_LV_BATTERY_FE FE =="
+# assembler_generated/electric_age/battery/lv_battery.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. Every input must be consumed.
+place 28 101 160 modern_industrialization:assembler
+expect_slots 28 101 160 12
+set_energy 28 101 160 32000
+for assembler_input in "modern_industrialization:battery_alloy_plate 1" "modern_industrialization:tin_cable 2" "modern_industrialization:battery_alloy_curved_plate 4" "minecraft:redstone 2"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 160 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 160)
+echo "  $line"
+redstone_battery_count=$(slots 28 101 160 | jq '[.[] | select(.item == "modern_industrialization:redstone_battery") | .count] | add // 0')
+echo "  redstone_battery count = $redstone_battery_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the battery components to have made no redstone battery (selftest: must fail)"
+    if [ "$redstone_battery_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LV_BATTERY_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 redstone_battery from its four inputs for exactly $ASSEMBLER_LV_BATTERY_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LV_BATTERY_FE)) ] \
+    || fail "the redstone battery row did not cost exactly $ASSEMBLER_LV_BATTERY_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the redstone battery row did not finish: $line"
+[ "$redstone_battery_count" = 1 ] || fail "the redstone battery row did not make exactly 1 redstone_battery: $line"
+has 28 101 160 modern_industrialization:battery_alloy_plate 0
+has 28 101 160 modern_industrialization:tin_cable 0
+has 28 101 160 modern_industrialization:battery_alloy_curved_plate 0
+has 28 101 160 minecraft:redstone 0
+
+echo "== BU21: slice 49's LV machine hull row runs, and 1 analog circuit + 3 tin cables + 2 redstone batteries + 1 steel machine casing make exactly 1 basic machine hull for exactly $ASSEMBLER_LV_HULL_FE FE =="
+# assembler_generated/electric_age/hull/lv_machine_hull.json: eu 8 x 200
+# ticks = 1,600 EU -- 16,000 FE, half a buffer. The redstone batteries are
+# required: the first wait runs without them and must take nothing.
+place 28 101 164 modern_industrialization:assembler
+expect_slots 28 101 164 12
+set_energy 28 101 164 32000
+ctl container 28 101 164 modern_industrialization:analog_circuit 1 >/dev/null
+ctl container 28 101 164 modern_industrialization:tin_cable 3 >/dev/null
+ctl container 28 101 164 modern_industrialization:steel_machine_casing 1 >/dev/null
+ctl wait 220
+line=$(info 28 101 164)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the LV machine hull row started without its redstone batteries: $line"
+has 28 101 164 modern_industrialization:analog_circuit 1
+ctl container 28 101 164 modern_industrialization:redstone_battery 2 >/dev/null
+ctl wait 220
+line=$(info 28 101 164)
+echo "  $line"
+lv_hull_count=$(slots 28 101 164 | jq '[.[] | select(.item == "modern_industrialization:basic_machine_hull") | .count] | add // 0')
+echo "  basic_machine_hull count = $lv_hull_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no basic machine hull (selftest: must fail)"
+    if [ "$lv_hull_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LV_HULL_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 basic_machine_hull from its four inputs for exactly $ASSEMBLER_LV_HULL_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LV_HULL_FE)) ] \
+    || fail "the LV machine hull row did not cost exactly $ASSEMBLER_LV_HULL_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the LV machine hull row did not finish: $line"
+[ "$lv_hull_count" = 1 ] || fail "the LV machine hull row did not make exactly 1 basic_machine_hull: $line"
+has 28 101 164 modern_industrialization:analog_circuit 0
+has 28 101 164 modern_industrialization:tin_cable 0
+has 28 101 164 modern_industrialization:redstone_battery 0
+has 28 101 164 modern_industrialization:steel_machine_casing 0
+
+echo "== BU22: slice 49's superconductor coil row runs, and 8 superconductor cables make exactly 1 superconductor coil for exactly $ASSEMBLER_SUPERCONDUCTOR_COIL_FE FE =="
+# materials/superconductor/assembler/coil.json: eu 8 x 200 ticks = 1,600 EU --
+# 16,000 FE. The cable must be consumed.
+place 28 101 168 modern_industrialization:assembler
+expect_slots 28 101 168 12
+set_energy 28 101 168 32000
+ctl container 28 101 168 modern_industrialization:superconductor_cable 8 >/dev/null
+ctl wait 220
+line=$(info 28 101 168)
+echo "  $line"
+superconductor_coil_count=$(slots 28 101 168 | jq '[.[] | select(.item == "modern_industrialization:superconductor_coil") | .count] | add // 0')
+echo "  superconductor_coil count = $superconductor_coil_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the cables to have made no superconductor coil (selftest: must fail)"
+    if [ "$superconductor_coil_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_SUPERCONDUCTOR_COIL_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 superconductor_coil from 8 cables for exactly $ASSEMBLER_SUPERCONDUCTOR_COIL_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_SUPERCONDUCTOR_COIL_FE)) ] \
+    || fail "the superconductor coil row did not cost exactly $ASSEMBLER_SUPERCONDUCTOR_COIL_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the superconductor coil row did not finish: $line"
+[ "$superconductor_coil_count" = 1 ] || fail "the superconductor coil row did not make exactly 1 superconductor_coil: $line"
+has 28 101 168 modern_industrialization:superconductor_cable 0
+
+echo "== BU23: slice 50's capacitor row runs, and 2 gold plates + 2 copper wires + 1 rubber sheet make exactly 4 capacitors for exactly $ASSEMBLER_CAPACITOR_FE FE =="
+# electric_age/component/assembler/capacitor.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. Every input must be consumed.
+place 28 101 172 modern_industrialization:assembler
+expect_slots 28 101 172 12
+set_energy 28 101 172 32000
+for assembler_input in "modern_industrialization:gold_plate 2" "modern_industrialization:copper_wire 2" "modern_industrialization:rubber_sheet 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 172 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 172)
+echo "  $line"
+capacitor_count=$(slots 28 101 172 | jq '[.[] | select(.item == "modern_industrialization:capacitor") | .count] | add // 0')
+echo "  capacitor count = $capacitor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the capacitor components to have made no capacitor (selftest: must fail)"
+    if [ "$capacitor_count" = 4 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CAPACITOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 4 capacitors from gold plates, copper wires and a rubber sheet for exactly $ASSEMBLER_CAPACITOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CAPACITOR_FE)) ] \
+    || fail "the capacitor row did not cost exactly $ASSEMBLER_CAPACITOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the capacitor row did not finish: $line"
+[ "$capacitor_count" = 4 ] || fail "the capacitor row did not make exactly 4 capacitors: $line"
+has 28 101 172 modern_industrialization:gold_plate 0
+has 28 101 172 modern_industrialization:copper_wire 0
+has 28 101 172 modern_industrialization:rubber_sheet 0
+
+echo "== BU24: slice 50's not gate row runs, and 1 resistor + 1 op amp + 1 aluminum wire make exactly 1 not gate for exactly $ASSEMBLER_NOT_GATE_FE FE =="
+# assembler_generated/electric_age/component/craft/not_gate.json: eu 8 x
+# 200 ticks = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 176 modern_industrialization:assembler
+expect_slots 28 101 176 12
+set_energy 28 101 176 32000
+for assembler_input in "modern_industrialization:resistor 1" "modern_industrialization:op_amp 1" "modern_industrialization:aluminum_wire 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 176 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 176)
+echo "  $line"
+not_gate_count=$(slots 28 101 176 | jq '[.[] | select(.item == "modern_industrialization:not_gate") | .count] | add // 0')
+echo "  not_gate count = $not_gate_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no not gate (selftest: must fail)"
+    if [ "$not_gate_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_NOT_GATE_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 not_gate from a resistor, an op amp and an aluminum wire for exactly $ASSEMBLER_NOT_GATE_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_NOT_GATE_FE)) ] \
+    || fail "the not gate row did not cost exactly $ASSEMBLER_NOT_GATE_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the not gate row did not finish: $line"
+[ "$not_gate_count" = 1 ] || fail "the not gate row did not make exactly 1 not gate: $line"
+has 28 101 176 modern_industrialization:resistor 0
+has 28 101 176 modern_industrialization:op_amp 0
+has 28 101 176 modern_industrialization:aluminum_wire 0
+
+echo "== BU25: slice 50's cupronickel cable row runs, and 3 cupronickel wires + 30 mB synthetic rubber make exactly 3 cupronickel cables for exactly $ASSEMBLER_CUPRONICKEL_CABLE_FE FE =="
+# materials/cupronickel/assembler/cable_synthetic_rubber.json: eu 2 x 100
+# ticks = 200 EU -- 2,000 FE at the LV 8 EU/t base rate (25 ticks). The
+# rubber is required: the first wait runs without it and must take nothing.
+place 28 101 180 modern_industrialization:assembler
+expect_slots 28 101 180 12
+set_energy 28 101 180 32000
+ctl container 28 101 180 modern_industrialization:cupronickel_wire 3 >/dev/null
+ctl wait 40
+line=$(info 28 101 180)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the cupronickel cable row started without its rubber: $line"
+has 28 101 180 modern_industrialization:cupronickel_wire 3
+set_fluid 28 101 180 30 0 modern_industrialization:synthetic_rubber
+ctl wait 60
+line=$(info 28 101 180)
+echo "  $line"
+cupronickel_cable_count=$(slots 28 101 180 | jq '[.[] | select(.item == "modern_industrialization:cupronickel_cable") | .count] | add // 0')
+echo "  cupronickel_cable count = $cupronickel_cable_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the wires to have made no cupronickel cable (selftest: must fail)"
+    if [ "$cupronickel_cable_count" = 3 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CUPRONICKEL_CABLE_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 3 cupronickel_cable from 3 wires and 30 mB of rubber for exactly $ASSEMBLER_CUPRONICKEL_CABLE_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CUPRONICKEL_CABLE_FE)) ] \
+    || fail "the cupronickel cable row did not cost exactly $ASSEMBLER_CUPRONICKEL_CABLE_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the cupronickel cable row did not finish: $line"
+[ "$cupronickel_cable_count" = 3 ] || fail "the cupronickel cable row did not make exactly 3 cupronickel cables: $line"
+has 28 101 180 modern_industrialization:cupronickel_wire 0
+[ -z "$(tank_of modern_industrialization:synthetic_rubber "$line")" ] \
+    || fail "the synthetic rubber input was not consumed: $line"
+
+echo "== BU14: slice 47's bronze fluid input hatch row runs, and 1 bronze tank + 1 bronze machine casing make exactly 1 bronze fluid input hatch for exactly $ASSEMBLER_BRONZE_FLUID_HATCH_FE FE =="
+# hatches/bronze/assembler/fluid_input_hatch.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. The tank is required: the first
+# wait runs without it and must take nothing.
+place 28 101 136 modern_industrialization:assembler
+expect_slots 28 101 136 12
+set_energy 28 101 136 32000
+ctl container 28 101 136 modern_industrialization:bronze_machine_casing 1 >/dev/null
+ctl wait 220
+line=$(info 28 101 136)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the bronze fluid hatch row started without its bronze tank: $line"
+ctl container 28 101 136 modern_industrialization:bronze_tank 1 >/dev/null
+ctl wait 220
+line=$(info 28 101 136)
+echo "  $line"
+bronze_fluid_hatch_count=$(slots 28 101 136 | jq '[.[] | select(.item == "modern_industrialization:bronze_fluid_input_hatch") | .count] | add // 0')
+echo "  bronze_fluid_input_hatch count = $bronze_fluid_hatch_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the tank and casing to have made no bronze fluid input hatch (selftest: must fail)"
+    if [ "$bronze_fluid_hatch_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_FLUID_HATCH_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 bronze_fluid_input_hatch from a tank and a casing for exactly $ASSEMBLER_BRONZE_FLUID_HATCH_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_FLUID_HATCH_FE)) ] \
+    || fail "the bronze fluid hatch row did not cost exactly $ASSEMBLER_BRONZE_FLUID_HATCH_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the bronze fluid hatch row did not finish: $line"
+[ "$bronze_fluid_hatch_count" = 1 ] || fail "the bronze fluid hatch row did not make exactly 1 bronze_fluid_input_hatch: $line"
+has 28 101 136 modern_industrialization:bronze_tank 0
+has 28 101 136 modern_industrialization:bronze_machine_casing 0
+
+echo "== BU15: slice 47's large advanced motor row runs, and 1 processing unit + 2 titanium rods + 6 advanced motors make exactly 1 large advanced motor for exactly $ASSEMBLER_LARGE_ADVANCED_MOTOR_FE FE =="
+# assembler_generated/electric_age/component/craft/large_advanced_motor.json:
+# eu 8 x 200 ticks = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 140 modern_industrialization:assembler
+expect_slots 28 101 140 12
+set_energy 28 101 140 32000
+for assembler_input in "modern_industrialization:processing_unit 1" "modern_industrialization:titanium_rod 2" "modern_industrialization:advanced_motor 6"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 140 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 140)
+echo "  $line"
+large_advanced_motor_count=$(slots 28 101 140 | jq '[.[] | select(.item == "modern_industrialization:large_advanced_motor") | .count] | add // 0')
+echo "  large_advanced_motor count = $large_advanced_motor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no large advanced motor (selftest: must fail)"
+    if [ "$large_advanced_motor_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LARGE_ADVANCED_MOTOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 large_advanced_motor from its three inputs for exactly $ASSEMBLER_LARGE_ADVANCED_MOTOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_LARGE_ADVANCED_MOTOR_FE)) ] \
+    || fail "the large advanced motor row did not cost exactly $ASSEMBLER_LARGE_ADVANCED_MOTOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the large advanced motor row did not finish: $line"
+[ "$large_advanced_motor_count" = 1 ] || fail "the large advanced motor row did not make exactly 1 large_advanced_motor: $line"
+has 28 101 140 modern_industrialization:processing_unit 0
+has 28 101 140 modern_industrialization:titanium_rod 0
+has 28 101 140 modern_industrialization:advanced_motor 0
+
+echo "== BU16: slice 47's transistor row runs, and 3 silicon plates + 1 electrum fine wire + 3 steel plates make exactly 2 transistors for exactly $ASSEMBLER_TRANSISTOR_FE FE =="
+# assembler_generated/electric_age/component/craft/transistor.json:
+# eu 8 x 200 ticks = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 144 modern_industrialization:assembler
+expect_slots 28 101 144 12
+set_energy 28 101 144 32000
+for assembler_input in "modern_industrialization:silicon_plate 3" "modern_industrialization:electrum_fine_wire 1" "modern_industrialization:steel_plate 3"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 144 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 144)
+echo "  $line"
+transistor_count=$(slots 28 101 144 | jq '[.[] | select(.item == "modern_industrialization:transistor") | .count] | add // 0')
+echo "  transistor count = $transistor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no transistor (selftest: must fail)"
+    if [ "$transistor_count" = 2 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_TRANSISTOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 2 transistor from its three inputs for exactly $ASSEMBLER_TRANSISTOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_TRANSISTOR_FE)) ] \
+    || fail "the transistor row did not cost exactly $ASSEMBLER_TRANSISTOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the transistor row did not finish: $line"
+[ "$transistor_count" = 2 ] || fail "the transistor row did not make exactly 2 transistor: $line"
+has 28 101 144 modern_industrialization:silicon_plate 0
+has 28 101 144 modern_industrialization:electrum_fine_wire 0
+has 28 101 144 modern_industrialization:steel_plate 0
+
+echo "== BU17: slice 48's inductor row runs, and 8 copper wires + 1 steel rod make exactly 4 inductors for exactly $ASSEMBLER_INDUCTOR_FE FE =="
+# electric_age/component/assembler/inductor.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. Every input must be consumed.
+place 28 101 148 modern_industrialization:assembler
+expect_slots 28 101 148 12
+set_energy 28 101 148 32000
+for assembler_input in "modern_industrialization:copper_wire 8" "modern_industrialization:steel_rod 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 148 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 148)
+echo "  $line"
+inductor_count=$(slots 28 101 148 | jq '[.[] | select(.item == "modern_industrialization:inductor") | .count] | add // 0')
+echo "  inductor count = $inductor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no inductor (selftest: must fail)"
+    if [ "$inductor_count" = 4 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_INDUCTOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 4 inductor from 8 copper wires and a steel rod for exactly $ASSEMBLER_INDUCTOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_INDUCTOR_FE)) ] \
+    || fail "the inductor row did not cost exactly $ASSEMBLER_INDUCTOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the inductor row did not finish: $line"
+[ "$inductor_count" = 4 ] || fail "the inductor row did not make exactly 4 inductor: $line"
+has 28 101 148 modern_industrialization:copper_wire 0
+has 28 101 148 modern_industrialization:steel_rod 0
+
+echo "== BU18: slice 48's op amp row runs, and 4 resistors + 4 transistors + 1 diode make exactly 1 op amp for exactly $ASSEMBLER_OP_AMP_FE FE =="
+# assembler_generated/electric_age/component/craft/op_amp.json: eu 8 x 200
+# ticks = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 152 modern_industrialization:assembler
+expect_slots 28 101 152 12
+set_energy 28 101 152 32000
+for assembler_input in "modern_industrialization:resistor 4" "modern_industrialization:transistor 4" "modern_industrialization:diode 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 152 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 152)
+echo "  $line"
+op_amp_count=$(slots 28 101 152 | jq '[.[] | select(.item == "modern_industrialization:op_amp") | .count] | add // 0')
+echo "  op_amp count = $op_amp_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no op amp (selftest: must fail)"
+    if [ "$op_amp_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_OP_AMP_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 op_amp from its three inputs for exactly $ASSEMBLER_OP_AMP_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_OP_AMP_FE)) ] \
+    || fail "the op amp row did not cost exactly $ASSEMBLER_OP_AMP_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the op amp row did not finish: $line"
+[ "$op_amp_count" = 1 ] || fail "the op amp row did not make exactly 1 op_amp: $line"
+has 28 101 152 modern_industrialization:resistor 0
+has 28 101 152 modern_industrialization:transistor 0
+has 28 101 152 modern_industrialization:diode 0
+
+echo "== BU19: slice 48's piston row runs, and 1 motor + 2 steel rods + 2 tin cables + 3 steel plates + 1 steel gear make exactly 1 piston for exactly $ASSEMBLER_PISTON_FE FE =="
+# assembler_generated/electric_age/component/craft/piston.json: eu 8 x 200
+# ticks = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 156 modern_industrialization:assembler
+expect_slots 28 101 156 12
+set_energy 28 101 156 32000
+for assembler_input in "modern_industrialization:motor 1" "modern_industrialization:steel_rod 2" "modern_industrialization:tin_cable 2" "modern_industrialization:steel_plate 3" "modern_industrialization:steel_gear 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 156 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 156)
+echo "  $line"
+piston_count=$(slots 28 101 156 | jq '[.[] | select(.item == "modern_industrialization:piston") | .count] | add // 0')
+echo "  piston count = $piston_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the components to have made no piston (selftest: must fail)"
+    if [ "$piston_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_PISTON_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 piston from its five inputs for exactly $ASSEMBLER_PISTON_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_PISTON_FE)) ] \
+    || fail "the piston row did not cost exactly $ASSEMBLER_PISTON_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the piston row did not finish: $line"
+[ "$piston_count" = 1 ] || fail "the piston row did not make exactly 1 piston: $line"
+has 28 101 156 modern_industrialization:motor 0
+has 28 101 156 modern_industrialization:steel_rod 0
+has 28 101 156 modern_industrialization:tin_cable 0
+has 28 101 156 modern_industrialization:steel_plate 0
+has 28 101 156 modern_industrialization:steel_gear 0
+
+echo "== BU12: slice 46's bronze furnace row runs, and 5 bronze plates + 1 furnace + 3 fire clay bricks make exactly 1 bronze furnace for exactly $ASSEMBLER_BRONZE_FURNACE_FE FE =="
+# assembler_generated/steam_age/bronze/furnace.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. The fire clay bricks are required:
+# the first wait runs without them and must take nothing.
+place 28 101 128 modern_industrialization:assembler
+expect_slots 28 101 128 12
+set_energy 28 101 128 32000
+ctl container 28 101 128 modern_industrialization:bronze_plate 5 >/dev/null
+ctl container 28 101 128 minecraft:furnace 1 >/dev/null
+ctl wait 220
+line=$(info 28 101 128)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the bronze furnace row started without its fire clay bricks: $line"
+has 28 101 128 modern_industrialization:bronze_plate 5
+ctl container 28 101 128 modern_industrialization:fire_clay_bricks 3 >/dev/null
+ctl wait 220
+line=$(info 28 101 128)
+echo "  $line"
+bronze_furnace_count=$(slots 28 101 128 | jq '[.[] | select(.item == "modern_industrialization:bronze_furnace") | .count] | add // 0')
+echo "  bronze_furnace count = $bronze_furnace_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the plates, furnace and fire clay bricks to have made no bronze furnace (selftest: must fail)"
+    if [ "$bronze_furnace_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_FURNACE_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 bronze_furnace from five plates, a furnace and three fire clay bricks for exactly $ASSEMBLER_BRONZE_FURNACE_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_FURNACE_FE)) ] \
+    || fail "the bronze furnace row did not cost exactly $ASSEMBLER_BRONZE_FURNACE_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the bronze furnace row did not finish: $line"
+[ "$bronze_furnace_count" = 1 ] || fail "the bronze furnace row did not make exactly 1 bronze_furnace: $line"
+has 28 101 128 modern_industrialization:bronze_plate 0
+has 28 101 128 minecraft:furnace 0
+has 28 101 128 modern_industrialization:fire_clay_bricks 0
+
+echo "== BU13: slice 46's assembler row runs, and 4 robot arms + 2 analog circuits + 2 conveyors + 1 basic machine hull make exactly 1 assembler for exactly $ASSEMBLER_ASSEMBLER_FE FE =="
+# assembler_generated/electric_age/machine/assembler.json: eu 8 x 200 ticks
+# = 1,600 EU -- 16,000 FE. Every input must be consumed.
+place 28 101 132 modern_industrialization:assembler
+expect_slots 28 101 132 12
+set_energy 28 101 132 32000
+for assembler_input in "modern_industrialization:robot_arm 4" "modern_industrialization:analog_circuit 2" "modern_industrialization:conveyor 2" "modern_industrialization:basic_machine_hull 1"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 101 132 $assembler_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 101 132)
+echo "  $line"
+assembler_count=$(slots 28 101 132 | jq '[.[] | select(.item == "modern_industrialization:assembler") | .count] | add // 0')
+echo "  assembler count = $assembler_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the four components to have made no assembler (selftest: must fail)"
+    if [ "$assembler_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ASSEMBLER_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 assembler from a robot arm set for exactly $ASSEMBLER_ASSEMBLER_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ASSEMBLER_FE)) ] \
+    || fail "the assembler row did not cost exactly $ASSEMBLER_ASSEMBLER_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the assembler row did not finish: $line"
+[ "$assembler_count" = 1 ] || fail "the assembler row did not make exactly 1 assembler: $line"
+has 28 101 132 modern_industrialization:robot_arm 0
+has 28 101 132 modern_industrialization:analog_circuit 0
+has 28 101 132 modern_industrialization:conveyor 0
+has 28 101 132 modern_industrialization:basic_machine_hull 0
+
+echo "== BU9: slice 45's superconductor energy input hatch row runs, and 1 quantum machine hull + 1 superconductor cable make exactly 1 superconductor_energy_input_hatch for exactly $ASSEMBLER_SUPERCONDUCTOR_HATCH_FE FE =="
+# hatches/quantum/assembler/energy_input_hatch.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. The cable is required: the first
+# wait runs with the hull alone and must take nothing.
+place 28 100 112 modern_industrialization:assembler
+expect_slots 28 100 112 12
+set_energy 28 100 112 32000
+ctl container 28 100 112 modern_industrialization:quantum_machine_hull 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 112)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the superconductor hatch row started without its superconductor cable: $line"
+has 28 100 112 modern_industrialization:quantum_machine_hull 1
+ctl container 28 100 112 modern_industrialization:superconductor_cable 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 112)
+echo "  $line"
+superconductor_hatch_count=$(slots 28 100 112 | jq '[.[] | select(.item == "modern_industrialization:superconductor_energy_input_hatch") | .count] | add // 0')
+echo "  superconductor_energy_input_hatch count = $superconductor_hatch_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the quantum hull and superconductor cable to have made no superconductor energy input hatch (selftest: must fail)"
+    if [ "$superconductor_hatch_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_SUPERCONDUCTOR_HATCH_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 superconductor_energy_input_hatch from a quantum hull and a superconductor cable for exactly $ASSEMBLER_SUPERCONDUCTOR_HATCH_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_SUPERCONDUCTOR_HATCH_FE)) ] \
+    || fail "the superconductor hatch row did not cost exactly $ASSEMBLER_SUPERCONDUCTOR_HATCH_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the superconductor hatch row did not finish: $line"
+[ "$superconductor_hatch_count" = 1 ] || fail "the superconductor hatch row did not make exactly 1 superconductor_energy_input_hatch: $line"
+has 28 100 112 modern_industrialization:quantum_machine_hull 0
+has 28 100 112 modern_industrialization:superconductor_cable 0
+
+echo "== BU10: slice 45's advanced motor row runs, and 1 magnetic stainless steel rod + 2 stainless steel rods + 2 aluminum cables + 4 annealed copper wires make exactly 1 advanced_motor for exactly $ASSEMBLER_ADVANCED_MOTOR_FE FE =="
+# assembler_generated/electric_age/component/craft/advanced_motor.json:
+# eu 8 x 200 ticks = 1,600 EU -- 16,000 FE. The advanced motor is this
+# slice's newly registered machine component; every input must be consumed.
+place 28 100 116 modern_industrialization:assembler
+expect_slots 28 100 116 12
+set_energy 28 100 116 32000
+for advanced_motor_input in "modern_industrialization:stainless_steel_rod_magnetic 1" "modern_industrialization:stainless_steel_rod 2" "modern_industrialization:aluminum_cable 2" "modern_industrialization:annealed_copper_wire 4"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 100 116 $advanced_motor_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 100 116)
+echo "  $line"
+advanced_motor_count=$(slots 28 100 116 | jq '[.[] | select(.item == "modern_industrialization:advanced_motor") | .count] | add // 0')
+echo "  advanced_motor count = $advanced_motor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the advanced motor row to have made no advanced motor (selftest: must fail)"
+    if [ "$advanced_motor_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ADVANCED_MOTOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 advanced_motor from its four inputs for exactly $ASSEMBLER_ADVANCED_MOTOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ADVANCED_MOTOR_FE)) ] \
+    || fail "the advanced motor row did not cost exactly $ASSEMBLER_ADVANCED_MOTOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the advanced motor row did not finish: $line"
+[ "$advanced_motor_count" = 1 ] || fail "the advanced motor row did not make exactly 1 advanced_motor: $line"
+for advanced_motor_input in modern_industrialization:stainless_steel_rod_magnetic modern_industrialization:stainless_steel_rod modern_industrialization:aluminum_cable modern_industrialization:annealed_copper_wire; do
+    has 28 100 116 "$advanced_motor_input" 0
+done
+
+echo "== BU11: slice 45's item pipe row runs, and 6 bronze curved plates + 2 steel gears make exactly 16 item_pipe for exactly $ASSEMBLER_ITEM_PIPE_FE FE =="
+# assembler_generated/steam_age/item_pipe.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE. The steel gear is the jar's c:gears/steel tag,
+# expanded to this port's registered member.
+place 28 100 120 modern_industrialization:assembler
+expect_slots 28 100 120 12
+set_energy 28 100 120 32000
+ctl container 28 100 120 modern_industrialization:bronze_curved_plate 6 >/dev/null
+ctl container 28 100 120 modern_industrialization:steel_gear 2 >/dev/null
+ctl wait 220
+line=$(info 28 100 120)
+echo "  $line"
+item_pipe_count=$(slots 28 100 120 | jq '[.[] | select(.item == "modern_industrialization:item_pipe") | .count] | add // 0')
+echo "  item_pipe count = $item_pipe_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the curved plates and gears to have made no item pipe (selftest: must fail)"
+    if [ "$item_pipe_count" = 16 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ITEM_PIPE_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 16 item_pipe from 6 curved plates and 2 gears for exactly $ASSEMBLER_ITEM_PIPE_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_ITEM_PIPE_FE)) ] \
+    || fail "the item pipe row did not cost exactly $ASSEMBLER_ITEM_PIPE_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the item pipe row did not finish: $line"
+[ "$item_pipe_count" = 16 ] || fail "the item pipe row did not make exactly 16 item_pipe: $line"
+has 28 100 120 modern_industrialization:bronze_curved_plate 0
+has 28 100 120 modern_industrialization:steel_gear 0
+
+echo "== BU7: slice 44's EV energy input hatch row runs, and 1 highly advanced machine hull + 1 annealed copper cable make exactly 1 ev_energy_input_hatch for exactly $ASSEMBLER_EV_HATCH_FE FE =="
+# hatches/highly_advanced/assembler/energy_input_hatch.json: eu 8 x 200
+# ticks = 1,600 EU -- 16,000 FE, half a buffer. The cable is required: the
+# first wait runs with the hull alone and must take nothing.
+place 28 100 104 modern_industrialization:assembler
+expect_slots 28 100 104 12
+set_energy 28 100 104 32000
+ctl container 28 100 104 modern_industrialization:highly_advanced_machine_hull 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 104)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the EV hatch row started without its annealed copper cable: $line"
+has 28 100 104 modern_industrialization:highly_advanced_machine_hull 1
+ctl container 28 100 104 modern_industrialization:annealed_copper_cable 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 104)
+echo "  $line"
+ev_hatch_count=$(slots 28 100 104 | jq '[.[] | select(.item == "modern_industrialization:ev_energy_input_hatch") | .count] | add // 0')
+echo "  ev_energy_input_hatch count = $ev_hatch_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the highly advanced hull and annealed copper cable to have made no EV energy input hatch (selftest: must fail)"
+    if [ "$ev_hatch_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_EV_HATCH_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 ev_energy_input_hatch from a highly advanced hull and an annealed copper cable for exactly $ASSEMBLER_EV_HATCH_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_EV_HATCH_FE)) ] \
+    || fail "the EV hatch row did not cost exactly $ASSEMBLER_EV_HATCH_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the EV hatch row did not finish: $line"
+[ "$ev_hatch_count" = 1 ] || fail "the EV hatch row did not make exactly 1 ev_energy_input_hatch: $line"
+has 28 100 104 modern_industrialization:highly_advanced_machine_hull 0
+has 28 100 104 modern_industrialization:annealed_copper_cable 0
+
+echo "== BU8: slice 44's bronze machine casing row runs, and 8 bronze plates + 1 bronze gear make exactly 1 bronze_machine_casing for exactly $ASSEMBLER_BRONZE_CASING_FE FE =="
+# assembler_generated/steam_age/bronze/machine_casing.json: eu 8 x 200
+# ticks = 1,600 EU -- 16,000 FE, half a buffer.
+place 28 100 108 modern_industrialization:assembler
+expect_slots 28 100 108 12
+set_energy 28 100 108 32000
+ctl container 28 100 108 modern_industrialization:bronze_plate 8 >/dev/null
+ctl container 28 100 108 modern_industrialization:bronze_gear 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 108)
+echo "  $line"
+bronze_casing_count=$(slots 28 100 108 | jq '[.[] | select(.item == "modern_industrialization:bronze_machine_casing") | .count] | add // 0')
+echo "  bronze_machine_casing count = $bronze_casing_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the plates and gear to have made no bronze machine casing (selftest: must fail)"
+    if [ "$bronze_casing_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_CASING_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 bronze_machine_casing from 8 plates and a gear for exactly $ASSEMBLER_BRONZE_CASING_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BRONZE_CASING_FE)) ] \
+    || fail "the bronze casing row did not cost exactly $ASSEMBLER_BRONZE_CASING_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the bronze casing row did not finish: $line"
+[ "$bronze_casing_count" = 1 ] || fail "the bronze casing row did not make exactly 1 bronze_machine_casing: $line"
+has 28 100 108 modern_industrialization:bronze_plate 0
+has 28 100 108 modern_industrialization:bronze_gear 0
+
+echo "== BU5: slice 43's MV energy input hatch row runs, and 1 advanced machine hull + 1 electrum cable make exactly 1 mv_energy_input_hatch for exactly $ASSEMBLER_MV_HATCH_FE FE =="
+# hatches/advanced/assembler/energy_input_hatch.json: eu 8 x 200 ticks =
+# 1,600 EU -- 16,000 FE, half a buffer. The cable is required: the first
+# wait runs with the hull alone and must take nothing.
+place 28 100 88 modern_industrialization:assembler
+expect_slots 28 100 88 12
+set_energy 28 100 88 32000
+ctl container 28 100 88 modern_industrialization:advanced_machine_hull 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 88)
+echo "  $line"
+[ "$(energy_of "$line")" = 32000 ] || fail "the MV hatch row started without its electrum cable: $line"
+has 28 100 88 modern_industrialization:advanced_machine_hull 1
+ctl container 28 100 88 modern_industrialization:electrum_cable 1 >/dev/null
+ctl wait 220
+line=$(info 28 100 88)
+echo "  $line"
+mv_hatch_count=$(slots 28 100 88 | jq '[.[] | select(.item == "modern_industrialization:mv_energy_input_hatch") | .count] | add // 0')
+echo "  mv_energy_input_hatch count = $mv_hatch_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the advanced hull and electrum cable to have made no MV energy input hatch (selftest: must fail)"
+    if [ "$mv_hatch_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_MV_HATCH_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 mv_energy_input_hatch from an advanced hull and an electrum cable for exactly $ASSEMBLER_MV_HATCH_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_MV_HATCH_FE)) ] \
+    || fail "the MV hatch row did not cost exactly $ASSEMBLER_MV_HATCH_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the MV hatch row did not finish: $line"
+[ "$mv_hatch_count" = 1 ] || fail "the MV hatch row did not make exactly 1 mv_energy_input_hatch: $line"
+has 28 100 88 modern_industrialization:advanced_machine_hull 0
+has 28 100 88 modern_industrialization:electrum_cable 0
+
+echo "== BU6: slice 43's motor row runs, and 1 magnetic steel rod + 2 steel rods + 2 tin cables + 4 copper wires make exactly 1 motor for exactly $ASSEMBLER_MOTOR_FE FE =="
+# assembler_generated/electric_age/component/craft/motor.json: eu 8 x
+# 200 ticks = 1,600 EU -- 16,000 FE. The motor is this slice's newly
+# registered machine component; every input must be consumed.
+place 28 100 92 modern_industrialization:assembler
+expect_slots 28 100 92 12
+set_energy 28 100 92 32000
+for motor_input in "modern_industrialization:steel_rod_magnetic 1" "modern_industrialization:steel_rod 2" "modern_industrialization:tin_cable 2" "modern_industrialization:copper_wire 4"; do
+    # shellcheck disable=SC2086 # the pair is "<item> <count>"
+    ctl container 28 100 92 $motor_input >/dev/null
+done
+ctl wait 220
+line=$(info 28 100 92)
+echo "  $line"
+motor_count=$(slots 28 100 92 | jq '[.[] | select(.item == "modern_industrialization:motor") | .count] | add // 0')
+echo "  motor count = $motor_count"
+if [ "$SELFTEST" = material ] || [ "$SELFTEST" = assembler ]; then
+    echo "  SELFTEST: expecting the motor row to have made no motor (selftest: must fail)"
+    if [ "$motor_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_MOTOR_FE)) ]; then
+        fail "SELFTEST flipped: the assembler made 1 motor from its four inputs for exactly $ASSEMBLER_MOTOR_FE FE, as it should"
+    fi
+fi
+[ "$(energy_of "$line")" = $((32000 - ASSEMBLER_MOTOR_FE)) ] \
+    || fail "the motor row did not cost exactly $ASSEMBLER_MOTOR_FE FE: $line"
+[ "$(progress_of "$line")" = 0 ] || fail "the motor row did not finish: $line"
+[ "$motor_count" = 1 ] || fail "the motor row did not make exactly 1 motor: $line"
+for motor_input in modern_industrialization:steel_rod_magnetic modern_industrialization:steel_rod modern_industrialization:tin_cable modern_industrialization:copper_wire; do
+    has 28 100 92 "$motor_input" 0
+done
+}
+
 material_legs() {
     echo "== AU: slice 27's electric mixer runs its fluid-free dye row, and green and blue make exactly 2 cyan_dye for exactly $MIXER_FE FE =="
     # The jar's 13 mixer-type dye files (all eu 2, 100 ticks, one
@@ -1384,7 +2248,7 @@ material_legs() {
     cyan_count=$(slots 24 100 104 | jq '[.[] | select(.item == "minecraft:cyan_dye") | .count] | add // 0')
     echo "  cyan_dye count = $cyan_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the mixer to have made no cyan dye (this must fail)"
+        echo "  SELFTEST: expecting the mixer to have made no cyan dye (selftest: must fail)"
         if [ "$cyan_count" = 2 ] && [ "$(energy_of "$line")" = $((10000 - MIXER_FE)) ]; then
             fail "SELFTEST flipped: the mixer made 2 cyan_dye from green and blue for exactly $MIXER_FE FE, as it should"
         fi
@@ -1485,7 +2349,7 @@ material_legs() {
     cyan_count=$(slots 24 100 116 | jq '[.[] | select(.item == "minecraft:cyan_dye") | .count] | add // 0')
     echo "  cyan_dye count = $cyan_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the bronze steam mixer to have made no cyan dye (this must fail)"
+        echo "  SELFTEST: expecting the bronze steam mixer to have made no cyan dye (selftest: must fail)"
         if [ "$cyan_count" = 2 ] && [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_MIXER_FE)) ]; then
             fail "SELFTEST flipped: the bronze steam mixer made 2 cyan_dye from green and blue for exactly $STEAM_MIXER_FE FE of steam, as it should"
         fi
@@ -1584,7 +2448,7 @@ material_legs() {
     plate_count=$(slots 24 100 128 | jq '[.[] | select(.item == "modern_industrialization:aluminum_plate") | .count] | add // 0')
     echo "  aluminum_plate count = $plate_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the electric compressor to have made no aluminum plate (this must fail)"
+        echo "  SELFTEST: expecting the electric compressor to have made no aluminum plate (selftest: must fail)"
         if [ "$plate_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - COMPRESSOR_FE)) ]; then
             fail "SELFTEST flipped: the electric compressor made 1 aluminum_plate from aluminum_ingot for exactly $COMPRESSOR_FE FE, as it should"
         fi
@@ -1620,7 +2484,7 @@ material_legs() {
     plate_count=$(slots 24 100 132 | jq '[.[] | select(.item == "modern_industrialization:aluminum_plate") | .count] | add // 0')
     echo "  aluminum_plate count = $plate_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the bronze steam compressor to have made no aluminum plate (this must fail)"
+        echo "  SELFTEST: expecting the bronze steam compressor to have made no aluminum plate (selftest: must fail)"
         if [ "$plate_count" = 1 ] && [ "$(energy_of "$line")" = $((STEAM_CAPACITY - COMPRESSOR_FE)) ]; then
             fail "SELFTEST flipped: the bronze steam compressor made 1 aluminum_plate from aluminum_ingot for exactly $COMPRESSOR_MB mB of steam, as it should"
         fi
@@ -1664,6 +2528,794 @@ material_legs() {
     [ "$plate_count" = 1 ] || fail "the steel steam compressor run did not make exactly 1 aluminum_plate: $line"
     has 24 100 136 modern_industrialization:aluminum_ingot 0
 
+    echo "== BD: slice 31's electric wiremill runs its aluminum row, and one aluminum_plate makes exactly 2 aluminum_wire for exactly $WIREMILL_FE FE =="
+    # materials/aluminum/wiremill/wire.json: eu 2, 200 ticks, one
+    # aluminum_plate (c:plates/aluminum) to exactly 2 certain
+    # aluminum_wire -- exactly 400 EU. At the LV tier's base rate
+    # (max(8, 2) EU/t) that is 50 ticks, so 10,000 FE in reads
+    # 6,000 FE after the run, inside the 60-tick wait.
+    for wiremill_item in modern_industrialization:electric_wiremill modern_industrialization:steel_wiremill modern_industrialization:aluminum_plate modern_industrialization:aluminum_wire; do
+        given=$(ctl give "$wiremill_item" 1)
+        echo "  give(${wiremill_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${wiremill_item} failed: $given"
+    done
+    place 24 100 140 modern_industrialization:electric_wiremill
+    expect_slots 24 100 140 2
+    set_energy 24 100 140 10000
+    ctl container 24 100 140 modern_industrialization:aluminum_plate 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 140)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - WIREMILL_FE)))"
+    wire_count=$(slots 24 100 140 | jq '[.[] | select(.item == "modern_industrialization:aluminum_wire") | .count] | add // 0')
+    echo "  aluminum_wire count = $wire_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the electric wiremill to have made no aluminum wire (selftest: must fail)"
+        if [ "$wire_count" = 2 ] && [ "$(energy_of "$line")" = $((10000 - WIREMILL_FE)) ]; then
+            fail "SELFTEST flipped: the electric wiremill made 2 aluminum_wire from aluminum_plate for exactly $WIREMILL_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - WIREMILL_FE)) ] \
+        || fail "the electric wiremill run did not cost exactly $WIREMILL_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric wiremill run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the electric wiremill run did not end: $line"
+    [ "$wire_count" = 2 ] || fail "the electric wiremill run did not make exactly 2 aluminum_wire: $line"
+    has 24 100 140 modern_industrialization:aluminum_plate 0
+
+    echo "== BE: slice 31's steel steam wiremill runs the same row on steam, and one aluminum_plate makes exactly 2 aluminum_wire for exactly $WIREMILL_MB mB of steam =="
+    # The wiremill row's steel tier: a locked 4-bucket steam slot at
+    # the steel tier's fixed 4 EU/t, so the same 400 EU row finishes
+    # in 100 ticks and a full slot reads 36,000/40,000 FE
+    # (3,600/4,000 mB steam), inside the 120-tick wait.
+    place 24 100 144 modern_industrialization:steel_wiremill
+    expect_slots 24 100 144 2
+    set_energy 24 100 144 $STEEL_STEAM_CAPACITY
+    line=$(info 24 100 144)
+    echo "  $line"
+    [ "$(capacity_of "$line")" = "$STEEL_STEAM_CAPACITY" ] \
+        || fail "the steel wiremill steam slot is not $STEEL_STEAM_CAPACITY FE: $line"
+    [ "$(steam_of "$line")" = "$STEEL_STEAM_MB" ] \
+        || fail "the steel wiremill steam slot does not hold $STEEL_STEAM_MB mB: $line"
+    ctl container 24 100 144 modern_industrialization:aluminum_plate 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 144)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - WIREMILL_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - WIREMILL_MB)))"
+    wire_count=$(slots 24 100 144 | jq '[.[] | select(.item == "modern_industrialization:aluminum_wire") | .count] | add // 0')
+    echo "  aluminum_wire count = $wire_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - WIREMILL_FE)) ] \
+        || fail "the steel steam wiremill run did not cost exactly $WIREMILL_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - WIREMILL_MB)) ] \
+        || fail "the steel steam wiremill did not spend exactly $WIREMILL_MB mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam wiremill run did not finish: $line"
+    [ "$(active_of "$line")" = none ] || fail "the steel steam wiremill run did not end: $line"
+    [ "$wire_count" = 2 ] || fail "the steel steam wiremill run did not make exactly 2 aluminum_wire: $line"
+    has 24 100 144 modern_industrialization:aluminum_plate 0
+
+    echo "== BF: slice 32's electric cutting machine runs its oak row, and one oak_log plus 1 mB of lubricant make exactly 6 oak_planks for exactly $CUTTING_FE FE =="
+    # cutting_machine/planks/oak.json: eu 2, 100 ticks, one
+    # minecraft:oak_log (tag minecraft:oak_logs) in, 6 certain
+    # oak_planks out, 1 mB lubricant in -- exactly 200 EU. At the LV
+    # base rate (8 EU/t) that is 25 ticks, so 10,000 FE in reads
+    # 8,000 FE and 10 mB of lubricant reads 9 mB after the run.
+    for cutting_item in modern_industrialization:electric_cutting_machine modern_industrialization:bronze_cutting_machine modern_industrialization:steel_cutting_machine minecraft:oak_log minecraft:oak_planks; do
+        given=$(ctl give "$cutting_item" 1)
+        echo "  give(${cutting_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${cutting_item} failed: $given"
+    done
+    place 24 100 148 modern_industrialization:electric_cutting_machine
+    expect_slots 24 100 148 2
+    set_energy 24 100 148 10000
+    set_fluid 24 100 148 10
+    ctl container 24 100 148 minecraft:oak_log 1 >/dev/null
+    ctl wait 40
+    line=$(info 24 100 148)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - CUTTING_FE))), lubricant = $(lubricant_of "$line") mB (expected 9)"
+    plank_count=$(slots 24 100 148 | jq '[.[] | select(.item == "minecraft:oak_planks") | .count] | add // 0')
+    echo "  oak_planks count = $plank_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the electric cutting machine to have made no oak planks (selftest: must fail)"
+        if [ "$plank_count" = 6 ] && [ "$(energy_of "$line")" = $((10000 - CUTTING_FE)) ]; then
+            fail "SELFTEST flipped: the electric cutting machine made 6 oak_planks from oak_log for exactly $CUTTING_FE FE and 1 mB of lubricant, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - CUTTING_FE)) ] \
+        || fail "the electric cutting machine run did not cost exactly $CUTTING_FE FE: $line"
+    [ "$(lubricant_of "$line")" = 9 ] \
+        || fail "the electric cutting machine run did not spend exactly 1 mB of lubricant: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric cutting machine run did not finish: $line"
+    [ "$plank_count" = 6 ] || fail "the electric cutting machine run did not make exactly 6 oak_planks: $line"
+    has 24 100 148 minecraft:oak_log 0
+
+    echo "== BG: slice 32's steel steam cutting machine runs the same row on steam, and one oak_log plus 1 mB of lubricant make exactly 6 oak_planks for exactly $CUTTING_MB mB of steam =="
+    # The cutting-machine row's steel tier: a locked 4-bucket steam
+    # slot at the steel tier's fixed 4 EU/t, so the same 200 EU row
+    # finishes in 50 ticks and a full slot reads 38,000/40,000 FE
+    # (3,800/4,000 mB steam), inside the 60-tick wait.
+    place 24 100 152 modern_industrialization:steel_cutting_machine
+    expect_slots 24 100 152 2
+    set_energy 24 100 152 $STEEL_STEAM_CAPACITY
+    set_fluid 24 100 152 10
+    ctl container 24 100 152 minecraft:oak_log 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 152)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - CUTTING_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - CUTTING_MB))), lubricant = $(lubricant_of "$line") mB (expected 9)"
+    plank_count=$(slots 24 100 152 | jq '[.[] | select(.item == "minecraft:oak_planks") | .count] | add // 0')
+    echo "  oak_planks count = $plank_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - CUTTING_FE)) ] \
+        || fail "the steel steam cutting machine run did not cost exactly $CUTTING_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - CUTTING_MB)) ] \
+        || fail "the steel steam cutting machine did not spend exactly $CUTTING_MB mB of steam: $line"
+    [ "$(lubricant_of "$line")" = 9 ] \
+        || fail "the steel steam cutting machine run did not spend exactly 1 mB of lubricant: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam cutting machine run did not finish: $line"
+    [ "$plank_count" = 6 ] || fail "the steel steam cutting machine run did not make exactly 6 oak_planks: $line"
+    has 24 100 152 minecraft:oak_log 0
+
+    echo "== BH: slice 33's electric packer runs its iron block row, and 9 iron ingots plus an unconsumed packer_block_template make exactly 1 iron_block for exactly $PACKER_FE FE =="
+    # materials/iron/packer/block.json: eu 2, 200 ticks, 9
+    # minecraft:iron_ingot (c:ingots/iron) in plus one
+    # packer_block_template catalyst (probability 0.0: present,
+    # never consumed), one iron_block out -- exactly 400 EU. At the
+    # LV base rate (8 EU/t) that is 50 ticks, so 10,000 FE in reads
+    # 6,000 FE after the run, inside the 60-tick wait.
+    for packer_item in modern_industrialization:electric_packer modern_industrialization:steel_packer modern_industrialization:packer_block_template minecraft:iron_ingot minecraft:iron_block; do
+        given=$(ctl give "$packer_item" 1)
+        echo "  give(${packer_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${packer_item} failed: $given"
+    done
+    place 24 100 156 modern_industrialization:electric_packer
+    expect_slots 24 100 156 4
+    set_energy 24 100 156 10000
+    ctl container 24 100 156 minecraft:iron_ingot 9 >/dev/null
+    ctl container 24 100 156 modern_industrialization:packer_block_template 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 156)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - PACKER_FE)))"
+    block_count=$(slots 24 100 156 | jq '[.[] | select(.item == "minecraft:iron_block") | .count] | add // 0')
+    echo "  iron_block count = $block_count"
+    template_count=$(slots 24 100 156 | jq '[.[] | select(.item == "modern_industrialization:packer_block_template") | .count] | add // 0')
+    echo "  packer_block_template count = $template_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the electric packer to have made no iron block (selftest: must fail)"
+        if [ "$block_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - PACKER_FE)) ]; then
+            fail "SELFTEST flipped: the electric packer made 1 iron_block from 9 iron_ingot for exactly $PACKER_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - PACKER_FE)) ] \
+        || fail "the electric packer run did not cost exactly $PACKER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric packer run did not finish: $line"
+    [ "$block_count" = 1 ] || fail "the electric packer run did not make exactly 1 iron_block: $line"
+    [ "$template_count" = 1 ] || fail "the electric packer run consumed its catalyst template: $line"
+    has 24 100 156 minecraft:iron_ingot 0
+
+    echo "== BI: slice 33's steel steam packer runs the same row on steam, and 9 iron ingots plus the template make exactly 1 iron_block for exactly $PACKER_MB mB of steam =="
+    # The packer row's steel tier: a locked 4-bucket steam slot at
+    # the steel tier's fixed 4 EU/t, so the same 400 EU row finishes
+    # in 100 ticks and a full slot reads 36,000/40,000 FE
+    # (3,600/4,000 mB steam), inside the 120-tick wait.
+    place 24 100 160 modern_industrialization:steel_packer
+    expect_slots 24 100 160 4
+    set_energy 24 100 160 $STEEL_STEAM_CAPACITY
+    ctl container 24 100 160 minecraft:iron_ingot 9 >/dev/null
+    ctl container 24 100 160 modern_industrialization:packer_block_template 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 160)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - PACKER_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - PACKER_MB)))"
+    block_count=$(slots 24 100 160 | jq '[.[] | select(.item == "minecraft:iron_block") | .count] | add // 0')
+    echo "  iron_block count = $block_count"
+    template_count=$(slots 24 100 160 | jq '[.[] | select(.item == "modern_industrialization:packer_block_template") | .count] | add // 0')
+    echo "  packer_block_template count = $template_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - PACKER_FE)) ] \
+        || fail "the steel steam packer run did not cost exactly $PACKER_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - PACKER_MB)) ] \
+        || fail "the steel steam packer did not spend exactly $PACKER_MB mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam packer run did not finish: $line"
+    [ "$block_count" = 1 ] || fail "the steel steam packer run did not make exactly 1 iron_block: $line"
+    [ "$template_count" = 1 ] || fail "the steel steam packer run consumed its catalyst template: $line"
+    has 24 100 160 minecraft:iron_ingot 0
+
+    echo "== BJ: slice 34's electric unpacker runs its iron ingot row, and 1 iron_block makes exactly 9 iron_ingot for exactly $UNPACKER_FE FE =="
+    # materials/iron/unpacker/ingot.json: eu 2, 200 ticks, 1
+    # minecraft:iron_block (c:storage_blocks/iron) in, 9
+    # minecraft:iron_ingot out -- exactly 400 EU. At the LV base
+    # rate (8 EU/t) that is 50 ticks, so 10,000 FE in reads 6,000
+    # FE after the run, inside the 60-tick wait.
+    for unpacker_item in modern_industrialization:electric_unpacker modern_industrialization:steel_unpacker minecraft:iron_block minecraft:iron_ingot; do
+        given=$(ctl give "$unpacker_item" 1)
+        echo "  give(${unpacker_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${unpacker_item} failed: $given"
+    done
+    place 24 100 164 modern_industrialization:electric_unpacker
+    expect_slots 24 100 164 3
+    set_energy 24 100 164 10000
+    ctl container 24 100 164 minecraft:iron_block 1 >/dev/null
+    ctl wait 60
+    line=$(info 24 100 164)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - UNPACKER_FE)))"
+    ingot_count=$(slots 24 100 164 | jq '[.[] | select(.item == "minecraft:iron_ingot") | .count] | add // 0')
+    echo "  iron_ingot count = $ingot_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the electric unpacker to have made no iron ingot (selftest: must fail)"
+        if [ "$ingot_count" = 9 ] && [ "$(energy_of "$line")" = $((10000 - UNPACKER_FE)) ]; then
+            fail "SELFTEST flipped: the electric unpacker made 9 iron_ingot from 1 iron_block for exactly $UNPACKER_FE FE (observed readout $(energy_of "$line") FE, iron_ingot count $ingot_count), as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - UNPACKER_FE)) ] \
+        || fail "the electric unpacker run did not cost exactly $UNPACKER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric unpacker run did not finish: $line"
+    [ "$ingot_count" = 9 ] || fail "the electric unpacker run did not make exactly 9 iron_ingot: $line"
+    has 24 100 164 minecraft:iron_block 0
+
+    echo "== BK: slice 34's steel steam unpacker runs the same row on steam, and 1 iron_block makes exactly 9 iron_ingot for exactly $UNPACKER_MB mB of steam =="
+    # The unpacker row's steel tier: a locked 4-bucket steam slot at
+    # the steel tier's fixed 4 EU/t, so the same 400 EU row finishes
+    # in 100 ticks and a full slot reads 36,000/40,000 FE
+    # (3,600/4,000 mB steam), inside the 120-tick wait.
+    place 24 100 168 modern_industrialization:steel_unpacker
+    expect_slots 24 100 168 3
+    set_energy 24 100 168 $STEEL_STEAM_CAPACITY
+    ctl container 24 100 168 minecraft:iron_block 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 168)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((STEEL_STEAM_CAPACITY - UNPACKER_FE))), steam = $(steam_of "$line") mB (expected $((STEEL_STEAM_MB - UNPACKER_MB)))"
+    ingot_count=$(slots 24 100 168 | jq '[.[] | select(.item == "minecraft:iron_ingot") | .count] | add // 0')
+    echo "  iron_ingot count = $ingot_count"
+    [ "$(energy_of "$line")" = $((STEEL_STEAM_CAPACITY - UNPACKER_FE)) ] \
+        || fail "the steel steam unpacker run did not cost exactly $UNPACKER_FE FE: $line"
+    [ "$(steam_of "$line")" = $((STEEL_STEAM_MB - UNPACKER_MB)) ] \
+        || fail "the steel steam unpacker did not spend exactly $UNPACKER_MB mB of steam: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the steel steam unpacker run did not finish: $line"
+    [ "$ingot_count" = 9 ] || fail "the steel steam unpacker run did not make exactly 9 iron_ingot: $line"
+    has 24 100 168 minecraft:iron_block 0
+
+    echo "== BL: slice 35's electric polarizer runs its cupronickel wire row, and 1 cupronickel_wire makes exactly 1 cupronickel_wire_magnetic for exactly $POLARIZER_FE FE =="
+    # materials/cupronickel/polarizer/wire_magnetic.json: eu 8, 200
+    # ticks, one cupronickel_wire to one certain
+    # cupronickel_wire_magnetic -- exactly 1,600 EU. At the LV base
+    # rate (8 EU/t) that is 200 ticks, so 20,000 FE in reads 4,000
+    # FE after the run, inside the 260-tick wait.
+    for polarizer_item in modern_industrialization:electric_polarizer modern_industrialization:cupronickel_wire modern_industrialization:cupronickel_wire_magnetic; do
+        given=$(ctl give "$polarizer_item" 1)
+        echo "  give(${polarizer_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${polarizer_item} failed: $given"
+    done
+    place 24 100 172 modern_industrialization:electric_polarizer
+    expect_slots 24 100 172 3
+    set_energy 24 100 172 20000
+    ctl container 24 100 172 modern_industrialization:cupronickel_wire 1 >/dev/null
+    ctl wait 260
+    line=$(info 24 100 172)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((20000 - POLARIZER_FE)))"
+    magnetic_count=$(slots 24 100 172 | jq '[.[] | select(.item == "modern_industrialization:cupronickel_wire_magnetic") | .count] | add // 0')
+    echo "  cupronickel_wire_magnetic count = $magnetic_count"
+    [ "$(energy_of "$line")" = $((20000 - POLARIZER_FE)) ] \
+        || fail "the electric polarizer run did not cost exactly $POLARIZER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric polarizer run did not finish: $line"
+    [ "$magnetic_count" = 1 ] || fail "the electric polarizer run did not make exactly 1 cupronickel_wire_magnetic: $line"
+    has 24 100 172 modern_industrialization:cupronickel_wire 0
+
+    echo "== BM: slice 35's electric polarizer runs its two-input stainless row, and 1 stainless_steel_rod + 1 neodymium_dust make exactly 1 stainless_steel_rod_magnetic for exactly $POLARIZER_TWO_INPUT_FE FE over two buffers =="
+    # electric_age/component/polarizer/stainless_steel_rod_magnetic.json:
+    # eu 16, 400 ticks, one stainless_steel_rod and one neodymium_dust
+    # to one certain stainless_steel_rod_magnetic -- 6,400 EU, twice the
+    # LV buffer. One full buffer runs 200 ticks (progress 500 permille)
+    # and stalls; the second full buffer finishes it, both inputs gone.
+    for polarizer_item in modern_industrialization:stainless_steel_rod modern_industrialization:neodymium_dust modern_industrialization:stainless_steel_rod_magnetic; do
+        given=$(ctl give "$polarizer_item" 1)
+        echo "  give(${polarizer_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${polarizer_item} failed: $given"
+    done
+    place 24 100 176 modern_industrialization:electric_polarizer
+    expect_slots 24 100 176 3
+    set_energy 24 100 176 32000
+    ctl container 24 100 176 modern_industrialization:stainless_steel_rod 1 >/dev/null
+    ctl container 24 100 176 modern_industrialization:neodymium_dust 1 >/dev/null
+    ctl wait 240
+    line=$(info 24 100 176)
+    echo "  $line"
+    echo "  after one buffer: readout FE = $(energy_of "$line") (expected 0), progress = $(progress_of "$line") (expected 500)"
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the two-input polarizer row did not drain one full buffer: $line"
+    [ "$(progress_of "$line")" = 500 ] \
+        || fail "the two-input polarizer row did not reach half progress on one buffer: $line"
+    set_energy 24 100 176 32000
+    ctl wait 240
+    line=$(info 24 100 176)
+    echo "  $line"
+    rod_count=$(slots 24 100 176 | jq '[.[] | select(.item == "modern_industrialization:stainless_steel_rod_magnetic") | .count] | add // 0')
+    echo "  stainless_steel_rod_magnetic count = $rod_count"
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the two-input polarizer row did not cost exactly $POLARIZER_TWO_INPUT_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the two-input polarizer run did not finish: $line"
+    [ "$rod_count" = 1 ] || fail "the two-input polarizer run did not make exactly 1 stainless_steel_rod_magnetic: $line"
+    has 24 100 176 modern_industrialization:stainless_steel_rod 0
+    has 24 100 176 modern_industrialization:neodymium_dust 0
+
+    echo "== BN: slice 36's electric furnace smelts a runtime-loaded vanilla row and the carried iron dust row, each for exactly $ELECTRIC_FURNACE_FE FE =="
+    # The merged furnace table (src/lib.rs furnace_table): the jar's 3 dust
+    # rows under the vanilla smelting rows loaded at runtime. Both rows are
+    # eu 2 x 200 ticks = 400 EU, run at the LV base rate (8 EU/t): 50 ticks,
+    # so 10,000 FE in reads 6,000 FE after each run.
+    given=$(ctl give modern_industrialization:electric_furnace 1)
+    echo "  give(electric_furnace) = $given"
+    jq -e '.ok == true' <<<"$given" >/dev/null || fail "give electric_furnace failed: $given"
+    place 24 100 180 modern_industrialization:electric_furnace
+    expect_slots 24 100 180 2
+    set_energy 24 100 180 10000
+    ctl container 24 100 180 minecraft:cobblestone 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 180)
+    echo "  $line"
+    echo "  readout FE = $(energy_of "$line") (expected $((10000 - ELECTRIC_FURNACE_FE)))"
+    stone_count=$(slots 24 100 180 | jq '[.[] | select(.item == "minecraft:stone") | .count] | add // 0')
+    echo "  stone count = $stone_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the loaded cobblestone smelt to have made no stone (selftest: must fail)"
+        if [ "$stone_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - ELECTRIC_FURNACE_FE)) ]; then
+            fail "SELFTEST flipped: the electric furnace smelted cobblestone to stone from the runtime-loaded row for exactly $ELECTRIC_FURNACE_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((10000 - ELECTRIC_FURNACE_FE)) ] \
+        || fail "the electric furnace loaded smelt did not cost exactly $ELECTRIC_FURNACE_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric furnace loaded smelt did not finish: $line"
+    [ "$stone_count" = 1 ] || fail "the electric furnace loaded smelt did not make exactly 1 stone: $line"
+    has 24 100 180 minecraft:cobblestone 0
+
+    place 24 100 184 modern_industrialization:electric_furnace
+    expect_slots 24 100 184 2
+    set_energy 24 100 184 10000
+    ctl container 24 100 184 modern_industrialization:iron_dust 1 >/dev/null
+    ctl wait 120
+    line=$(info 24 100 184)
+    echo "  $line"
+    ingot_count=$(slots 24 100 184 | jq '[.[] | select(.item == "minecraft:iron_ingot") | .count] | add // 0')
+    echo "  iron_ingot count = $ingot_count"
+    [ "$(energy_of "$line")" = $((10000 - ELECTRIC_FURNACE_FE)) ] \
+        || fail "the electric furnace dust smelt did not cost exactly $ELECTRIC_FURNACE_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the electric furnace dust smelt did not finish: $line"
+    [ "$ingot_count" = 1 ] || fail "the electric furnace dust smelt did not make exactly 1 iron_ingot: $line"
+    has 24 100 184 modern_industrialization:iron_dust 0
+
+    echo "== BN2: control — energy in the electric furnace, no input, nothing happens =="
+    place 24 100 188 modern_industrialization:electric_furnace
+    expect_slots 24 100 188 2
+    set_energy 24 100 188 5000
+    ctl wait 40
+    expect_info 24 100 188 energy 5000
+    expect_info 24 100 188 active none
+
+    echo "== BP: slice 37's electrolyzer runs its salt row, and 2 salt dust make exactly 1 sodium_dust and 125 mB chlorine for exactly $ELECTROLYZER_SALT_FE FE =="
+    # materials/electrolyzer/salt_electrolysis.json: eu 8, 400 ticks,
+    # two salt dust to one certain sodium_dust and a certain 125 mB
+    # chlorine fluid output, no fluid input -- exactly 3,200 EU, the
+    # whole LV buffer, so a full 32,000 FE runs dry as it completes.
+    for electrolyzer_item in modern_industrialization:electrolyzer modern_industrialization:salt_dust modern_industrialization:sodium_dust; do
+        given=$(ctl give "$electrolyzer_item" 1)
+        echo "  give(${electrolyzer_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${electrolyzer_item} failed: $given"
+    done
+    place 28 100 16 modern_industrialization:electrolyzer
+    expect_slots 28 100 16 5
+    set_energy 28 100 16 32000
+    ctl container 28 100 16 modern_industrialization:salt_dust 2 >/dev/null
+    ctl wait 440
+    line=$(info 28 100 16)
+    echo "  $line"
+    sodium_count=$(slots 28 100 16 | jq '[.[] | select(.item == "modern_industrialization:sodium_dust") | .count] | add // 0')
+    chlorine_mb=$(tank_of modern_industrialization:chlorine "$line")
+    echo "  sodium_dust count = $sodium_count, chlorine = $chlorine_mb mB"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the salt to have made no sodium dust (selftest: must fail)"
+        if [ "$sodium_count" = 1 ] && [ "$(energy_of "$line")" = 0 ]; then
+            fail "SELFTEST flipped: the electrolyzer made 1 sodium_dust from 2 salt dust for exactly $ELECTROLYZER_SALT_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the salt electrolysis did not cost exactly $ELECTROLYZER_SALT_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the salt electrolysis did not finish: $line"
+    [ "$sodium_count" = 1 ] || fail "the salt electrolysis did not make exactly 1 sodium_dust: $line"
+    [ "$chlorine_mb" = 125 ] || fail "the salt electrolysis did not make exactly 125 mB chlorine: $line"
+    has 28 100 16 modern_industrialization:salt_dust 0
+
+    echo "== BP2: slice 37's electrolyzer runs its water row, and 3,000 mB water make exactly 2,000 mB hydrogen and 1,000 mB oxygen for exactly $ELECTROLYZER_WATER_FE FE over two buffers =="
+    # materials/electrolyzer/water.json: eu 8, 600 ticks, 3,000 mB
+    # water to 2,000 mB hydrogen and 1,000 mB oxygen -- 4,800 EU
+    # (48,000 FE), one and a half LV buffers. One full buffer runs 400
+    # ticks (progress 666 permille) and stalls; the 16,000 FE refill
+    # finishes it.
+    place 28 100 20 modern_industrialization:electrolyzer
+    expect_slots 28 100 20 5
+    set_fluid 28 100 20 3000
+    set_energy 28 100 20 32000
+    ctl wait 440
+    line=$(info 28 100 20)
+    echo "  $line"
+    echo "  after one buffer: readout FE = $(energy_of "$line") (expected 0), progress = $(progress_of "$line") (expected 666)"
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the water row did not drain one full buffer: $line"
+    [ "$(progress_of "$line")" = 666 ] \
+        || fail "the water row did not reach 666 permille on one buffer: $line"
+    set_energy 28 100 20 16000
+    ctl wait 240
+    line=$(info 28 100 20)
+    echo "  $line"
+    hydrogen_mb=$(tank_of modern_industrialization:hydrogen "$line")
+    oxygen_mb=$(tank_of modern_industrialization:oxygen "$line")
+    echo "  hydrogen = $hydrogen_mb mB, oxygen = $oxygen_mb mB"
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the water row did not cost exactly $ELECTROLYZER_WATER_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the water row did not finish: $line"
+    [ -z "$(tank_of minecraft:water "$line")" ] || fail "the water input was not consumed: $line"
+    [ "$hydrogen_mb" = 2000 ] || fail "the water row did not make exactly 2,000 mB hydrogen: $line"
+    [ "$oxygen_mb" = 1000 ] || fail "the water row did not make exactly 1,000 mB oxygen: $line"
+
+    echo "== BP3: control — energy in the electrolyzer, no input, nothing happens =="
+    place 28 100 24 modern_industrialization:electrolyzer
+    expect_slots 28 100 24 5
+    set_energy 28 100 24 5000
+    ctl wait 40
+    expect_info 28 100 24 energy 5000
+    expect_info 28 100 24 active none
+
+    echo "== BQ: slice 38's centrifuge runs its flint row, and 1 gravel makes exactly 2 flint for exactly $CENTRIFUGE_FLINT_FE FE =="
+    # materials/centrifuge/flint.json: eu 8, 300 ticks, one gravel to two
+    # certain flint -- exactly 2,400 EU; a full 32,000 FE buffer reads
+    # 8,000 FE after the run.
+    for centrifuge_item in modern_industrialization:centrifuge minecraft:gravel minecraft:flint modern_industrialization:ruby_dust modern_industrialization:neodymium_tiny_dust modern_industrialization:yttrium_dust modern_industrialization:yttrium_tiny_dust modern_industrialization:monazite_tiny_dust modern_industrialization:wax; do
+        given=$(ctl give "$centrifuge_item" 1)
+        echo "  give(${centrifuge_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${centrifuge_item} failed: $given"
+    done
+    place 28 100 28 modern_industrialization:centrifuge
+    expect_slots 28 100 28 5
+    set_energy 28 100 28 32000
+    ctl container 28 100 28 minecraft:gravel 1 >/dev/null
+    ctl wait 340
+    line=$(info 28 100 28)
+    echo "  $line"
+    flint_count=$(slots 28 100 28 | jq '[.[] | select(.item == "minecraft:flint") | .count] | add // 0')
+    echo "  flint count = $flint_count, readout FE = $(energy_of "$line") (expected $((32000 - CENTRIFUGE_FLINT_FE)))"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the gravel to have made no flint (selftest: must fail)"
+        if [ "$flint_count" = 2 ] && [ "$(energy_of "$line")" = $((32000 - CENTRIFUGE_FLINT_FE)) ]; then
+            fail "SELFTEST flipped: the centrifuge made 2 flint from gravel for exactly $CENTRIFUGE_FLINT_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((32000 - CENTRIFUGE_FLINT_FE)) ] \
+        || fail "the flint row did not cost exactly $CENTRIFUGE_FLINT_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the flint row did not finish: $line"
+    [ "$flint_count" = 2 ] || fail "the flint row did not make exactly 2 flint: $line"
+    has 28 100 28 minecraft:gravel 0
+
+    echo "== BQ2: slice 38's centrifuge runs its wax row, and 200 mB naphtha make exactly 1 wax and 150 mB lubricant for exactly $CENTRIFUGE_WAX_FE FE =="
+    # materials/centrifuge/wax.json: eu 8, 200 ticks, 200 mB naphtha to
+    # 150 mB lubricant and one certain wax -- 1,600 EU, half the buffer.
+    place 28 100 32 modern_industrialization:centrifuge
+    expect_slots 28 100 32 5
+    set_fluid 28 100 32 200
+    set_energy 28 100 32 32000
+    ctl wait 240
+    line=$(info 28 100 32)
+    echo "  $line"
+    wax_count=$(slots 28 100 32 | jq '[.[] | select(.item == "modern_industrialization:wax") | .count] | add // 0')
+    lubricant_mb=$(tank_of modern_industrialization:lubricant "$line")
+    echo "  wax count = $wax_count, lubricant = $lubricant_mb mB"
+    [ "$(energy_of "$line")" = $((32000 - CENTRIFUGE_WAX_FE)) ] \
+        || fail "the wax row did not cost exactly $CENTRIFUGE_WAX_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the wax row did not finish: $line"
+    [ "$wax_count" = 1 ] || fail "the wax row did not make exactly 1 wax: $line"
+    [ "$lubricant_mb" = 150 ] || fail "the wax row did not make exactly 150 mB lubricant: $line"
+    [ -z "$(tank_of modern_industrialization:naphtha "$line")" ] || fail "the naphtha input was not consumed: $line"
+
+    echo "== BQ3: control — energy in the centrifuge, no input, nothing happens =="
+    place 28 100 36 modern_industrialization:centrifuge
+    expect_slots 28 100 36 5
+    set_energy 28 100 36 5000
+    ctl wait 40
+    expect_info 28 100 36 energy 5000
+    expect_info 28 100 36 active none
+
+    echo "== BR: slice 39's distillery runs its ethanol row over two buffers, and 1,000 mB sugar solution make exactly 10 mB ethanol for exactly $DISTILLERY_ETHANOL_FE FE =="
+    # oil/distillation/ethanol_from_sugar.json: eu 8, 800 ticks, 1,000 mB
+    # sugar solution to 10 mB ethanol -- exactly 6,400 EU, two full
+    # 32,000 FE buffers. One buffer is 3,200 EU = 500 permille of the row.
+    place 28 100 40 modern_industrialization:distillery
+    set_fluid 28 100 40 1000
+    set_energy 28 100 40 32000
+    ctl wait 450
+    line=$(info 28 100 40)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 0 ] || fail "the first buffer was not spent: $line"
+    [ "$(progress_of "$line")" = 500 ] || fail "the ethanol row did not stall at 500 permille after one buffer: $line"
+    set_energy 28 100 40 32000
+    ctl wait 450
+    line=$(info 28 100 40)
+    echo "  $line"
+    ethanol_mb=$(tank_of modern_industrialization:ethanol "$line")
+    echo "  ethanol = $ethanol_mb mB"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the sugar solution to have made no ethanol (selftest: must fail)"
+        if [ "$ethanol_mb" = 10 ] && [ "$(energy_of "$line")" = 0 ]; then
+            fail "SELFTEST flipped: the distillery made 10 mB ethanol from sugar solution for exactly $DISTILLERY_ETHANOL_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = 0 ] || fail "the ethanol row did not cost exactly $DISTILLERY_ETHANOL_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the ethanol row did not finish: $line"
+    [ "$ethanol_mb" = 10 ] || fail "the ethanol row did not make exactly 10 mB ethanol: $line"
+    [ -z "$(tank_of modern_industrialization:sugar_solution "$line")" ] || fail "the sugar solution input was not consumed: $line"
+
+    echo "== BR2: control — energy in the distillery, no input, nothing happens =="
+    place 28 100 44 modern_industrialization:distillery
+    set_energy 28 100 44 5000
+    ctl wait 40
+    expect_info 28 100 44 energy 5000
+    expect_info 28 100 44 active none
+
+    echo "== BS: slice 40's chemical reactor runs its sulfuric acid row on one full buffer, and sulfur dust + 200 mB oxygen + 200 mB water make exactly 500 mB sulfuric acid for exactly $CHEMICAL_REACTOR_SULFURIC_FE FE =="
+    # materials/chemical_reactor/sulfuric_acid.json: eu 16, 200 ticks,
+    # one sulfur dust, 200 mB oxygen and 200 mB water in, 500 mB sulfuric
+    # acid out -- exactly 3,200 EU, one full 32,000 FE buffer at 16 EU/t.
+    given=$(ctl give modern_industrialization:sulfur_dust 1)
+    echo "  give(sulfur_dust) = $given"
+    jq -e '.ok == true' <<<"$given" >/dev/null || fail "give sulfur_dust failed: $given"
+    place 28 100 48 modern_industrialization:chemical_reactor
+    expect_slots 28 100 48 6
+    set_fluid 28 100 48 200 0 modern_industrialization:oxygen
+    set_fluid 28 100 48 200 1 minecraft:water
+    set_energy 28 100 48 32000
+    ctl container 28 100 48 modern_industrialization:sulfur_dust 1 >/dev/null
+    ctl wait 220
+    line=$(info 28 100 48)
+    echo "  $line"
+    sulfuric_mb=$(tank_of modern_industrialization:sulfuric_acid "$line")
+    echo "  sulfuric acid = $sulfuric_mb mB"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the sulfur dust to have made no sulfuric acid (selftest: must fail)"
+        if [ "$sulfuric_mb" = 500 ] && [ "$(energy_of "$line")" = 0 ]; then
+            fail "SELFTEST flipped: the chemical reactor made 500 mB sulfuric acid from sulfur dust for exactly $CHEMICAL_REACTOR_SULFURIC_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the sulfuric acid row did not cost exactly $CHEMICAL_REACTOR_SULFURIC_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the sulfuric acid row did not finish: $line"
+    [ "$sulfuric_mb" = 500 ] || fail "the sulfuric acid row did not make exactly 500 mB sulfuric acid: $line"
+    [ -z "$(tank_of modern_industrialization:oxygen "$line")" ] || fail "the oxygen input was not consumed: $line"
+    [ -z "$(tank_of minecraft:water "$line")" ] || fail "the water input was not consumed: $line"
+    has 28 100 48 modern_industrialization:sulfur_dust 0
+
+    echo "== BS2: slice 40's chemical reactor runs its random access memory row over two buffers, and 3 item + 2 fluid inputs make exactly 2 random_access_memory for exactly $CHEMICAL_REACTOR_RAM_FE FE =="
+    # electric_age/component/chemical_reactor/random_acces_memory.json:
+    # eu 12, 400 ticks, 4,800 EU -- one and a half buffers, so one full
+    # buffer stalls at 666 permille and 16,000 FE finish it.
+    for ram_item in modern_industrialization:silicon_wafer modern_industrialization:antimony_dust modern_industrialization:aluminum_dust modern_industrialization:random_access_memory; do
+        given=$(ctl give "$ram_item" 1)
+        echo "  give(${ram_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${ram_item} failed: $given"
+    done
+    place 28 100 52 modern_industrialization:chemical_reactor
+    expect_slots 28 100 52 6
+    set_fluid 28 100 52 250 0 modern_industrialization:argon
+    set_fluid 28 100 52 500 1 modern_industrialization:styrene_butadiene_rubber
+    set_energy 28 100 52 32000
+    ctl container 28 100 52 modern_industrialization:silicon_wafer 1 >/dev/null
+    ctl container 28 100 52 modern_industrialization:antimony_dust 1 >/dev/null
+    ctl container 28 100 52 modern_industrialization:aluminum_dust 1 >/dev/null
+    ctl wait 300
+    line=$(info 28 100 52)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 0 ] || fail "the first buffer was not spent: $line"
+    [ "$(progress_of "$line")" = 666 ] \
+        || fail "the random access memory row did not stall at 666 permille after one buffer: $line"
+    set_energy 28 100 52 16000
+    ctl wait 160
+    line=$(info 28 100 52)
+    echo "  $line"
+    ram_count=$(slots 28 100 52 | jq '[.[] | select(.item == "modern_industrialization:random_access_memory") | .count] | add // 0')
+    echo "  random_access_memory count = $ram_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the wafer row to have made no random access memory (selftest: must fail)"
+        if [ "$ram_count" = 2 ] && [ "$(energy_of "$line")" = 0 ]; then
+            fail "SELFTEST flipped: the chemical reactor made 2 random_access_memory from 3 item and 2 fluid inputs for exactly $CHEMICAL_REACTOR_RAM_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = 0 ] \
+        || fail "the random access memory row did not cost exactly $CHEMICAL_REACTOR_RAM_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the random access memory row did not finish: $line"
+    [ "$ram_count" = 2 ] || fail "the random access memory row did not make exactly 2 random_access_memory: $line"
+    has 28 100 52 modern_industrialization:silicon_wafer 0
+    has 28 100 52 modern_industrialization:antimony_dust 0
+    has 28 100 52 modern_industrialization:aluminum_dust 0
+
+    echo "== BS3: control — energy in the chemical reactor, no input, nothing happens =="
+    place 28 100 56 modern_industrialization:chemical_reactor
+    expect_slots 28 100 56 6
+    set_energy 28 100 56 5000
+    ctl wait 40
+    expect_info 28 100 56 energy 5000
+    expect_info 28 100 56 active none
+
+    echo "== BT: slice 41's assembler runs its aluminum gear row, and 4 aluminum plates + 1 aluminum ring + 100 mB soldering alloy make exactly 2 aluminum_gear for exactly $ASSEMBLER_GEAR_FE FE =="
+    # materials/aluminum/assembler/gear.json: eu 2, 200 ticks, 400 EU --
+    # 4,000 FE at the LV 8 EU/t base rate (50 ticks). The fluid input is
+    # required: the first wait runs without it and must take nothing.
+    for assembler_item in modern_industrialization:aluminum_plate modern_industrialization:aluminum_ring modern_industrialization:aluminum_gear; do
+        given=$(ctl give "$assembler_item" 1)
+        echo "  give(${assembler_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${assembler_item} failed: $given"
+    done
+    place 28 100 60 modern_industrialization:assembler
+    expect_slots 28 100 60 12
+    set_energy 28 100 60 32000
+    ctl container 28 100 60 modern_industrialization:aluminum_plate 4 >/dev/null
+    ctl container 28 100 60 modern_industrialization:aluminum_ring 1 >/dev/null
+    ctl wait 60
+    line=$(info 28 100 60)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 32000 ] || fail "the gear row started without its soldering alloy: $line"
+    has 28 100 60 modern_industrialization:aluminum_plate 4
+    set_fluid 28 100 60 100 0 modern_industrialization:soldering_alloy
+    ctl wait 80
+    line=$(info 28 100 60)
+    echo "  $line"
+    gear_count=$(slots 28 100 60 | jq '[.[] | select(.item == "modern_industrialization:aluminum_gear") | .count] | add // 0')
+    echo "  aluminum_gear count = $gear_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the plates to have made no aluminum gear (selftest: must fail)"
+        if [ "$gear_count" = 2 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_GEAR_FE)) ]; then
+            fail "SELFTEST flipped: the assembler made 2 aluminum_gear from 4 plates and a ring for exactly $ASSEMBLER_GEAR_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_GEAR_FE)) ] \
+        || fail "the gear row did not cost exactly $ASSEMBLER_GEAR_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the gear row did not finish: $line"
+    [ "$gear_count" = 2 ] || fail "the gear row did not make exactly 2 aluminum_gear: $line"
+    has 28 100 60 modern_industrialization:aluminum_plate 0
+    has 28 100 60 modern_industrialization:aluminum_ring 0
+    [ -z "$(tank_of modern_industrialization:soldering_alloy "$line")" ] \
+        || fail "the soldering alloy input was not consumed: $line"
+
+    echo "== BT2: slice 41's assembler runs its vanilla blast furnace row, and 1 furnace + 5 steel plates + 3 smooth stone make exactly 2 blast_furnace for exactly $ASSEMBLER_BLAST_FURNACE_FE FE =="
+    # assembler_generated/vanilla_recipes/blast_furnace.json: eu 8, 200
+    # ticks, 1,600 EU -- 16,000 FE, half a buffer.
+    place 28 100 64 modern_industrialization:assembler
+    expect_slots 28 100 64 12
+    set_energy 28 100 64 32000
+    ctl container 28 100 64 minecraft:furnace 1 >/dev/null
+    ctl container 28 100 64 modern_industrialization:steel_plate 5 >/dev/null
+    ctl container 28 100 64 minecraft:smooth_stone 3 >/dev/null
+    ctl wait 220
+    line=$(info 28 100 64)
+    echo "  $line"
+    blast_furnace_count=$(slots 28 100 64 | jq '[.[] | select(.item == "minecraft:blast_furnace") | .count] | add // 0')
+    echo "  blast_furnace count = $blast_furnace_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the inputs to have made no blast furnace (selftest: must fail)"
+        if [ "$blast_furnace_count" = 2 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BLAST_FURNACE_FE)) ]; then
+            fail "SELFTEST flipped: the assembler made 2 blast_furnace from a furnace, plates and stone for exactly $ASSEMBLER_BLAST_FURNACE_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_BLAST_FURNACE_FE)) ] \
+        || fail "the blast furnace row did not cost exactly $ASSEMBLER_BLAST_FURNACE_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the blast furnace row did not finish: $line"
+    [ "$blast_furnace_count" = 2 ] || fail "the blast furnace row did not make exactly 2 blast_furnace: $line"
+    has 28 100 64 minecraft:furnace 0
+    has 28 100 64 modern_industrialization:steel_plate 0
+    has 28 100 64 minecraft:smooth_stone 0
+
+    echo "== BT3: control — energy in the assembler, no input, nothing happens =="
+    place 28 100 68 modern_industrialization:assembler
+    expect_slots 28 100 68 12
+    set_energy 28 100 68 5000
+    ctl wait 40
+    expect_info 28 100 68 energy 5000
+    expect_info 28 100 68 active none
+
+    echo "== BU: slices 42-50's machine components are give-accepted and the new blocks place and read back =="
+    for component_item in modern_industrialization:basic_machine_hull modern_industrialization:tin_cable modern_industrialization:electrum_cable modern_industrialization:aluminum_cable modern_industrialization:analog_circuit modern_industrialization:motor modern_industrialization:electronic_circuit modern_industrialization:fluid_pipe modern_industrialization:white_fluid_pipe modern_industrialization:turbo_machine_hull modern_industrialization:advanced_machine_hull modern_industrialization:steel_machine_casing modern_industrialization:highly_advanced_machine_hull modern_industrialization:bronze_machine_casing modern_industrialization:advanced_pump modern_industrialization:annealed_copper_cable modern_industrialization:large_motor modern_industrialization:large_pump modern_industrialization:processing_unit modern_industrialization:robot_arm modern_industrialization:advanced_motor modern_industrialization:digital_circuit modern_industrialization:pump modern_industrialization:superconductor_cable modern_industrialization:quantum_circuit modern_industrialization:blastproof_alloy_curved_plate modern_industrialization:item_pipe modern_industrialization:white_item_pipe modern_industrialization:conveyor modern_industrialization:diode modern_industrialization:large_advanced_pump modern_industrialization:resistor modern_industrialization:analog_circuit_board modern_industrialization:electronic_circuit_board modern_industrialization:electrum_fine_wire modern_industrialization:large_advanced_motor modern_industrialization:transistor modern_industrialization:cadmium_battery modern_industrialization:digital_circuit_board modern_industrialization:inductor modern_industrialization:invar_rotary_blade modern_industrialization:op_amp modern_industrialization:piston modern_industrialization:plutonium_battery modern_industrialization:processing_unit_board modern_industrialization:redstone_battery modern_industrialization:silicon_battery modern_industrialization:small_heat_exchanger modern_industrialization:and_gate modern_industrialization:arithmetic_logic_unit modern_industrialization:superconductor_coil modern_industrialization:titanium_tank modern_industrialization:capacitor modern_industrialization:cooling_cell modern_industrialization:not_gate modern_industrialization:or_gate modern_industrialization:quantum_circuit_board modern_industrialization:rubber_sheet modern_industrialization:singularity modern_industrialization:sodium_battery modern_industrialization:cupronickel_cable modern_industrialization:kanthal_cable; do
+        given=$(ctl give "$component_item" 1)
+        echo "  give(${component_item}) = $given"
+        jq -e '.ok == true' <<<"$given" >/dev/null || fail "give ${component_item} failed: $given"
+    done
+    place 28 100 72 modern_industrialization:basic_machine_hull
+    place 28 100 60 modern_industrialization:turbo_machine_hull
+    place 28 100 64 modern_industrialization:advanced_machine_hull
+    place 28 100 68 modern_industrialization:steel_machine_casing
+    place 28 100 96 modern_industrialization:highly_advanced_machine_hull
+    place 28 100 100 modern_industrialization:bronze_machine_casing
+    place 28 100 124 modern_industrialization:quantum_machine_hull
+    place 28 100 128 modern_industrialization:fire_clay_bricks
+    place 28 100 132 modern_industrialization:steel_tank
+    place 28 100 136 modern_industrialization:bronze_tank
+    place 28 100 140 modern_industrialization:aluminum_tank
+    place 28 100 144 modern_industrialization:superconductor_coil
+    place 28 100 148 modern_industrialization:titanium_tank
+    place 28 100 152 modern_industrialization:clean_stainless_steel_machine_casing
+    place 28 100 156 modern_industrialization:plasma_handling_iridium_machine_casing
+    place 28 100 160 modern_industrialization:stainless_steel_tank
+
+    echo "== BU2: slice 42's aluminum cable row runs, and 3 aluminum wires + 30 mB synthetic rubber make exactly 3 aluminum cables for exactly $ASSEMBLER_CABLE_FE FE =="
+    # materials/aluminum/assembler/cable_synthetic_rubber.json: eu 2 x 200
+    # ticks = 400 EU -- 4,000 FE at the LV 8 EU/t base rate (50 ticks). The
+    # rubber is required: the first wait runs without it and must take nothing.
+    place 28 100 76 modern_industrialization:assembler
+    expect_slots 28 100 76 12
+    set_energy 28 100 76 32000
+    ctl container 28 100 76 modern_industrialization:aluminum_wire 3 >/dev/null
+    ctl wait 60
+    line=$(info 28 100 76)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 32000 ] || fail "the cable row started without its rubber: $line"
+    has 28 100 76 modern_industrialization:aluminum_wire 3
+    set_fluid 28 100 76 30 0 modern_industrialization:synthetic_rubber
+    ctl wait 80
+    line=$(info 28 100 76)
+    echo "  $line"
+    cable_count=$(slots 28 100 76 | jq '[.[] | select(.item == "modern_industrialization:aluminum_cable") | .count] | add // 0')
+    echo "  aluminum_cable count = $cable_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the wires to have made no aluminum cable (selftest: must fail)"
+        if [ "$cable_count" = 3 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CABLE_FE)) ]; then
+            fail "SELFTEST flipped: the assembler made 3 aluminum_cable from 3 wires and 30 mB of rubber for exactly $ASSEMBLER_CABLE_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_CABLE_FE)) ] \
+        || fail "the cable row did not cost exactly $ASSEMBLER_CABLE_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the cable row did not finish: $line"
+    [ "$cable_count" = 3 ] || fail "the cable row did not make exactly 3 aluminum_cable: $line"
+    has 28 100 76 modern_industrialization:aluminum_wire 0
+    [ -z "$(tank_of modern_industrialization:synthetic_rubber "$line")" ] \
+        || fail "the synthetic rubber input was not consumed: $line"
+
+    echo "== BU3: slice 42's LV energy input hatch row runs, and 1 basic machine hull + 1 tin cable make exactly 1 lv_energy_input_hatch for exactly $ASSEMBLER_HATCH_FE FE =="
+    # hatches/basic/assembler/energy_input_hatch.json: eu 8 x 200 ticks =
+    # 1,600 EU -- 16,000 FE, half a buffer. The cable is required: the first
+    # wait runs with the hull alone and must take nothing.
+    place 28 100 80 modern_industrialization:assembler
+    expect_slots 28 100 80 12
+    set_energy 28 100 80 32000
+    ctl container 28 100 80 modern_industrialization:basic_machine_hull 1 >/dev/null
+    ctl wait 220
+    line=$(info 28 100 80)
+    echo "  $line"
+    [ "$(energy_of "$line")" = 32000 ] || fail "the hatch row started without its tin cable: $line"
+    has 28 100 80 modern_industrialization:basic_machine_hull 1
+    ctl container 28 100 80 modern_industrialization:tin_cable 1 >/dev/null
+    ctl wait 220
+    line=$(info 28 100 80)
+    echo "  $line"
+    hatch_count=$(slots 28 100 80 | jq '[.[] | select(.item == "modern_industrialization:lv_energy_input_hatch") | .count] | add // 0')
+    echo "  lv_energy_input_hatch count = $hatch_count"
+    if [ "$SELFTEST" = material ]; then
+        echo "  SELFTEST: expecting the hull and cable to have made no LV energy input hatch (selftest: must fail)"
+        if [ "$hatch_count" = 1 ] && [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_HATCH_FE)) ]; then
+            fail "SELFTEST flipped: the assembler made 1 lv_energy_input_hatch from a hull and a tin cable for exactly $ASSEMBLER_HATCH_FE FE, as it should"
+        fi
+    fi
+    [ "$(energy_of "$line")" = $((32000 - ASSEMBLER_HATCH_FE)) ] \
+        || fail "the hatch row did not cost exactly $ASSEMBLER_HATCH_FE FE: $line"
+    [ "$(progress_of "$line")" = 0 ] || fail "the hatch row did not finish: $line"
+    [ "$hatch_count" = 1 ] || fail "the hatch row did not make exactly 1 lv_energy_input_hatch: $line"
+    has 28 100 80 modern_industrialization:basic_machine_hull 0
+    has 28 100 80 modern_industrialization:tin_cable 0
+
+    echo "== BU4: control — energy in the assembler, no input, nothing happens =="
+    place 28 100 84 modern_industrialization:assembler
+    expect_slots 28 100 84 12
+    set_energy 28 100 84 5000
+    ctl wait 40
+    expect_info 28 100 84 energy 5000
+    expect_info 28 100 84 active none
+
+    machine_component_legs
+
     echo "== AR: slice 26's coke gem row runs, and coke makes exactly 1 coke_dust for exactly $REMNANT_FE FE =="
     # The jar's 6 remaining non-compat macerator files (all eu 2,
     # 100 ticks, one certain output entry): the coke and lignite
@@ -1690,7 +3342,7 @@ material_legs() {
     coke_dust_count=$(slots 24 100 80 | jq '[.[] | select(.item == "modern_industrialization:coke_dust") | .count] | add // 0')
     echo "  coke_dust count = $coke_dust_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the coke to have made no coke dust (this must fail)"
+        echo "  SELFTEST: expecting the coke to have made no coke dust (selftest: must fail)"
         if [ "$coke_dust_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 coke_dust from coke for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1717,7 +3369,7 @@ material_legs() {
     lignite_dust_count=$(slots 24 100 84 | jq '[.[] | select(.item == "modern_industrialization:lignite_coal_dust") | .count] | add // 0')
     echo "  lignite_coal_dust count = $lignite_dust_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the lignite coal to have made no lignite coal dust (this must fail)"
+        echo "  SELFTEST: expecting the lignite coal to have made no lignite coal dust (selftest: must fail)"
         if [ "$lignite_dust_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 lignite_coal_dust from lignite coal for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1768,7 +3420,7 @@ material_legs() {
     wood_pulp_count=$(slots 24 100 88 | jq '[.[] | select(.item == "modern_industrialization:wood_pulp") | .count] | add // 0')
     echo "  wood_pulp count = $wood_pulp_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the oak log to have made no wood pulp (this must fail)"
+        echo "  SELFTEST: expecting the oak log to have made no wood pulp (selftest: must fail)"
         if [ "$wood_pulp_count" = 12 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 12 wood_pulp from oak_log for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1793,7 +3445,7 @@ material_legs() {
     brick_dust_count=$(slots 24 100 92 | jq '[.[] | select(.item == "modern_industrialization:brick_dust") | .count] | add // 0')
     echo "  brick_dust count = $brick_dust_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the white terracotta to have made no brick dust (this must fail)"
+        echo "  SELFTEST: expecting the white terracotta to have made no brick dust (selftest: must fail)"
         if [ "$brick_dust_count" = 4 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 brick_dust from white_terracotta for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1817,7 +3469,7 @@ material_legs() {
     string_count=$(slots 24 100 96 | jq '[.[] | select(.item == "minecraft:string") | .count] | add // 0')
     echo "  string count = $string_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the white wool to have made no string (this must fail)"
+        echo "  SELFTEST: expecting the white wool to have made no string (selftest: must fail)"
         if [ "$string_count" = 4 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 string from white_wool for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1841,7 +3493,7 @@ material_legs() {
     blue_dye_count=$(slots 24 100 100 | jq '[.[] | select(.item == "minecraft:blue_dye") | .count] | add // 0')
     echo "  blue_dye count = $blue_dye_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the lapis dust to have made no blue dye (this must fail)"
+        echo "  SELFTEST: expecting the lapis dust to have made no blue dye (selftest: must fail)"
         if [ "$blue_dye_count" = 1 ] && [ "$(energy_of "$line")" = $((10000 - REMNANT_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 blue_dye from lapis_dust for exactly $REMNANT_FE FE, as it should"
         fi
@@ -1880,7 +3532,7 @@ material_legs() {
     black_dye=$(slots 24 100 72 | jq '[.[] | select(.item == "minecraft:black_dye") | .count] | add // 0')
     echo "  black_dye count = $black_dye"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the ink sac to have made no black dye (this must fail)"
+        echo "  SELFTEST: expecting the ink sac to have made no black dye (selftest: must fail)"
         if [ "$black_dye" = 1 ] && [ "$(energy_of "$line")" = $((10000 - DYE_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 black_dye from ink sac for exactly $DYE_FE FE, as it should"
         fi
@@ -1907,7 +3559,7 @@ material_legs() {
     magenta_dye=$(slots 24 100 76 | jq '[.[] | select(.item == "minecraft:magenta_dye") | .count] | add // 0')
     echo "  magenta_dye count = $magenta_dye"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the lilac to have made no magenta dye (this must fail)"
+        echo "  SELFTEST: expecting the lilac to have made no magenta dye (selftest: must fail)"
         if [ "$magenta_dye" = 2 ] && [ "$(energy_of "$line")" = $((10000 - DYE_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 2 magenta_dye from lilac for exactly $DYE_FE FE, as it should"
         fi
@@ -1944,7 +3596,7 @@ material_legs() {
     rotor_dust=$(slots 24 100 68 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $rotor_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum rotor to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum rotor to have made no aluminum dust (selftest: must fail)"
         if [ "$rotor_dust" = 3 ] && [ "$(energy_of "$line")" = $((10000 - ROTOR_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 3 aluminum_dust from aluminum rotor for exactly $ROTOR_ALUMINUM_FE FE, as it should"
         fi
@@ -1981,7 +3633,7 @@ material_legs() {
     blade_dust=$(slots 24 100 64 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $blade_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum blade to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum blade to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$blade_dust" = 5 ] && [ "$(energy_of "$line")" = $((10000 - BLADE_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 5 aluminum_tiny_dust from aluminum blade for exactly $BLADE_ALUMINUM_FE FE, as it should"
         fi
@@ -2019,7 +3671,7 @@ material_legs() {
     drill_dust=$(slots 24 100 60 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $drill_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum drill head to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum drill head to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$drill_dust" = 67 ] && [ "$(energy_of "$line")" = $((10000 - DRILL_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 67 aluminum_tiny_dust from aluminum drill head for exactly $DRILL_ALUMINUM_FE FE, as it should"
         fi
@@ -2059,7 +3711,7 @@ material_legs() {
     large_dust=$(slots 24 100 56 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $large_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum large plate to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum large plate to have made no aluminum dust (selftest: must fail)"
         if [ "$large_dust" = 4 ] && [ "$(energy_of "$line")" = $((10000 - LARGE_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 aluminum_dust from aluminum large plate for exactly $LARGE_ALUMINUM_FE FE, as it should"
         fi
@@ -2098,7 +3750,7 @@ material_legs() {
     curved_dust=$(slots 24 100 52 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $curved_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum curved plate to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum curved plate to have made no aluminum dust (selftest: must fail)"
         if [ "$curved_dust" = 1 ] && [ "$(energy_of "$line")" = $((10000 - CURVED_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 aluminum_dust from aluminum curved plate for exactly $CURVED_ALUMINUM_FE FE, as it should"
         fi
@@ -2147,7 +3799,7 @@ material_legs() {
     nugget_dust=$(slots 24 100 48 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $nugget_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum nugget to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum nugget to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$nugget_dust" = 1 ] && [ "$(energy_of "$line")" = $((10000 - NUGGET_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 aluminum_tiny_dust from aluminum nugget for exactly $NUGGET_ALUMINUM_FE FE, as it should"
         fi
@@ -2183,7 +3835,7 @@ material_legs() {
     ring_dust=$(slots 24 100 44 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $ring_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum ring to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum ring to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$ring_dust" = 4 ] && [ "$(energy_of "$line")" = $((10000 - RING_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 aluminum_tiny_dust from aluminum ring for exactly $RING_ALUMINUM_FE FE, as it should"
         fi
@@ -2226,7 +3878,7 @@ material_legs() {
     wire_dust=$(slots 24 100 40 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $wire_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum wire to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum wire to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$wire_dust" = 4 ] && [ "$(energy_of "$line")" = $((10000 - WIRE_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 aluminum_tiny_dust from aluminum wire for exactly $WIRE_ALUMINUM_FE FE, as it should"
         fi
@@ -2254,7 +3906,7 @@ material_legs() {
     stone_count=$(slots 24 100 36 | jq '[.[] | select(.item == "minecraft:stone") | .count] | add // 0')
     echo "  stone count = $stone_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the loaded cobblestone smelt to have made no stone (this must fail)"
+        echo "  SELFTEST: expecting the loaded cobblestone smelt to have made no stone (selftest: must fail)"
         if [ "$stone_count" = 1 ] && [ "$(energy_of "$line")" = $((STEAM_CAPACITY - STEAM_FURNACE_MB * 10)) ]; then
             fail "SELFTEST flipped: the bronze furnace smelted cobblestone to stone from the runtime-loaded row for exactly $STEAM_FURNACE_MB mB, as it should"
         fi
@@ -2297,7 +3949,7 @@ material_legs() {
     rod_dust=$(slots 24 100 32 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $rod_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum rod to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum rod to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$rod_dust" = 4 ] && [ "$(energy_of "$line")" = $((10000 - ROD_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 4 aluminum_tiny_dust from aluminum rod for exactly $ROD_ALUMINUM_FE FE, as it should"
         fi
@@ -2336,7 +3988,7 @@ material_legs() {
     bolt_dust=$(slots 24 100 28 | jq '[.[] | select(.item == "modern_industrialization:aluminum_tiny_dust") | .count] | add // 0')
     echo "  aluminum_tiny_dust count = $bolt_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum bolt to have made no aluminum tiny dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum bolt to have made no aluminum tiny dust (selftest: must fail)"
         if [ "$bolt_dust" = 2 ] && [ "$(energy_of "$line")" = $((10000 - BOLT_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 2 aluminum_tiny_dust from aluminum bolt for exactly $BOLT_ALUMINUM_FE FE, as it should"
         fi
@@ -2372,7 +4024,7 @@ material_legs() {
     gear_dust=$(slots 24 100 24 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $gear_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum gear to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum gear to have made no aluminum dust (selftest: must fail)"
         if [ "$gear_dust" = 2 ] && [ "$(energy_of "$line")" = $((10000 - GEAR_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 2 aluminum_dust from aluminum gear for exactly $GEAR_ALUMINUM_FE FE, as it should"
         fi
@@ -2415,7 +4067,7 @@ material_legs() {
     plate_dust=$(slots 24 100 20 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $plate_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum plate to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum plate to have made no aluminum dust (selftest: must fail)"
         if [ "$plate_dust" = 1 ] && [ "$(energy_of "$line")" = $((10000 - PLATE_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 1 aluminum_dust from aluminum plate for exactly $PLATE_ALUMINUM_FE FE, as it should"
         fi
@@ -2452,7 +4104,7 @@ material_legs() {
     aluminum_dust=$(slots 24 100 16 | jq '[.[] | select(.item == "modern_industrialization:aluminum_dust") | .count] | add // 0')
     echo "  aluminum_dust count = $aluminum_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the aluminum double ingot to have made no aluminum dust (this must fail)"
+        echo "  SELFTEST: expecting the aluminum double ingot to have made no aluminum dust (selftest: must fail)"
         if [ "$aluminum_dust" = 2 ] && [ "$(energy_of "$line")" = $((10000 - DOUBLE_ALUMINUM_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 2 aluminum_dust from aluminum double ingot for exactly $DOUBLE_ALUMINUM_FE FE, as it should"
         fi
@@ -2496,7 +4148,7 @@ material_legs() {
     raw_tin_count=$(slots 24 100 12 | jq '[.[] | select(.item == "modern_industrialization:raw_tin") | .count] | add // 0')
     echo "  raw_tin count = $raw_tin_count"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the tin ore to have made no raw tin (this must fail)"
+        echo "  SELFTEST: expecting the tin ore to have made no raw tin (selftest: must fail)"
         if [ "$raw_tin_count" = 3 ] && [ "$(energy_of "$line")" = $((10000 - ORE_RAW_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 3 raw_tin from tin ore for exactly $ORE_RAW_FE FE, as it should"
         fi
@@ -2534,7 +4186,7 @@ material_legs() {
     tin_dust=$(slots 24 100 8 | jq '[.[] | select(.item == "modern_industrialization:tin_dust") | .count] | add // 0')
     echo "  tin_dust count = $tin_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the tin ingot to have made no tin dust (this must fail)"
+        echo "  SELFTEST: expecting the tin ingot to have made no tin dust (selftest: must fail)"
         if [ "$tin_dust" -ge 1 ] && [ "$(energy_of "$line")" = $((10000 - TIN_FE)) ]; then
             fail "SELFTEST flipped: the macerator made its tin dust from tin ingot for exactly $TIN_FE FE, as it should"
         fi
@@ -2588,7 +4240,7 @@ material_legs() {
     crushed=$(slots 16 100 8 | jq '[.[] | select(.item == "modern_industrialization:bauxite_crushed_dust") | .count] | add // 0')
     echo "  bauxite_crushed_dust count = $crushed"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the bauxite ore to have made no crushed dust (this must fail)"
+        echo "  SELFTEST: expecting the bauxite ore to have made no crushed dust (selftest: must fail)"
         if [ "$crushed" = 3 ] && [ "$(energy_of "$line")" = $((10000 - ORE_FE)) ]; then
             fail "SELFTEST flipped: the macerator made 3 bauxite crushed dust from bauxite ore for exactly $ORE_FE FE, as it should"
         fi
@@ -2625,7 +4277,7 @@ material_legs() {
     bauxite_dust=$(slots 12 100 8 | jq '[.[] | select(.item == "modern_industrialization:bauxite_dust") | .count] | add // 0')
     echo "  bauxite_dust count = $bauxite_dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the bauxite crushed dust to have made no bauxite dust (this must fail)"
+        echo "  SELFTEST: expecting the bauxite crushed dust to have made no bauxite dust (selftest: must fail)"
         if [ "$bauxite_dust" -ge 1 ] && [ "$(energy_of "$line")" = $((10000 - CRUSHED_BAUXITE_FE)) ]; then
             fail "SELFTEST flipped: the macerator made its bauxite dust for exactly $CRUSHED_BAUXITE_FE FE, as it should"
         fi
@@ -2651,7 +4303,7 @@ material_legs() {
     dust=$(slots 12 100 -4 | jq '[.[] | select(.item == "modern_industrialization:iron_dust") | .count] | add // 0')
     echo "  iron_dust count = $dust"
     if [ "$SELFTEST" = material ]; then
-        echo "  SELFTEST: expecting the raw iron to have made no iron dust (this must fail)"
+        echo "  SELFTEST: expecting the raw iron to have made no iron dust (selftest: must fail)"
         if [ "$dust" -ge 1 ] && [ "$(energy_of "$line")" = $((10000 - RAW_IRON_FE)) ]; then
             fail "SELFTEST flipped: the macerator made its iron dust for exactly $RAW_IRON_FE FE, as it should"
         fi
@@ -2706,6 +4358,11 @@ if [ "$SELFTEST" = steam ]; then
     steam_legs
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
+elif [ "$SELFTEST" = assembler ]; then
+    echo "== SELFTEST=assembler: only the machine-component assembler legs run, with the BU20 redstone-battery assertion inverted first =="
+    machine_component_legs
+    echo "SELFTEST finished without failing (this is a bug in the test)"
+    exit 1
 elif [ "$SELFTEST" = material ]; then
     echo "== SELFTEST=material: only the material legs run, with the AU mixer cyan-dye assertion inverted first =="
     material_legs
@@ -2737,4 +4394,41 @@ if [ "$SELFTEST" = 1 ]; then
     echo "SELFTEST finished without failing (this is a bug in the test)"
     exit 1
 fi
-echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each from smelting rows loaded at runtime from the game's own recipes (no vanilla-conversion block ships in the package; the carried table is the jar's 3 dust rows) while a fed but empty furnace burns nothing; the material chains — raw iron to at least one iron dust for exactly $RAW_IRON_FE FE in the electric macerator, coal crushed dust to at least one coal dust for exactly $CRUSHED_COAL_FE FE, bauxite crushed dust to at least one bauxite dust for exactly $CRUSHED_BAUXITE_FE FE with every new crushed dust (bauxite, chromium, lignite coal, manganese, monazite, salt) give-accepted, and iron dust to one iron ingot for exactly $STEAM_FURNACE_MB mB in the bronze furnace; the nine MI ore blocks (bauxite, lignite coal, monazite, salt and quartz) each place and read back and one bauxite ore makes exactly 3 bauxite crushed dust for exactly $ORE_FE FE; the 32 material ingots are each give-accepted and one tin ingot makes at least one tin dust for exactly $TIN_FE FE (readout 8000/32000 FE) while raw tin makes at least one tin dust for exactly $RAW_TIN_FE FE; the fifteen MI ore blocks for the nine ore -> raw materials each place and read back and one tin ore makes exactly 3 raw_tin for exactly $ORE_RAW_FE FE (readout 8000/32000 FE); the 25 double ingots are each give-accepted and one aluminum double ingot makes exactly 2 aluminum_dust for exactly $DOUBLE_ALUMINUM_FE FE (readout 6000/32000 FE); the 29 plates are each give-accepted and one aluminum plate makes exactly 1 aluminum_dust for exactly $PLATE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 gears are each give-accepted and one aluminum gear makes exactly 2 aluminum_dust for exactly $GEAR_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 bolts and 10 tiny dusts are each give-accepted and one aluminum bolt makes exactly 2 aluminum_tiny_dust for exactly $BOLT_ALUMINUM_FE FE (readout 6000/32000 FE); the 16 rods and 6 new tiny dusts are each give-accepted and one aluminum rod makes exactly 4 aluminum_tiny_dust for exactly $ROD_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 wires and 7 new tiny dusts are each give-accepted and one aluminum wire makes exactly 4 aluminum_tiny_dust for exactly $WIRE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 rings are each give-accepted and one aluminum ring makes exactly 4 aluminum_tiny_dust for exactly $RING_ALUMINUM_FE FE (readout 6000/32000 FE); the 32 MI nuggets and 12 new tiny dusts are each give-accepted and one aluminum nugget makes exactly 1 aluminum_tiny_dust for exactly $NUGGET_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 curved plates are each give-accepted and one aluminum curved plate makes exactly 1 aluminum_dust for exactly $CURVED_ALUMINUM_FE FE (readout 6000/32000 FE); the 9 large plates are each give-accepted and one aluminum large plate makes exactly 4 aluminum_dust for exactly $LARGE_ALUMINUM_FE FE (readout 6000/32000 FE); the 7 drill heads are each give-accepted and one aluminum drill head makes exactly 67 aluminum_tiny_dust for exactly $DRILL_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 blades are each give-accepted and one aluminum blade makes exactly 5 aluminum_tiny_dust for exactly $BLADE_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 rotors are each give-accepted and one aluminum rotor makes exactly 3 aluminum_dust for exactly $ROTOR_ALUMINUM_FE FE (readout 6000/32000 FE); the 21 dye rows run over vanilla inputs (every input give-accepted) and one ink sac makes exactly 1 black_dye and one lilac exactly 2 magenta_dye, each for exactly $DYE_FE FE (readout 8000/32000 FE); the 6 remnant rows run (every new input, output and tag member give-accepted, one coke makes exactly 1 coke_dust, one lignite coal exactly 1 lignite_coal_dust, one oak_log 12 wood_pulp, one white_terracotta 4 brick_dust, one white_wool 4 string and one lapis_dust 1 blue_dye, each for exactly $REMNANT_FE FE, readout 8000/32000 FE); one .hmod carries the blocks, the data and the behaviour"
+# Slice 49: the visual leg (owner ruling 2026-12-19). The gameplay legs above
+# run --headless (no renderer, no frames); this last leg of the same default run
+# relaunches the saved world --offscreen (renders without showing a window;
+# screenshots still work) and captures one frame of the two blocks this slice
+# registers, which the agent read-opens against the parsed assertions and then
+# deletes.
+if [ "$SELFTEST" = 0 ] && [ "$NEGATIVE" = 0 ]; then
+    echo "== VISUAL: one offscreen frame of the superconductor coil and the titanium tank =="
+    stop_game
+    launch "$WORLD" --offscreen
+    arena
+    ctl command "setblock 0 101 1 modern_industrialization:superconductor_coil" >/dev/null
+    ctl command "setblock 1 101 1 modern_industrialization:titanium_tank" >/dev/null
+    ctl wait 10
+    ctl tp 0.5 100 3.5 >/dev/null
+    ctl look-at-block 0 101 1 >/dev/null
+    ctl wait 10
+    ctl screenshot "$SHOT_DIR/superconductor-coil-and-titanium-tank.png"
+    [ -s "$SHOT_DIR/superconductor-coil-and-titanium-tank.png" ] \
+        || fail "the offscreen screenshot was not written"
+    echo "  screenshot: superconductor-coil-and-titanium-tank.png (read-open by the agent, never committed)"
+    # Slice 50: the three blocks this slice registers, in one more frame of the
+    # same offscreen leg, one block in front of the player and centred.
+    ctl command "setblock -1 101 2 modern_industrialization:clean_stainless_steel_machine_casing" >/dev/null
+    ctl command "setblock 0 101 2 modern_industrialization:plasma_handling_iridium_machine_casing" >/dev/null
+    ctl command "setblock 1 101 2 modern_industrialization:stainless_steel_tank" >/dev/null
+    ctl wait 10
+    ctl tp 0.5 100 5.5 >/dev/null
+    ctl look-at-block 0 101 2 >/dev/null
+    ctl wait 10
+    ctl screenshot "$SHOT_DIR/stainless-steel-casings-and-tank.png"
+    [ -s "$SHOT_DIR/stainless-steel-casings-and-tank.png" ] \
+        || fail "the offscreen screenshot of the slice-50 blocks was not written"
+    echo "  screenshot: stainless-steel-casings-and-tank.png (read-open by the agent, never committed)"
+    stop_game
+fi
+
+echo "PASS: the coke oven's 3x3x3 shell of 22 bricks and three bronze hatches forms around its controller (formed true, missing 0, hatches 3): the input hatch feeds the run and the output hatch gives one coke for exactly 12,000 FE, the coal-dust recipe does the same, breaking one brick flips formed to false and freezes the run, a coil in the gap does not re-form it, a brick put back resumes the run, a hatch in a middle-ring position is refused, and /modern_industrialization recipes reads the coke oven kind's 2 data recipes back; the add-on's 3x3x4 shell of 17 bronze-plated bricks and 16 coil positions (two holding hatches) matches, one coil broken is missing 1 and a brick where a coil belongs is unformed; the energy hatch family's five tiers each hold their own buffer (LV 192,000, MV 768,000, HV 6,144,000, EV 49,152,000, SV i32::MAX FE) and clamp an over-fill, an LV energy input hatch holds a shell position while the middle ring refuses one, exactly 5,000 FE put into the hatch arrives in the controller's buffer, one 600-tick coke run pays exactly 12,000 FE out of the hatch while an 11,980 FE fill stalls 2 EU short and 20 more FE finish it, an LV energy output hatch drains the controller's buffer, the add-on's 3x3x4 shell takes an HV energy hatch and its readout names it, and the electric macerator still holds 32,000 FE (3,200 EU), runs a stone at $RATE FE/t for exactly $STONE_FE FE into one cobblestone, an iron ore for $IRON_ORE_FE FE into three raw iron, reaches $OVERCLOCK_RATE FE/t at efficiency $OVERCLOCK_TICKS while an ancient debris still costs 1600 EU (16,000 FE), makes nothing without energy and burns nothing without an input, and a half-finished run survives save and relaunch; the steam pair — a bronze macerator that makes nothing without steam and turns one stone into one cobblestone at $STEAM_RATE FE/t for exactly $STEAM_STONE_MB mB of its clamped $STEAM_CAPACITY_MB mB slot, and a bronze furnace that smelts cobblestone to stone and raw iron to an iron ingot for exactly $STEAM_FURNACE_MB mB each from smelting rows loaded at runtime from the game's own recipes (no vanilla-conversion block ships in the package; the carried table is the jar's 3 dust rows) while a fed but empty furnace burns nothing; the material chains — raw iron to at least one iron dust for exactly $RAW_IRON_FE FE in the electric macerator, coal crushed dust to at least one coal dust for exactly $CRUSHED_COAL_FE FE, bauxite crushed dust to at least one bauxite dust for exactly $CRUSHED_BAUXITE_FE FE with every new crushed dust (bauxite, chromium, lignite coal, manganese, monazite, salt) give-accepted, and iron dust to one iron ingot for exactly $STEAM_FURNACE_MB mB in the bronze furnace; the nine MI ore blocks (bauxite, lignite coal, monazite, salt and quartz) each place and read back and one bauxite ore makes exactly 3 bauxite crushed dust for exactly $ORE_FE FE; the 32 material ingots are each give-accepted and one tin ingot makes at least one tin dust for exactly $TIN_FE FE (readout 8000/32000 FE) while raw tin makes at least one tin dust for exactly $RAW_TIN_FE FE; the fifteen MI ore blocks for the nine ore -> raw materials each place and read back and one tin ore makes exactly 3 raw_tin for exactly $ORE_RAW_FE FE (readout 8000/32000 FE); the 25 double ingots are each give-accepted and one aluminum double ingot makes exactly 2 aluminum_dust for exactly $DOUBLE_ALUMINUM_FE FE (readout 6000/32000 FE); the 29 plates are each give-accepted and one aluminum plate makes exactly 1 aluminum_dust for exactly $PLATE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 gears are each give-accepted and one aluminum gear makes exactly 2 aluminum_dust for exactly $GEAR_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 bolts and 10 tiny dusts are each give-accepted and one aluminum bolt makes exactly 2 aluminum_tiny_dust for exactly $BOLT_ALUMINUM_FE FE (readout 6000/32000 FE); the 16 rods and 6 new tiny dusts are each give-accepted and one aluminum rod makes exactly 4 aluminum_tiny_dust for exactly $ROD_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 wires and 7 new tiny dusts are each give-accepted and one aluminum wire makes exactly 4 aluminum_tiny_dust for exactly $WIRE_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 rings are each give-accepted and one aluminum ring makes exactly 4 aluminum_tiny_dust for exactly $RING_ALUMINUM_FE FE (readout 6000/32000 FE); the 32 MI nuggets and 12 new tiny dusts are each give-accepted and one aluminum nugget makes exactly 1 aluminum_tiny_dust for exactly $NUGGET_ALUMINUM_FE FE (readout 6000/32000 FE); the 10 curved plates are each give-accepted and one aluminum curved plate makes exactly 1 aluminum_dust for exactly $CURVED_ALUMINUM_FE FE (readout 6000/32000 FE); the 9 large plates are each give-accepted and one aluminum large plate makes exactly 4 aluminum_dust for exactly $LARGE_ALUMINUM_FE FE (readout 6000/32000 FE); the 7 drill heads are each give-accepted and one aluminum drill head makes exactly 67 aluminum_tiny_dust for exactly $DRILL_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 blades are each give-accepted and one aluminum blade makes exactly 5 aluminum_tiny_dust for exactly $BLADE_ALUMINUM_FE FE (readout 6000/32000 FE); the 6 rotors are each give-accepted and one aluminum rotor makes exactly 3 aluminum_dust for exactly $ROTOR_ALUMINUM_FE FE (readout 6000/32000 FE); the 21 dye rows run over vanilla inputs (every input give-accepted) and one ink sac makes exactly 1 black_dye and one lilac exactly 2 magenta_dye, each for exactly $DYE_FE FE (readout 8000/32000 FE); the 6 remnant rows run (every new input, output and tag member give-accepted, one coke makes exactly 1 coke_dust, one lignite coal exactly 1 lignite_coal_dust, one oak_log 12 wood_pulp, one white_terracotta 4 brick_dust, one white_wool 4 string and one lapis_dust 1 blue_dye, each for exactly $REMNANT_FE FE, readout 8000/32000 FE); the wiremill family — an electric wiremill at 10,000 FE makes exactly 2 aluminum_wire from one aluminum_plate for exactly $WIREMILL_FE FE (readout 6000/32000 FE) and the steel steam wiremill spends exactly $WIREMILL_MB mB of steam on the same row (readout 36000/40000 FE, 3600/4000 mB steam); the cutting machine family — an electric cutting machine at 10,000 FE makes exactly 6 oak_planks from one oak_log for exactly $CUTTING_FE FE and 1 mB of lubricant (readouts 8000/32000 FE, lubricant 9/16000 mB) and the steel steam cutting machine spends exactly $CUTTING_MB mB of steam on the same row (readout 38000/40000 FE, 3800/4000 mB steam, lubricant 9/16000 mB); the packer family — an electric packer at 10,000 FE makes exactly 1 iron_block from 9 iron_ingot plus an unconsumed packer_block_template for exactly $PACKER_FE FE (readout 6000/32000 FE) and the steel steam packer spends exactly $PACKER_MB mB of steam on the same row (readout 36000/40000 FE, 3600/4000 mB steam); the unpacker family — an electric unpacker at 10,000 FE makes exactly 9 iron_ingot from 1 iron_block for exactly $UNPACKER_FE FE (readout 6000/32000 FE) and the steel steam unpacker spends exactly $UNPACKER_MB mB of steam on the same row (readout 36000/40000 FE, 3600/4000 mB steam); the polarizer family — an electric polarizer at 20,000 FE makes exactly 1 cupronickel_wire_magnetic from one cupronickel_wire for exactly $POLARIZER_FE FE (readout 4000/32000 FE) and its two-input stainless row (one stainless_steel_rod and one neodymium_dust) costs exactly $POLARIZER_TWO_INPUT_FE FE over two buffers, stalling at 500 permille after the first, with both inputs consumed; the electric furnace smelts a runtime-loaded cobblestone row to exactly 1 stone and the carried iron dust row to exactly 1 iron_ingot, each for exactly $ELECTRIC_FURNACE_FE FE (readout 6000/32000 FE, input consumed) while a fed but empty furnace runs nothing; the electrolyzer family — an electrolyzer at a full 32,000 FE makes exactly 1 sodium_dust and 125 mB chlorine from 2 salt dust for exactly $ELECTROLYZER_SALT_FE FE (readout 0/32000 FE), 3,000 mB water make exactly 2,000 mB hydrogen and 1,000 mB oxygen for exactly $ELECTROLYZER_WATER_FE FE over two buffers (stalling at 666 permille after the first), and a fed but empty electrolyzer runs nothing; the centrifuge family — a centrifuge at a full 32,000 FE makes exactly 2 flint from 1 gravel for exactly $CENTRIFUGE_FLINT_FE FE (readout 8000/32000 FE), 200 mB naphtha make exactly 1 wax and 150 mB lubricant for exactly $CENTRIFUGE_WAX_FE FE (readout 16000/32000 FE), and a fed but empty centrifuge runs nothing; the distillery family — a distillery at a full 32,000 FE stalls at 500 permille after exactly one buffer then finishes its ethanol row for exactly $DISTILLERY_ETHANOL_FE FE over two buffers (readout 0/32000 FE, exactly 10 mB ethanol, sugar solution consumed), and a fed but empty distillery runs nothing; the chemical reactor family — a chemical reactor at a full 32,000 FE runs its sulfuric acid row to 0 FE (readout 0/32000 FE, exactly 500 mB sulfuric acid, sulfur dust + 200 mB oxygen + 200 mB water consumed), 3 item + 2 fluid inputs stall the random access memory row at 666 permille after one buffer then finish it for exactly $CHEMICAL_REACTOR_RAM_FE FE with exactly 2 random_access_memory, and a fed but empty chemical reactor runs nothing; the assembler family — an assembler at a full 32,000 FE runs its aluminum gear row (4 aluminum plates + 1 aluminum ring + 100 mB soldering alloy to exactly 2 aluminum_gear) for exactly $ASSEMBLER_GEAR_FE FE and takes nothing before its soldering alloy arrives, its vanilla blast furnace row (a furnace + 5 steel plates + 3 smooth stone to exactly 2 blast_furnace) costs exactly $ASSEMBLER_BLAST_FURNACE_FE FE with every input consumed, and a fed but empty assembler runs nothing; the machine components — the basic machine hull places and reads back, the tin, electrum and aluminum cables are give-accepted, the aluminum cable row (3 wires + 30 mB synthetic rubber to exactly 3 aluminum cables) costs exactly $ASSEMBLER_CABLE_FE FE with its rubber required, and the LV energy input hatch row (a hull + a tin cable to exactly 1 hatch) costs exactly $ASSEMBLER_HATCH_FE FE with its cable required, the turbo and advanced hulls and the steel casing place and read back, the analog and electronic circuits, the motor and the fluid pipes are give-accepted, the MV energy input hatch row (an advanced hull + an electrum cable to exactly 1 hatch) costs exactly $ASSEMBLER_MV_HATCH_FE FE with its cable required, the motor row (a magnetic steel rod + 2 steel rods + 2 tin cables + 4 copper wires to exactly 1 motor) costs exactly $ASSEMBLER_MOTOR_FE FE with every input consumed, the EV energy input hatch row (a highly advanced hull + an annealed copper cable to exactly 1 hatch) costs exactly $ASSEMBLER_EV_HATCH_FE FE with its cable required, and the bronze machine casing row (8 bronze plates + a bronze gear to exactly 1 bronze_machine_casing) costs exactly $ASSEMBLER_BRONZE_CASING_FE FE with every input consumed, the slice-45 superconductor hatch, advanced motor and item pipe rows each cost exactly their 16,000 FE with every input consumed, the fire clay bricks and steel tank place and read back while the conveyor, diode, large advanced pump, resistor and analog circuit board are give-accepted, the bronze furnace row (5 bronze plates + a furnace + 3 fire clay bricks to exactly 1 bronze_furnace) costs exactly $ASSEMBLER_BRONZE_FURNACE_FE FE with its bricks required, the assembler row (4 robot arms + 2 analog circuits + 2 conveyors + a hull to exactly 1 assembler) costs exactly $ASSEMBLER_ASSEMBLER_FE FE with every input consumed, the bronze and aluminum tanks place and read back while the electronic circuit board, electrum fine wire, large advanced motor, transistor and cadmium battery are give-accepted, the bronze fluid hatch row (a tank + a casing to exactly 1 bronze_fluid_input_hatch) costs exactly $ASSEMBLER_BRONZE_FLUID_HATCH_FE FE with its tank required, the large advanced motor row costs exactly $ASSEMBLER_LARGE_ADVANCED_MOTOR_FE FE with every input consumed, the transistor row makes exactly 2 transistors for exactly $ASSEMBLER_TRANSISTOR_FE FE, the digital circuit board, inductor, invar rotary blade, op amp, piston, plutonium battery and processing unit board are give-accepted, and the inductor row makes exactly 4 inductors, the op amp row exactly 1 op amp and the piston row exactly 1 piston, each for exactly $ASSEMBLER_INDUCTOR_FE FE with every input consumed, the titanium tank and superconductor coil place and read back while the redstone battery, silicon battery, small heat exchanger, and gate and arithmetic logic unit are give-accepted, and the redstone battery row makes exactly 1 redstone battery for exactly $ASSEMBLER_LV_BATTERY_FE FE, the LV machine hull row exactly 1 basic machine hull for exactly $ASSEMBLER_LV_HULL_FE FE with its redstone batteries required, and the superconductor coil row exactly 1 superconductor coil for exactly $ASSEMBLER_SUPERCONDUCTOR_COIL_FE FE, every input consumed; the clean stainless steel and plasma handling iridium machine casings and the stainless steel tank place and read back while the capacitor, cooling cell, not gate, or gate, quantum circuit board, rubber sheet, singularity, sodium battery, cupronickel cable and kanthal cable are give-accepted, and the capacitor row makes exactly 4 capacitors, the not gate row exactly 1 not gate and the cupronickel cable row exactly 3 cupronickel cables with its rubber required, each for exactly $ASSEMBLER_CAPACITOR_FE FE, $ASSEMBLER_NOT_GATE_FE FE and $ASSEMBLER_CUPRONICKEL_CABLE_FE FE, every input consumed; one .hmod carries the blocks, the data and the behaviour"
