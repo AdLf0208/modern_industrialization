@@ -9,7 +9,7 @@ set and the material recipes over vanilla items), so nothing is dropped when the
 content loads. Tag inputs (`#c:ingots/iron`) are resolved to the vanilla items
 the tag holds in this pack; the tag is recorded in the row's comment.
 
-Usage: python3 tools/carry_recipes.py [--jar PATH] [--mixer | --compressor [--check]]
+Usage: python3 tools/carry_recipes.py [--jar PATH] [--mixer | --compressor | --assembler [--check]]
 
 The default output is the macerator table (`RECIPES`). `--mixer` prints the
 electric mixer's dye table (`MIXER_RECIPES`, slice 27) instead, from the
@@ -884,6 +884,445 @@ COMPRESSOR_SELECTED = [
     ("vanilla_recipes/compressor/string_to_wool.json", "string_to_wool"),
 ]
 
+
+# Slice 31: the jar's wiremill-type files (`type ==
+# modern_industrialization:wiremill`, 13 files counted directly from the
+# jar). 10 carry: one c:plates/<mat> in, exactly 2 <mat>_wire certain out,
+# eu 2 with the jar durations (100/200/400). The 3 fine-wire files stay
+# blocked per item (outputs not registered): copper_fine_wire (copper
+# wiremill/fine_wire.json), electrum_fine_wire (electrum
+# wiremill/fine_wire.json), platinum_fine_wire (platinum
+# wiremill/fine_wire.json).
+WIREMILL_SELECTED = [
+    ("materials/aluminum/wiremill/wire.json", "aluminum_plate_to_aluminum_wire"),
+    ("materials/annealed_copper/wiremill/wire.json", "annealed_copper_plate_to_annealed_copper_wire"),
+    ("materials/copper/wiremill/wire.json", "copper_plate_to_copper_wire"),
+    ("materials/cupronickel/wiremill/wire.json", "cupronickel_plate_to_cupronickel_wire"),
+    ("materials/electrum/wiremill/wire.json", "electrum_plate_to_electrum_wire"),
+    ("materials/kanthal/wiremill/wire.json", "kanthal_plate_to_kanthal_wire"),
+    ("materials/platinum/wiremill/wire.json", "platinum_plate_to_platinum_wire"),
+    ("materials/silver/wiremill/wire.json", "silver_plate_to_silver_wire"),
+    ("materials/superconductor/wiremill/wire.json", "superconductor_plate_to_superconductor_wire"),
+    ("materials/tin/wiremill/wire.json", "tin_plate_to_tin_wire"),
+]
+
+
+# Slice 32: the jar's cutting-machine-type files (`type ==
+# modern_industrialization:cutting_machine`, 113 files counted directly
+# from the jar; every file is 1 item in / 1 item out / 1 mB lubricant in).
+# 111 carry (gate in notes.md slice 32); the create compat row and the
+# silicon wafer row stay blocked per item. Recipe ids derive from the
+# concrete input item to the output item, tag-expanded per member.
+CUTTING_SELECTED = [
+    "cutting_machine/planks/acacia.json",
+    "cutting_machine/planks/birch.json",
+    "cutting_machine/planks/cherry.json",
+    "cutting_machine/planks/crimson.json",
+    "cutting_machine/planks/dark_oak.json",
+    "cutting_machine/planks/jungle.json",
+    "cutting_machine/planks/mangrove.json",
+    "cutting_machine/planks/oak.json",
+    "cutting_machine/planks/spruce.json",
+    "cutting_machine/planks/warped.json",
+    "cutting_machine/slabs/acacia.json",
+    "cutting_machine/slabs/birch.json",
+    "cutting_machine/slabs/cherry.json",
+    "cutting_machine/slabs/crimson.json",
+    "cutting_machine/slabs/dark_oak.json",
+    "cutting_machine/slabs/jungle.json",
+    "cutting_machine/slabs/mangrove.json",
+    "cutting_machine/slabs/oak.json",
+    "cutting_machine/slabs/spruce.json",
+    "cutting_machine/slabs/warped.json",
+    "cutting_machine/stripped/acacia.json",
+    "cutting_machine/stripped/birch.json",
+    "cutting_machine/stripped/cherry.json",
+    "cutting_machine/stripped/crimson.json",
+    "cutting_machine/stripped/dark_oak.json",
+    "cutting_machine/stripped/jungle.json",
+    "cutting_machine/stripped/mangrove.json",
+    "cutting_machine/stripped/oak.json",
+    "cutting_machine/stripped/spruce.json",
+    "cutting_machine/stripped/warped.json",
+    "cutting_machine/stripped_wood/acacia.json",
+    "cutting_machine/stripped_wood/birch.json",
+    "cutting_machine/stripped_wood/cherry.json",
+    "cutting_machine/stripped_wood/crimson.json",
+    "cutting_machine/stripped_wood/dark_oak.json",
+    "cutting_machine/stripped_wood/jungle.json",
+    "cutting_machine/stripped_wood/mangrove.json",
+    "cutting_machine/stripped_wood/oak.json",
+    "cutting_machine/stripped_wood/spruce.json",
+    "cutting_machine/stripped_wood/warped.json",
+    "dyes/black/cutting_machine/carpet.json",
+    "dyes/black/cutting_machine/glass_pane.json",
+    "dyes/blue/cutting_machine/carpet.json",
+    "dyes/blue/cutting_machine/glass_pane.json",
+    "dyes/brown/cutting_machine/carpet.json",
+    "dyes/brown/cutting_machine/glass_pane.json",
+    "dyes/cyan/cutting_machine/carpet.json",
+    "dyes/cyan/cutting_machine/glass_pane.json",
+    "dyes/gray/cutting_machine/carpet.json",
+    "dyes/gray/cutting_machine/glass_pane.json",
+    "dyes/green/cutting_machine/carpet.json",
+    "dyes/green/cutting_machine/glass_pane.json",
+    "dyes/light_blue/cutting_machine/carpet.json",
+    "dyes/light_blue/cutting_machine/glass_pane.json",
+    "dyes/light_gray/cutting_machine/carpet.json",
+    "dyes/light_gray/cutting_machine/glass_pane.json",
+    "dyes/lime/cutting_machine/carpet.json",
+    "dyes/lime/cutting_machine/glass_pane.json",
+    "dyes/magenta/cutting_machine/carpet.json",
+    "dyes/magenta/cutting_machine/glass_pane.json",
+    "dyes/orange/cutting_machine/carpet.json",
+    "dyes/orange/cutting_machine/glass_pane.json",
+    "dyes/pink/cutting_machine/carpet.json",
+    "dyes/pink/cutting_machine/glass_pane.json",
+    "dyes/purple/cutting_machine/carpet.json",
+    "dyes/purple/cutting_machine/glass_pane.json",
+    "dyes/red/cutting_machine/carpet.json",
+    "dyes/red/cutting_machine/glass_pane.json",
+    "dyes/white/cutting_machine/carpet.json",
+    "dyes/white/cutting_machine/glass_pane.json",
+    "dyes/yellow/cutting_machine/carpet.json",
+    "dyes/yellow/cutting_machine/glass_pane.json",
+    "materials/aluminum/cutting_machine/double_ingot.json",
+    "materials/aluminum/cutting_machine/main.json",
+    "materials/aluminum/cutting_machine/rod.json",
+    "materials/bronze/cutting_machine/double_ingot.json",
+    "materials/bronze/cutting_machine/main.json",
+    "materials/bronze/cutting_machine/rod.json",
+    "materials/cadmium/cutting_machine/double_ingot.json",
+    "materials/cadmium/cutting_machine/main.json",
+    "materials/copper/cutting_machine/double_ingot.json",
+    "materials/copper/cutting_machine/main.json",
+    "materials/copper/cutting_machine/rod.json",
+    "materials/gold/cutting_machine/double_ingot.json",
+    "materials/gold/cutting_machine/main.json",
+    "materials/gold/cutting_machine/rod.json",
+    "materials/he_mox/cutting_machine/main.json",
+    "materials/he_uranium/cutting_machine/main.json",
+    "materials/invar/cutting_machine/double_ingot.json",
+    "materials/invar/cutting_machine/main.json",
+    "materials/invar/cutting_machine/rod.json",
+    "materials/iron/cutting_machine/double_ingot.json",
+    "materials/iron/cutting_machine/main.json",
+    "materials/iron/cutting_machine/rod.json",
+    "materials/le_mox/cutting_machine/main.json",
+    "materials/le_uranium/cutting_machine/main.json",
+    "materials/stainless_steel/cutting_machine/double_ingot.json",
+    "materials/stainless_steel/cutting_machine/main.json",
+    "materials/stainless_steel/cutting_machine/rod.json",
+    "materials/steel/cutting_machine/double_ingot.json",
+    "materials/steel/cutting_machine/main.json",
+    "materials/steel/cutting_machine/rod.json",
+    "materials/tin/cutting_machine/double_ingot.json",
+    "materials/tin/cutting_machine/main.json",
+    "materials/tin/cutting_machine/rod.json",
+    "materials/titanium/cutting_machine/double_ingot.json",
+    "materials/titanium/cutting_machine/main.json",
+    "materials/titanium/cutting_machine/rod.json",
+    "materials/uranium/cutting_machine/main.json",
+    "vanilla_recipes/cutting_machine/glass_panes.json",
+    "vanilla_recipes/cutting_machine/sticks.json",
+]
+
+
+# Slice 33: the jar's packer-type files (`type ==
+# modern_industrialization:packer`, 290 files counted directly from the
+# jar — FINDINGS/brief cited 295, an overcount of 5). Selected rows
+# have every input concrete-or-tag-resolved to a registered item
+# (the two packer template catalysts are registered by
+# gen_packers.py), a registered output, eu 2 and no conditions;
+# inputs expand over tag members (cartesian). Blocked families stay
+# blocked per item: create compat rows, the eu-1000000 quantum
+# upgrades, <mat>_block and MI cable outputs, fuel rods,
+# steel_upgrade rows, wheat/wax and blastproof_alloy rows.
+PACKER_SELECTED = [
+    "materials/aluminum/packer/blade.json",
+    "materials/aluminum/packer/double_ingot.json",
+    "materials/aluminum/packer/dust.json",
+    "materials/aluminum/packer/ingot.json",
+    "materials/aluminum/packer/large_plate.json",
+    "materials/annealed_copper/packer/double_ingot.json",
+    "materials/annealed_copper/packer/dust.json",
+    "materials/annealed_copper/packer/ingot.json",
+    "materials/antimony/packer/dust.json",
+    "materials/antimony/packer/ingot.json",
+    "materials/battery_alloy/packer/double_ingot.json",
+    "materials/battery_alloy/packer/dust.json",
+    "materials/battery_alloy/packer/ingot.json",
+    "materials/beryllium/packer/double_ingot.json",
+    "materials/beryllium/packer/dust.json",
+    "materials/beryllium/packer/ingot.json",
+    "materials/bronze/packer/blade.json",
+    "materials/bronze/packer/double_ingot.json",
+    "materials/bronze/packer/dust.json",
+    "materials/bronze/packer/ingot.json",
+    "materials/cadmium/packer/double_ingot.json",
+    "materials/cadmium/packer/dust.json",
+    "materials/carbon/packer/large_plate.json",
+    "materials/chromium/packer/double_ingot.json",
+    "materials/chromium/packer/dust.json",
+    "materials/chromium/packer/ingot.json",
+    "materials/coal/packer/block.json",
+    "materials/copper/packer/blade.json",
+    "materials/copper/packer/block.json",
+    "materials/copper/packer/double_ingot.json",
+    "materials/copper/packer/dust.json",
+    "materials/copper/packer/ingot.json",
+    "materials/copper/packer/raw_metal_block.json",
+    "materials/cupronickel/packer/double_ingot.json",
+    "materials/cupronickel/packer/dust.json",
+    "materials/cupronickel/packer/ingot.json",
+    "materials/diamond/packer/block.json",
+    "materials/diamond/packer/large_plate.json",
+    "materials/electrum/packer/double_ingot.json",
+    "materials/electrum/packer/dust.json",
+    "materials/electrum/packer/ingot.json",
+    "materials/emerald/packer/block.json",
+    "materials/gold/packer/block.json",
+    "materials/gold/packer/double_ingot.json",
+    "materials/gold/packer/dust.json",
+    "materials/gold/packer/ingot.json",
+    "materials/gold/packer/raw_metal_block.json",
+    "materials/he_mox/packer/dust.json",
+    "materials/he_mox/packer/ingot.json",
+    "materials/he_uranium/packer/dust.json",
+    "materials/he_uranium/packer/ingot.json",
+    "materials/invar/packer/double_ingot.json",
+    "materials/invar/packer/dust.json",
+    "materials/invar/packer/ingot.json",
+    "materials/invar/packer/large_plate.json",
+    "materials/iridium/packer/dust.json",
+    "materials/iridium/packer/ingot.json",
+    "materials/iron/packer/block.json",
+    "materials/iron/packer/double_ingot.json",
+    "materials/iron/packer/dust.json",
+    "materials/iron/packer/ingot.json",
+    "materials/iron/packer/large_plate.json",
+    "materials/iron/packer/raw_metal_block.json",
+    "materials/kanthal/packer/double_ingot.json",
+    "materials/kanthal/packer/dust.json",
+    "materials/kanthal/packer/ingot.json",
+    "materials/lapis/packer/block.json",
+    "materials/le_mox/packer/dust.json",
+    "materials/le_mox/packer/ingot.json",
+    "materials/le_uranium/packer/dust.json",
+    "materials/le_uranium/packer/ingot.json",
+    "materials/lead/packer/double_ingot.json",
+    "materials/lead/packer/dust.json",
+    "materials/lead/packer/ingot.json",
+    "materials/nickel/packer/double_ingot.json",
+    "materials/nickel/packer/dust.json",
+    "materials/nickel/packer/ingot.json",
+    "materials/platinum/packer/double_ingot.json",
+    "materials/platinum/packer/dust.json",
+    "materials/platinum/packer/ingot.json",
+    "materials/plutonium/packer/dust.json",
+    "materials/plutonium/packer/ingot.json",
+    "materials/redstone/packer/block.json",
+    "materials/silicon/packer/double_ingot.json",
+    "materials/silicon/packer/dust.json",
+    "materials/silicon/packer/ingot.json",
+    "materials/silver/packer/double_ingot.json",
+    "materials/silver/packer/dust.json",
+    "materials/silver/packer/ingot.json",
+    "materials/stainless_steel/packer/blade.json",
+    "materials/stainless_steel/packer/double_ingot.json",
+    "materials/stainless_steel/packer/dust.json",
+    "materials/stainless_steel/packer/ingot.json",
+    "materials/stainless_steel/packer/large_plate.json",
+    "materials/steel/packer/double_ingot.json",
+    "materials/steel/packer/dust.json",
+    "materials/steel/packer/ingot.json",
+    "materials/steel/packer/large_plate.json",
+    "materials/superconductor/packer/double_ingot.json",
+    "materials/superconductor/packer/dust.json",
+    "materials/superconductor/packer/ingot.json",
+    "materials/tin/packer/blade.json",
+    "materials/tin/packer/double_ingot.json",
+    "materials/tin/packer/dust.json",
+    "materials/tin/packer/ingot.json",
+    "materials/titanium/packer/blade.json",
+    "materials/titanium/packer/double_ingot.json",
+    "materials/titanium/packer/dust.json",
+    "materials/titanium/packer/ingot.json",
+    "materials/titanium/packer/large_plate.json",
+    "materials/tungsten/packer/double_ingot.json",
+    "materials/tungsten/packer/dust.json",
+    "materials/tungsten/packer/ingot.json",
+    "materials/tungsten/packer/large_plate.json",
+    "materials/uranium/packer/dust.json",
+    "materials/uranium/packer/ingot.json",
+    "materials/uranium_235/packer/dust.json",
+    "materials/uranium_235/packer/ingot.json",
+    "materials/uranium_238/packer/dust.json",
+    "materials/uranium_238/packer/ingot.json",
+    "packer/stripped_wood/acacia.json",
+    "packer/stripped_wood/birch.json",
+    "packer/stripped_wood/cherry.json",
+    "packer/stripped_wood/crimson.json",
+    "packer/stripped_wood/dark_oak.json",
+    "packer/stripped_wood/jungle.json",
+    "packer/stripped_wood/mangrove.json",
+    "packer/stripped_wood/oak.json",
+    "packer/stripped_wood/spruce.json",
+    "packer/stripped_wood/warped.json",
+    "packer/wood/acacia.json",
+    "packer/wood/birch.json",
+    "packer/wood/cherry.json",
+    "packer/wood/crimson.json",
+    "packer/wood/dark_oak.json",
+    "packer/wood/jungle.json",
+    "packer/wood/mangrove.json",
+    "packer/wood/oak.json",
+    "packer/wood/spruce.json",
+    "packer/wood/warped.json",
+    "vanilla_recipes/packer/activator_rail.json",
+    "vanilla_recipes/packer/amethyst_block.json",
+    "vanilla_recipes/packer/blue_ice.json",
+    "vanilla_recipes/packer/bone_block.json",
+    "vanilla_recipes/packer/bricks.json",
+    "vanilla_recipes/packer/bucket.json",
+    "vanilla_recipes/packer/chains.json",
+    "vanilla_recipes/packer/chest_minecart.json",
+    "vanilla_recipes/packer/detector_rail.json",
+    "vanilla_recipes/packer/dried_kelp.json",
+    "vanilla_recipes/packer/dripstone.json",
+    "vanilla_recipes/packer/furnace.json",
+    "vanilla_recipes/packer/furnace_minecart.json",
+    "vanilla_recipes/packer/glistering_melon_slice.json",
+    "vanilla_recipes/packer/glowstone_block.json",
+    "vanilla_recipes/packer/golden_carrot.json",
+    "vanilla_recipes/packer/hayblock.json",
+    "vanilla_recipes/packer/honeycomb.json",
+    "vanilla_recipes/packer/hopper_minecart.json",
+    "vanilla_recipes/packer/magma_block.json",
+    "vanilla_recipes/packer/magma_cream.json",
+    "vanilla_recipes/packer/melon.json",
+    "vanilla_recipes/packer/minecart.json",
+    "vanilla_recipes/packer/mud_bricks.json",
+    "vanilla_recipes/packer/nether_bricks.json",
+    "vanilla_recipes/packer/nether_warts.json",
+    "vanilla_recipes/packer/netherite.json",
+    "vanilla_recipes/packer/packed_ice.json",
+    "vanilla_recipes/packer/prismarine.json",
+    "vanilla_recipes/packer/prismarine_bricks.json",
+    "vanilla_recipes/packer/purpur.json",
+    "vanilla_recipes/packer/quartz_block.json",
+    "vanilla_recipes/packer/red_sandstone.json",
+    "vanilla_recipes/packer/sandstone.json",
+    "vanilla_recipes/packer/slimeblock.json",
+    "vanilla_recipes/packer/snowblock.json",
+    "vanilla_recipes/packer/tnt_minecart.json",
+]
+
+
+# Slice 34: the jar's unpacker-type files (`type ==
+# modern_industrialization:unpacker`, 192 files counted directly from
+# the jar -- FINDINGS/brief cited 192, exact). Selected rows have
+# every input concrete-or-tag-resolved to a registered item, every
+# output registered, eu 2 and no conditions; inputs expand over tag
+# members (cartesian). Blocked families stay blocked per item: the
+# create compat rows, <mat>_block MI inputs, MI cable/hull/casing/
+# tank outputs, the steel-upgrade rows, the coil-to-cable rows and
+# the tiny-dust rows whose output item is not registered. All
+# thirty-five two-entry jar files are among the blocked: every
+# carried row has one output entry (the machine still declares two
+# output slots, upstream's 1, 2, 0, 0).
+UNPACKER_SELECTED = [
+    "materials/aluminum/unpacker/nugget.json",
+    "materials/aluminum/unpacker/tiny_dust.json",
+    "materials/annealed_copper/unpacker/nugget.json",
+    "materials/annealed_copper/unpacker/tiny_dust.json",
+    "materials/antimony/unpacker/nugget.json",
+    "materials/antimony/unpacker/tiny_dust.json",
+    "materials/battery_alloy/unpacker/nugget.json",
+    "materials/battery_alloy/unpacker/tiny_dust.json",
+    "materials/beryllium/unpacker/nugget.json",
+    "materials/beryllium/unpacker/tiny_dust.json",
+    "materials/bronze/unpacker/nugget.json",
+    "materials/bronze/unpacker/tiny_dust.json",
+    "materials/cadmium/unpacker/tiny_dust.json",
+    "materials/chromium/unpacker/nugget.json",
+    "materials/chromium/unpacker/tiny_dust.json",
+    "materials/coal/unpacker/gem.json",
+    "materials/copper/unpacker/ingot.json",
+    "materials/copper/unpacker/nugget.json",
+    "materials/copper/unpacker/raw_metal.json",
+    "materials/copper/unpacker/tiny_dust.json",
+    "materials/cupronickel/unpacker/nugget.json",
+    "materials/cupronickel/unpacker/tiny_dust.json",
+    "materials/diamond/unpacker/gem.json",
+    "materials/electrum/unpacker/nugget.json",
+    "materials/electrum/unpacker/tiny_dust.json",
+    "materials/emerald/unpacker/gem.json",
+    "materials/gold/unpacker/ingot.json",
+    "materials/gold/unpacker/nugget.json",
+    "materials/gold/unpacker/raw_metal.json",
+    "materials/gold/unpacker/tiny_dust.json",
+    "materials/he_mox/unpacker/nugget.json",
+    "materials/he_mox/unpacker/tiny_dust.json",
+    "materials/he_uranium/unpacker/nugget.json",
+    "materials/he_uranium/unpacker/tiny_dust.json",
+    "materials/invar/unpacker/nugget.json",
+    "materials/invar/unpacker/tiny_dust.json",
+    "materials/iridium/unpacker/nugget.json",
+    "materials/iridium/unpacker/tiny_dust.json",
+    "materials/iron/unpacker/ingot.json",
+    "materials/iron/unpacker/nugget.json",
+    "materials/iron/unpacker/raw_metal.json",
+    "materials/iron/unpacker/tiny_dust.json",
+    "materials/kanthal/unpacker/nugget.json",
+    "materials/kanthal/unpacker/tiny_dust.json",
+    "materials/lapis/unpacker/gem.json",
+    "materials/le_mox/unpacker/nugget.json",
+    "materials/le_mox/unpacker/tiny_dust.json",
+    "materials/le_uranium/unpacker/nugget.json",
+    "materials/le_uranium/unpacker/tiny_dust.json",
+    "materials/lead/unpacker/nugget.json",
+    "materials/lead/unpacker/tiny_dust.json",
+    "materials/nickel/unpacker/nugget.json",
+    "materials/nickel/unpacker/tiny_dust.json",
+    "materials/platinum/unpacker/nugget.json",
+    "materials/platinum/unpacker/tiny_dust.json",
+    "materials/plutonium/unpacker/nugget.json",
+    "materials/plutonium/unpacker/tiny_dust.json",
+    "materials/redstone/unpacker/dust.json",
+    "materials/silicon/unpacker/nugget.json",
+    "materials/silicon/unpacker/tiny_dust.json",
+    "materials/silver/unpacker/nugget.json",
+    "materials/silver/unpacker/tiny_dust.json",
+    "materials/stainless_steel/unpacker/nugget.json",
+    "materials/stainless_steel/unpacker/tiny_dust.json",
+    "materials/steel/unpacker/nugget.json",
+    "materials/steel/unpacker/tiny_dust.json",
+    "materials/superconductor/unpacker/nugget.json",
+    "materials/superconductor/unpacker/tiny_dust.json",
+    "materials/tin/unpacker/nugget.json",
+    "materials/tin/unpacker/tiny_dust.json",
+    "materials/titanium/unpacker/nugget.json",
+    "materials/titanium/unpacker/tiny_dust.json",
+    "materials/tungsten/unpacker/nugget.json",
+    "materials/tungsten/unpacker/tiny_dust.json",
+    "materials/uranium/unpacker/nugget.json",
+    "materials/uranium/unpacker/tiny_dust.json",
+    "materials/uranium_235/unpacker/nugget.json",
+    "materials/uranium_235/unpacker/tiny_dust.json",
+    "materials/uranium_238/unpacker/nugget.json",
+    "materials/uranium_238/unpacker/tiny_dust.json",
+]
+
+# Slice 35: the jar's polarizer-type files. All 3 carry once the four items
+# they read are registered (the three magnetic items and neodymium_dust);
+# the two tag inputs expand through TAG_ITEMS.
+POLARIZER_SELECTED = [
+    "electric_age/component/polarizer/stainless_steel_rod_magnetic.json",
+    "materials/cupronickel/polarizer/wire_magnetic.json",
+    "materials/steel/polarizer/rod_magnetic.json",
+]
+
 # The vanilla items a `#c:` tag holds in this pack. The tag is what the jar
 # names; these are the concrete ids the port matches on (a second recipe per
 # variant, as the tag would give the machine).
@@ -920,6 +1359,123 @@ TAG_ITEMS = {
     ],
     "c:ores/quartz": ["modern_industrialization:quartz_ore"],
     "c:ingots/aluminum": ["modern_industrialization:aluminum_ingot"],
+    "c:dusts/bauxite": ["modern_industrialization:bauxite_dust"],
+    "c:dusts/emerald": ["modern_industrialization:emerald_dust"],
+    "c:dusts/monazite": ["modern_industrialization:monazite_dust"],
+    "c:dusts/salt": ["modern_industrialization:salt_dust"],
+    "c:dusts/sulfur": ["modern_industrialization:sulfur_dust"],
+    # Slice 38: the centrifuge's tag inputs, each the jar's single member.
+    "c:dusts/ruby": ["modern_industrialization:ruby_dust"],
+    "c:tiny_dusts/monazite": ["modern_industrialization:monazite_tiny_dust"],
+    "c:raw_materials/platinum": ["modern_industrialization:raw_platinum"],
+    "c:raw_materials/titanium": ["modern_industrialization:raw_titanium"],
+    "c:tiny_dusts/aluminum": ["modern_industrialization:aluminum_tiny_dust"],
+    "c:tiny_dusts/annealed_copper": ["modern_industrialization:annealed_copper_tiny_dust"],
+    "c:tiny_dusts/antimony": ["modern_industrialization:antimony_tiny_dust"],
+    "c:tiny_dusts/battery_alloy": ["modern_industrialization:battery_alloy_tiny_dust"],
+    "c:tiny_dusts/beryllium": ["modern_industrialization:beryllium_tiny_dust"],
+    "c:tiny_dusts/bronze": ["modern_industrialization:bronze_tiny_dust"],
+    "c:tiny_dusts/cadmium": ["modern_industrialization:cadmium_tiny_dust"],
+    "c:tiny_dusts/chromium": ["modern_industrialization:chromium_tiny_dust"],
+    "c:tiny_dusts/copper": ["modern_industrialization:copper_tiny_dust"],
+    "c:tiny_dusts/cupronickel": ["modern_industrialization:cupronickel_tiny_dust"],
+    "c:tiny_dusts/electrum": ["modern_industrialization:electrum_tiny_dust"],
+    "c:tiny_dusts/gold": ["modern_industrialization:gold_tiny_dust"],
+    "c:tiny_dusts/he_mox": ["modern_industrialization:he_mox_tiny_dust"],
+    "c:tiny_dusts/he_uranium": ["modern_industrialization:he_uranium_tiny_dust"],
+    "c:tiny_dusts/invar": ["modern_industrialization:invar_tiny_dust"],
+    "c:tiny_dusts/iridium": ["modern_industrialization:iridium_tiny_dust"],
+    "c:tiny_dusts/iron": ["modern_industrialization:iron_tiny_dust"],
+    "c:tiny_dusts/kanthal": ["modern_industrialization:kanthal_tiny_dust"],
+    "c:tiny_dusts/le_mox": ["modern_industrialization:le_mox_tiny_dust"],
+    "c:tiny_dusts/le_uranium": ["modern_industrialization:le_uranium_tiny_dust"],
+    "c:tiny_dusts/lead": ["modern_industrialization:lead_tiny_dust"],
+    "c:tiny_dusts/nickel": ["modern_industrialization:nickel_tiny_dust"],
+    "c:tiny_dusts/platinum": ["modern_industrialization:platinum_tiny_dust"],
+    "c:tiny_dusts/plutonium": ["modern_industrialization:plutonium_tiny_dust"],
+    "c:tiny_dusts/silicon": ["modern_industrialization:silicon_tiny_dust"],
+    "c:tiny_dusts/silver": ["modern_industrialization:silver_tiny_dust"],
+    "c:tiny_dusts/stainless_steel": ["modern_industrialization:stainless_steel_tiny_dust"],
+    "c:tiny_dusts/steel": ["modern_industrialization:steel_tiny_dust"],
+    "c:tiny_dusts/superconductor": ["modern_industrialization:superconductor_tiny_dust"],
+    "c:tiny_dusts/tin": ["modern_industrialization:tin_tiny_dust"],
+    "c:tiny_dusts/titanium": ["modern_industrialization:titanium_tiny_dust"],
+    "c:tiny_dusts/uranium": ["modern_industrialization:uranium_tiny_dust"],
+    "c:tiny_dusts/uranium_235": ["modern_industrialization:uranium_235_tiny_dust"],
+    "c:tiny_dusts/uranium_238": ["modern_industrialization:uranium_238_tiny_dust"],
+    # Slice 43: the assembler's fluid pipe input, the jar's own tag with all
+    # 17 members registered from the jar (gen_machine_components.py).
+    "modern_industrialization:fluid_pipes": [
+        "modern_industrialization:fluid_pipe",
+        "modern_industrialization:white_fluid_pipe",
+        "modern_industrialization:light_gray_fluid_pipe",
+        "modern_industrialization:gray_fluid_pipe",
+        "modern_industrialization:black_fluid_pipe",
+        "modern_industrialization:brown_fluid_pipe",
+        "modern_industrialization:red_fluid_pipe",
+        "modern_industrialization:orange_fluid_pipe",
+        "modern_industrialization:yellow_fluid_pipe",
+        "modern_industrialization:lime_fluid_pipe",
+        "modern_industrialization:green_fluid_pipe",
+        "modern_industrialization:cyan_fluid_pipe",
+        "modern_industrialization:light_blue_fluid_pipe",
+        "modern_industrialization:blue_fluid_pipe",
+        "modern_industrialization:purple_fluid_pipe",
+        "modern_industrialization:magenta_fluid_pipe",
+        "modern_industrialization:pink_fluid_pipe",
+    ],
+    # Slice 45: the assembler's item pipe input, the jar's own tag with all
+    # 17 members registered from the jar (gen_machine_components.py).
+    "modern_industrialization:item_pipes": [
+        "modern_industrialization:item_pipe",
+        "modern_industrialization:white_item_pipe",
+        "modern_industrialization:light_gray_item_pipe",
+        "modern_industrialization:gray_item_pipe",
+        "modern_industrialization:black_item_pipe",
+        "modern_industrialization:brown_item_pipe",
+        "modern_industrialization:red_item_pipe",
+        "modern_industrialization:orange_item_pipe",
+        "modern_industrialization:yellow_item_pipe",
+        "modern_industrialization:lime_item_pipe",
+        "modern_industrialization:green_item_pipe",
+        "modern_industrialization:cyan_item_pipe",
+        "modern_industrialization:light_blue_item_pipe",
+        "modern_industrialization:blue_item_pipe",
+        "modern_industrialization:purple_item_pipe",
+        "modern_industrialization:magenta_item_pipe",
+        "modern_industrialization:pink_item_pipe",
+    ],
+    # Slice 56: the assembler's coloured item pipe rows. The jar reads
+    # NeoForge's convention tag c:dyes/<colour>; the jar ships no c:dyes tag
+    # file, and the convention's member is the vanilla dye.
+    "c:dyes/white": ["minecraft:white_dye"],
+    "c:dyes/orange": ["minecraft:orange_dye"],
+    "c:dyes/magenta": ["minecraft:magenta_dye"],
+    "c:dyes/light_blue": ["minecraft:light_blue_dye"],
+    "c:dyes/yellow": ["minecraft:yellow_dye"],
+    "c:dyes/lime": ["minecraft:lime_dye"],
+    "c:dyes/pink": ["minecraft:pink_dye"],
+    "c:dyes/gray": ["minecraft:gray_dye"],
+    "c:dyes/light_gray": ["minecraft:light_gray_dye"],
+    "c:dyes/cyan": ["minecraft:cyan_dye"],
+    "c:dyes/purple": ["minecraft:purple_dye"],
+    "c:dyes/blue": ["minecraft:blue_dye"],
+    "c:dyes/brown": ["minecraft:brown_dye"],
+    "c:dyes/green": ["minecraft:green_dye"],
+    "c:dyes/red": ["minecraft:red_dye"],
+    "c:dyes/black": ["minecraft:black_dye"],
+    "minecraft:stone_crafting_materials": ["minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate"],
+    "minecraft:oak_logs": ["minecraft:oak_log", "minecraft:oak_wood", "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood"],
+    "minecraft:acacia_logs": ["minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood"],
+    "minecraft:birch_logs": ["minecraft:birch_log", "minecraft:birch_wood", "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood"],
+    "minecraft:cherry_logs": ["minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood"],
+    "minecraft:crimson_stems": ["minecraft:crimson_stem", "minecraft:stripped_crimson_stem", "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae"],
+    "minecraft:dark_oak_logs": ["minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood"],
+    "minecraft:jungle_logs": ["minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood"],
+    "minecraft:mangrove_logs": ["minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood"],
+    "minecraft:spruce_logs": ["minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood"],
+    "minecraft:warped_stems": ["minecraft:warped_stem", "minecraft:stripped_warped_stem", "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae"],
+    "minecraft:planks": ["minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:birch_planks", "minecraft:jungle_planks", "minecraft:acacia_planks", "minecraft:dark_oak_planks", "minecraft:pale_oak_planks", "minecraft:crimson_planks", "minecraft:warped_planks", "minecraft:mangrove_planks", "minecraft:bamboo_planks", "minecraft:cherry_planks", "minecraft:poplar_planks"],
     "c:ingots/annealed_copper": ["modern_industrialization:annealed_copper_ingot"],
     "c:ingots/antimony": ["modern_industrialization:antimony_ingot"],
     "c:ingots/battery_alloy": ["modern_industrialization:battery_alloy_ingot"],
@@ -1006,6 +1562,12 @@ TAG_ITEMS = {
     "c:plates/kanthal": ["modern_industrialization:kanthal_plate"],
     "c:plates/lead": ["modern_industrialization:lead_plate"],
     "c:plates/nickel": ["modern_industrialization:nickel_plate"],
+    # Slice 58: the jar's c:plates/nuclear_alloy tag names the one MI plate,
+    # which the port already registered (slice 54); its tag file is carried.
+    "c:plates/nuclear_alloy": ["modern_industrialization:nuclear_alloy_plate"],
+    # Slice 59: the jar's c:plates/blastproof_alloy tag names the one MI plate,
+    # whose item this slice registers.
+    "c:plates/blastproof_alloy": ["modern_industrialization:blastproof_alloy_plate"],
     "c:plates/platinum": ["modern_industrialization:platinum_plate"],
     "c:plates/silicon": ["modern_industrialization:silicon_plate"],
     "c:plates/silver": ["modern_industrialization:silver_plate"],
@@ -1150,6 +1712,174 @@ TAG_ITEMS = {
     "c:dusts/lignite_coal": ["modern_industrialization:lignite_coal_dust"],
     "c:dusts/quartz": ["modern_industrialization:quartz_dust"],
     "c:tiny_dusts/tungsten": ["modern_industrialization:tungsten_tiny_dust"],
+    # Slice 34 (unpacker): the vanilla storage-block members and the
+    # MI dust members the carried unpacker rows read. The MI
+    # `<mat>_block` members stay unresolved: those items are not
+    # registered, so those jar files stay blocked(<mat>_block).
+    "c:storage_blocks/coal": ["minecraft:coal_block"],
+    "c:storage_blocks/copper": ["minecraft:copper_block"],
+    "c:storage_blocks/diamond": ["minecraft:diamond_block"],
+    "c:storage_blocks/emerald": ["minecraft:emerald_block"],
+    "c:storage_blocks/gold": ["minecraft:gold_block"],
+    "c:storage_blocks/iron": ["minecraft:iron_block"],
+    "c:storage_blocks/lapis": ["minecraft:lapis_block"],
+    "c:storage_blocks/redstone": ["minecraft:redstone_block"],
+    "c:storage_blocks/raw_copper": ["minecraft:raw_copper_block"],
+    "c:storage_blocks/raw_gold": ["minecraft:raw_gold_block"],
+    "c:storage_blocks/raw_iron": ["minecraft:raw_iron_block"],
+    "c:dusts/aluminum": ["modern_industrialization:aluminum_dust"],
+    "c:dusts/annealed_copper": ["modern_industrialization:annealed_copper_dust"],
+    "c:dusts/antimony": ["modern_industrialization:antimony_dust"],
+    "c:dusts/battery_alloy": ["modern_industrialization:battery_alloy_dust"],
+    "c:dusts/beryllium": ["modern_industrialization:beryllium_dust"],
+    "c:dusts/bronze": ["modern_industrialization:bronze_dust"],
+    "c:dusts/cadmium": ["modern_industrialization:cadmium_dust"],
+    "c:dusts/chromium": ["modern_industrialization:chromium_dust"],
+    "c:dusts/copper": ["modern_industrialization:copper_dust"],
+    "c:dusts/cupronickel": ["modern_industrialization:cupronickel_dust"],
+    "c:dusts/electrum": ["modern_industrialization:electrum_dust"],
+    "c:dusts/gold": ["modern_industrialization:gold_dust"],
+    "c:dusts/he_mox": ["modern_industrialization:he_mox_dust"],
+    "c:dusts/he_uranium": ["modern_industrialization:he_uranium_dust"],
+    "c:dusts/invar": ["modern_industrialization:invar_dust"],
+    "c:dusts/iridium": ["modern_industrialization:iridium_dust"],
+    "c:dusts/iron": ["modern_industrialization:iron_dust"],
+    "c:dusts/kanthal": ["modern_industrialization:kanthal_dust"],
+    "c:dusts/le_mox": ["modern_industrialization:le_mox_dust"],
+    "c:dusts/le_uranium": ["modern_industrialization:le_uranium_dust"],
+    "c:dusts/lead": ["modern_industrialization:lead_dust"],
+    "c:dusts/nickel": ["modern_industrialization:nickel_dust"],
+    "c:dusts/platinum": ["modern_industrialization:platinum_dust"],
+    "c:dusts/plutonium": ["modern_industrialization:plutonium_dust"],
+    "c:dusts/silicon": ["modern_industrialization:silicon_dust"],
+    "c:dusts/silver": ["modern_industrialization:silver_dust"],
+    "c:dusts/stainless_steel": ["modern_industrialization:stainless_steel_dust"],
+    "c:dusts/steel": ["modern_industrialization:steel_dust"],
+    "c:dusts/superconductor": ["modern_industrialization:superconductor_dust"],
+    "c:dusts/tin": ["modern_industrialization:tin_dust"],
+    "c:dusts/titanium": ["modern_industrialization:titanium_dust"],
+    "c:dusts/tungsten": ["modern_industrialization:tungsten_dust"],
+    "c:dusts/uranium": ["modern_industrialization:uranium_dust"],
+    "c:dusts/uranium_235": ["modern_industrialization:uranium_235_dust"],
+    "c:dusts/uranium_238": ["modern_industrialization:uranium_238_dust"],
+    # Slice 40: the chemical reactor's tag inputs. c:dusts/sodium names this
+    # port's sodium_dust (registered at the electrolyzer's salt row).
+    "c:dusts/sodium": ["modern_industrialization:sodium_dust"],
+    # c:mushrooms: the jar ships no such tag file; the 26.3 prepared game has
+    # minecraft:tags/item/mushrooms.json = [brown_mushroom, red_mushroom,
+    # shelf_mushroom], so the common tag is resolved to those vanilla members
+    # (the mycelium row's catalyst).
+    "c:mushrooms": [
+        "minecraft:brown_mushroom",
+        "minecraft:red_mushroom",
+        "minecraft:shelf_mushroom",
+    ],
+    # Slice 61: the remaining blocked assembler files' convention tags. The
+    # prepared 26.3 tree ships no c: namespace, so each is resolved by hand
+    # from the same evidence the earlier slices used:
+    # c:stripped_logs and c:stripped_woods are the stripped members of the
+    # prepared minecraft:logs sub-tags (12 each: the ten overworld wood sets
+    # plus crimson and warped), which is what the port already reads for
+    # #minecraft:logs in leg AT;
+    # c:glass_blocks is NeoForge's reading recorded by the actuallyadditions
+    # port (glass, the 16 stained glass blocks and tinted glass; panes are
+    # c:glass_panes), matching the 18 glass block items the prepared 26.3
+    # game registers;
+    # c:barrels/wooden is the vanilla barrel -- the only wooden barrel this
+    # port registers (the jar's own barrels are metal and live in its
+    # modern_industrialization:barrels tag, not this convention one).
+    "c:stripped_logs": [
+        "minecraft:stripped_oak_log",
+        "minecraft:stripped_dark_oak_log",
+        "minecraft:stripped_pale_oak_log",
+        "minecraft:stripped_acacia_log",
+        "minecraft:stripped_birch_log",
+        "minecraft:stripped_jungle_log",
+        "minecraft:stripped_spruce_log",
+        "minecraft:stripped_mangrove_log",
+        "minecraft:stripped_cherry_log",
+        "minecraft:stripped_poplar_log",
+        "minecraft:stripped_crimson_stem",
+        "minecraft:stripped_warped_stem",
+    ],
+    "c:stripped_woods": [
+        "minecraft:stripped_oak_wood",
+        "minecraft:stripped_dark_oak_wood",
+        "minecraft:stripped_pale_oak_wood",
+        "minecraft:stripped_acacia_wood",
+        "minecraft:stripped_birch_wood",
+        "minecraft:stripped_jungle_wood",
+        "minecraft:stripped_spruce_wood",
+        "minecraft:stripped_mangrove_wood",
+        "minecraft:stripped_cherry_wood",
+        "minecraft:stripped_poplar_wood",
+        "minecraft:stripped_crimson_hyphae",
+        "minecraft:stripped_warped_hyphae",
+    ],
+    "c:glass_blocks": [
+        "minecraft:glass",
+        "minecraft:white_stained_glass",
+        "minecraft:orange_stained_glass",
+        "minecraft:magenta_stained_glass",
+        "minecraft:light_blue_stained_glass",
+        "minecraft:yellow_stained_glass",
+        "minecraft:lime_stained_glass",
+        "minecraft:pink_stained_glass",
+        "minecraft:gray_stained_glass",
+        "minecraft:light_gray_stained_glass",
+        "minecraft:cyan_stained_glass",
+        "minecraft:purple_stained_glass",
+        "minecraft:blue_stained_glass",
+        "minecraft:brown_stained_glass",
+        "minecraft:green_stained_glass",
+        "minecraft:red_stained_glass",
+        "minecraft:black_stained_glass",
+        "minecraft:tinted_glass",
+    ],
+    "c:barrels/wooden": ["minecraft:barrel"],
+    # Slice 62: the last three tags the blocked assembler files read.
+    # c:dusts/diamond is the jar's own tag file (one member, this port's
+    # diamond_dust, carried byte-identically by gen_materials.py); the other
+    # two are vanilla tags resolved by hand, as the slice-61 tags were:
+    # c:glass_panes is the panes half of the c:glass_blocks reading above
+    # (glass pane plus the 16 stained panes, in the same colour order);
+    # minecraft:wooden_slabs is the prepared 26.3 tag's 13 members in its own
+    # order (read from data/minecraft/tags/item/wooden_slabs.json).
+    "c:dusts/diamond": ["modern_industrialization:diamond_dust"],
+    "c:glass_panes": [
+        "minecraft:glass_pane",
+        "minecraft:white_stained_glass_pane",
+        "minecraft:orange_stained_glass_pane",
+        "minecraft:magenta_stained_glass_pane",
+        "minecraft:light_blue_stained_glass_pane",
+        "minecraft:yellow_stained_glass_pane",
+        "minecraft:lime_stained_glass_pane",
+        "minecraft:pink_stained_glass_pane",
+        "minecraft:gray_stained_glass_pane",
+        "minecraft:light_gray_stained_glass_pane",
+        "minecraft:cyan_stained_glass_pane",
+        "minecraft:purple_stained_glass_pane",
+        "minecraft:blue_stained_glass_pane",
+        "minecraft:brown_stained_glass_pane",
+        "minecraft:green_stained_glass_pane",
+        "minecraft:red_stained_glass_pane",
+        "minecraft:black_stained_glass_pane",
+    ],
+    "minecraft:wooden_slabs": [
+        "minecraft:oak_slab",
+        "minecraft:spruce_slab",
+        "minecraft:birch_slab",
+        "minecraft:jungle_slab",
+        "minecraft:acacia_slab",
+        "minecraft:dark_oak_slab",
+        "minecraft:pale_oak_slab",
+        "minecraft:crimson_slab",
+        "minecraft:warped_slab",
+        "minecraft:mangrove_slab",
+        "minecraft:bamboo_slab",
+        "minecraft:cherry_slab",
+        "minecraft:poplar_slab",
+    ],
 }
 
 
@@ -1343,6 +2073,1214 @@ def check_compressor(jar):
     return 0
 
 
+def wiremill_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path, recipe_id in WIREMILL_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:wiremill", path
+            assert "fluid_inputs" not in data and "fluid_outputs" not in data, path
+            assert "neoforge:conditions" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            assert len(inputs) == 1 and len(outputs) == 1, path
+            assert outputs[0].get("probability", 1) == 1, path
+            yield path, recipe_id, data, inputs, outputs
+
+
+def rust_wiremill(jar):
+    lines = []
+    for path, recipe_id, data, inputs, outputs in wiremill_rows(jar):
+        entry = inputs[0]
+        if "item" in entry:
+            variants = [(entry["item"], entry["amount"])]
+        else:
+            variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        for position, (item, amount) in enumerate(variants):
+            lines.append(
+                "    MachineRecipe {\n"
+                "        // %s\n"
+                "        id: \"%s\",\n"
+                "        inputs: &[Input { item: \"%s\", amount: %d }],\n"
+                "        outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (
+                    path,
+                    "modern_industrialization:"
+                    + (recipe_id if position == 0 else recipe_id + "_from_" + item.split(":")[1]),
+                    item,
+                    amount,
+                    outs,
+                    data["eu"],
+                    data["duration"],
+                )
+            )
+    return "\n".join(lines)
+
+
+def check_wiremill(jar):
+    """Compare the generated wiremill rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const WIREMILL_RECIPES")
+    rows_start = runtime.index("    MachineRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_wiremill(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("WIREMILL_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    count = sum(1 for _ in wiremill_rows(jar))
+    print(f"WIREMILL_RECIPES matches ({count} jar wiremill files selected)", file=__import__("sys").stderr)
+    return 0
+
+def cutting_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in CUTTING_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:cutting_machine", path
+            assert "neoforge:conditions" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            fluids = data["fluid_inputs"]
+            fluids = fluids if isinstance(fluids, list) else [fluids]
+            assert len(inputs) == 1 and len(outputs) == 1, path
+            assert len(fluids) == 1 and fluids[0]["fluid"] == "modern_industrialization:lubricant", path
+            assert "fluid_outputs" not in data, path
+            assert outputs[0].get("probability", 1) == 1, path
+            yield path, data, inputs, outputs, fluids
+
+
+def rust_cutting(jar):
+    lines = []
+    for path, data, inputs, outputs, fluids in cutting_rows(jar):
+        entry = inputs[0]
+        if "item" in entry:
+            variants = [(entry["item"], entry["amount"])]
+        else:
+            variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        for item, amount in variants:
+            recipe_id = "modern_industrialization:%s_to_%s" % (
+                item.split(":")[1],
+                outputs[0]["item"].split(":")[1],
+            )
+            lines.append(
+                "    CuttingRecipe {\n"
+                "        // %s\n"
+                "        base: MachineRecipe {\n"
+                "            id: \"%s\",\n"
+                "            eu: %d,\n"
+                "            duration: %d,\n"
+                "            inputs: &[Input { item: \"%s\", amount: %d }],\n"
+                "            outputs: &[%s],\n"
+                "        },\n"
+                "        fluid_mb: %d,\n"
+                "    },"
+                % (
+                    path,
+                    recipe_id,
+                    data["eu"],
+                    data["duration"],
+                    item,
+                    amount,
+                    outs,
+                    fluids[0]["amount"],
+                )
+            )
+    return "\n".join(lines)
+
+
+def check_cutting(jar):
+    """Compare the generated cutting rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const CUTTING_RECIPES")
+    rows_start = runtime.index("    CuttingRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_cutting(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("CUTTING_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in cutting_rows(jar))
+    print(f"CUTTING_RECIPES matches ({files} jar cutting-machine files selected)", file=__import__("sys").stderr)
+    return 0
+
+def packer_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in PACKER_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:packer", path
+            assert "neoforge:conditions" not in data, path
+            assert "fluid_inputs" not in data and "fluid_outputs" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            assert len(outputs) == 1, path
+            assert outputs[0].get("probability", 1) == 1, path
+            yield path, data, inputs, outputs
+
+
+def rust_packer(jar):
+    import itertools
+
+    lines = []
+    seen_ids = {}
+    for path, data, inputs, outputs in packer_rows(jar):
+        per_input = []
+        for entry in inputs:
+            permille = round(entry.get("probability", 1) * 10_000)
+            assert permille in (0, 10_000), path
+            if "item" in entry:
+                variants = [(entry["item"], entry["amount"], permille)]
+            else:
+                variants = [(item, entry["amount"], permille) for item in TAG_ITEMS[entry["tag"]]]
+            per_input.append(variants)
+        out = outputs[0]
+        outs = "Output { item: \"%s\", amount: %d, permille: %d }" % (
+            out["item"],
+            out["amount"],
+            round(out.get("probability", 1) * 10_000),
+        )
+        base_id = "modern_industrialization:%s_packer_row" % out["item"].split(":")[1]
+        for combo in itertools.product(*per_input):
+            recipe_id = base_id
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (base_id, seen_ids[recipe_id])
+            else:
+                seen_ids[recipe_id] = 1
+            ins = ", ".join(
+                "PackerInput { item: \"%s\", amount: %d, permille: %d }" % (item, amount, permille)
+                for item, amount, permille in combo
+            )
+            lines.append(
+                "    PackerRecipe {\n"
+                "        // %s\n"
+                "        id: \"%s\",\n"
+                "        inputs: &[%s],\n"
+                "        output: %s,\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (path, recipe_id, ins, outs, data["eu"], data["duration"])
+            )
+    return "\n".join(lines)
+
+
+def check_packer(jar):
+    """Compare the generated packer rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const PACKER_RECIPES")
+    rows_start = runtime.index("    PackerRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_packer(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("PACKER_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in packer_rows(jar))
+    print(f"PACKER_RECIPES matches ({files} jar packer files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+def unpacker_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in UNPACKER_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:unpacker", path
+            assert "neoforge:conditions" not in data, path
+            assert "fluid_inputs" not in data and "fluid_outputs" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            assert len(inputs) == 1, path
+            assert 1 <= len(outputs) <= 2, path
+            for entry in inputs + outputs:
+                assert entry.get("probability", 1) == 1, path
+            yield path, data, inputs, outputs
+
+
+def rust_unpacker(jar):
+    import itertools
+
+    lines = []
+    seen_ids = {}
+    for path, data, inputs, outputs in unpacker_rows(jar):
+        per_input = []
+        for entry in inputs:
+            if "item" in entry:
+                variants = [(entry["item"], entry["amount"])]
+            else:
+                variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+            per_input.append(variants)
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        for combo in itertools.product(*per_input):
+            (in_item, in_amount), = combo
+            base_id = "modern_industrialization:%s_to_%s" % (
+                in_item.split(":")[1],
+                "_and_".join(entry["item"].split(":")[1] for entry in outputs),
+            )
+            recipe_id = base_id
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (base_id, seen_ids[recipe_id])
+            else:
+                seen_ids[recipe_id] = 1
+            ins = "Input { item: \"%s\", amount: %d }" % (in_item, in_amount)
+            lines.append(
+                "    MachineRecipe {\n"
+                "        // %s\n"
+                "        id: \"%s\",\n"
+                "        inputs: &[%s],\n"
+                "        outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (path, recipe_id, ins, outs, data["eu"], data["duration"])
+            )
+    return "\n".join(lines)
+
+
+def check_unpacker(jar):
+    """Compare the generated unpacker rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const UNPACKER_RECIPES")
+    rows_start = runtime.index("    MachineRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_unpacker(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("UNPACKER_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in unpacker_rows(jar))
+    print(f"UNPACKER_RECIPES matches ({files} jar unpacker files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+def polarizer_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in POLARIZER_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:polarizer", path
+            assert "neoforge:conditions" not in data, path
+            assert "fluid_inputs" not in data and "fluid_outputs" not in data, path
+            inputs = data["item_inputs"]
+            inputs = inputs if isinstance(inputs, list) else [inputs]
+            outputs = data["item_outputs"]
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            assert 1 <= len(inputs) <= 2, path
+            assert len(outputs) == 1, path
+            for entry in inputs + outputs:
+                assert entry.get("probability", 1) == 1, path
+            yield path, data, inputs, outputs
+
+
+def rust_polarizer(jar):
+    import itertools
+
+    lines = []
+    seen_ids = {}
+    for path, data, inputs, outputs in polarizer_rows(jar):
+        per_input = []
+        for entry in inputs:
+            if "item" in entry:
+                variants = [(entry["item"], entry["amount"])]
+            else:
+                variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+            per_input.append(variants)
+        outs = ", ".join(
+            "Output { item: \"%s\", amount: %d, permille: %d }"
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in outputs
+        )
+        for combo in itertools.product(*per_input):
+            base_id = "modern_industrialization:%s_to_%s" % (
+                "_and_".join(item.split(":")[1] for item, _amount in combo),
+                "_and_".join(entry["item"].split(":")[1] for entry in outputs),
+            )
+            recipe_id = base_id
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (base_id, seen_ids[recipe_id])
+            else:
+                seen_ids[recipe_id] = 1
+            ins = ", ".join(
+                "Input { item: \"%s\", amount: %d }" % (item, amount)
+                for item, amount in combo
+            )
+            lines.append(
+                "    MachineRecipe {\n"
+                "        // %s\n"
+                "        id: \"%s\",\n"
+                "        inputs: &[%s],\n"
+                "        outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (path, recipe_id, ins, outs, data["eu"], data["duration"])
+            )
+    return "\n".join(lines)
+
+
+def check_polarizer(jar):
+    """Compare the generated polarizer rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const POLARIZER_RECIPES")
+    rows_start = runtime.index("    MachineRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_polarizer(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("POLARIZER_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in polarizer_rows(jar))
+    print(f"POLARIZER_RECIPES matches ({files} jar polarizer files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+# Slice 37: the electrolyzer. The jar's 12 electrolyzer-type files; the two
+# blocked ones are recorded, not carried:
+#   compat/ae2/electrolyzer/ae2_certus_quartz_crystal_to_ae2_charged_certus_quartz_crystal.json
+#       -- blocked(ae2:certus_quartz_crystal, ae2:charged_certus_quartz_crystal)
+#   materials/electrolyzer/uu_matter.json
+#       -- blocked(modern_industrialization:singularity); it is also eu 40,
+#          above the LV tier's max EU of 32, so it can never start here.
+ELECTROLYZER_SELECTED = [
+    "materials/electrolyzer/bauxite.json",
+    "materials/electrolyzer/beryllium_dust.json",
+    "materials/electrolyzer/chromium_tiny_dust.json",
+    "materials/electrolyzer/heavy_water.json",
+    "materials/electrolyzer/lapis.json",
+    "materials/electrolyzer/manganese_tiny_dust.json",
+    "materials/electrolyzer/platinum_tiny_dust.json",
+    "materials/electrolyzer/salt_electrolysis.json",
+    "materials/electrolyzer/sulfuric_acid.json",
+    "materials/electrolyzer/water.json",
+]
+
+
+def electrolyzer_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in ELECTROLYZER_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:electrolyzer", path
+            assert "neoforge:conditions" not in data, path
+            entries = {}
+            for key in ("item_inputs", "fluid_inputs", "item_outputs", "fluid_outputs"):
+                value = data.get(key, [])
+                value = value if isinstance(value, list) else [value]
+                entries[key] = value
+            assert len(entries["fluid_inputs"]) <= 1, path
+            yield path, data, entries
+
+
+def rust_electrolyzer(jar):
+    import itertools
+
+    lines = []
+    seen_ids = {}
+    for path, data, entries in electrolyzer_rows(jar):
+        per_input = []
+        for entry in entries["item_inputs"]:
+            if "item" in entry:
+                variants = [(entry["item"], entry["amount"])]
+            else:
+                variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+            per_input.append(variants)
+        fluid_input = "None"
+        if entries["fluid_inputs"]:
+            fluid = entries["fluid_inputs"][0]
+            fluid_input = 'Some(FluidInput { fluid: "%s", amount: %d })' % (
+                fluid["fluid"],
+                fluid["amount"],
+            )
+        outs = ", ".join(
+            'Output { item: "%s", amount: %d, permille: %d }'
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in entries["item_outputs"]
+        )
+        fouts = ", ".join(
+            'FluidOutput { fluid: "%s", amount: %d, permille: %d }'
+            % (entry["fluid"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in entries["fluid_outputs"]
+        )
+        stem = Path(path).stem
+        base = stem if stem.endswith("_electrolysis") else stem + "_electrolysis"
+        for combo in itertools.product(*per_input):
+            recipe_id = "modern_industrialization:" + base
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (recipe_id, seen_ids[recipe_id])
+            else:
+                seen_ids[recipe_id] = 1
+            ins = ", ".join(
+                'Input { item: "%s", amount: %d }' % (item, amount)
+                for item, amount in combo
+            )
+            lines.append(
+                "    ElectrolyzerRecipe {\n"
+                "        // %s\n"
+                '        id: "%s",\n'
+                "        inputs: &[%s],\n"
+                "        fluid_input: %s,\n"
+                "        outputs: &[%s],\n"
+                "        fluid_outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (
+                    path,
+                    recipe_id,
+                    ins,
+                    fluid_input,
+                    outs,
+                    fouts,
+                    data["eu"],
+                    data["duration"],
+                )
+            )
+    return "\n".join(lines)
+
+
+def check_electrolyzer(jar):
+    """Compare the generated electrolyzer rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const ELECTROLYZER_RECIPES")
+    rows_start = runtime.index("    ElectrolyzerRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_electrolyzer(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("ELECTROLYZER_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in electrolyzer_rows(jar))
+    print(f"ELECTROLYZER_RECIPES matches ({files} jar electrolyzer files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+# Slice 38: the centrifuge. The jar's 21 centrifuge-type files; the ones not
+# carried are recorded, not selected:
+#   materials/centrifuge/nuclear_recycling/{he_mox,he_uranium,le_mox,le_uranium,uranium}_fuel_rod.json
+#       -- blocked(modern_industrialization:<rod>_fuel_rod_depleted): the
+#          depleted rods are items of the unported reactor
+#   materials/centrifuge/uranium.json
+#       -- eu 64 is above the LV ceiling 32, so it can never start at the only
+#          centrifuge tier (electric LV)
+CENTRIFUGE_SELECTED = [
+    "materials/centrifuge/carbon.json",
+    "materials/centrifuge/chromium_crushed_dust.json",
+    "materials/centrifuge/deuterium.json",
+    "materials/centrifuge/flint.json",
+    "materials/centrifuge/heavy_water.json",
+    "materials/centrifuge/helium_3.json",
+    "materials/centrifuge/lignite_coal.json",
+    "materials/centrifuge/liquid_air.json",
+    "materials/centrifuge/manganese_crushed_dust.json",
+    "materials/centrifuge/mozanite_dust.json",
+    "materials/centrifuge/mozanite_tiny_dust.json",
+    "materials/centrifuge/purified_platinum_sulfuric_solution.json",
+    "materials/centrifuge/ruby_dust.json",
+    "materials/centrifuge/wax.json",
+    "vanilla_recipes/centrifuge/lava.json",
+]
+
+
+def centrifuge_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in CENTRIFUGE_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:centrifuge", path
+            assert "neoforge:conditions" not in data, path
+            entries = {}
+            for key in ("item_inputs", "fluid_inputs", "item_outputs", "fluid_outputs"):
+                value = data.get(key, [])
+                value = value if isinstance(value, list) else [value]
+                entries[key] = value
+            assert len(entries["item_inputs"]) <= 1, path
+            assert len(entries["fluid_inputs"]) <= 1, path
+            assert len(entries["item_outputs"]) <= 4, path
+            assert len(entries["fluid_outputs"]) <= 4, path
+            yield path, data, entries
+
+
+def rust_centrifuge(jar):
+    lines = []
+    for path, data, entries in centrifuge_rows(jar):
+        ins = []
+        for entry in entries["item_inputs"]:
+            if "item" in entry:
+                variants = [(entry["item"], entry["amount"])]
+            else:
+                variants = [(item, entry["amount"]) for item in TAG_ITEMS[entry["tag"]]]
+            ins.extend(
+                'Input { item: "%s", amount: %d }' % (item, amount) for item, amount in variants
+            )
+        fluid_input = "None"
+        if entries["fluid_inputs"]:
+            fluid = entries["fluid_inputs"][0]
+            fluid_input = 'Some(FluidInput { fluid: "%s", amount: %d })' % (
+                fluid["fluid"],
+                fluid["amount"],
+            )
+        outs = ", ".join(
+            'Output { item: "%s", amount: %d, permille: %d }'
+            % (entry["item"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in entries["item_outputs"]
+        )
+        fouts = ", ".join(
+            'FluidOutput { fluid: "%s", amount: %d, permille: %d }'
+            % (entry["fluid"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in entries["fluid_outputs"]
+        )
+        stem = Path(path).stem
+        lines.append(
+            "    CentrifugeRecipe {\n"
+            "        // %s\n"
+            '        id: "modern_industrialization:%s_centrifuge",\n'
+            "        inputs: &[%s],\n"
+            "        fluid_input: %s,\n"
+            "        outputs: &[%s],\n"
+            "        fluid_outputs: &[%s],\n"
+            "        eu: %d,\n"
+            "        duration: %d,\n"
+            "    },"
+            % (path, stem, ", ".join(ins), fluid_input, outs, fouts, data["eu"], data["duration"])
+        )
+    return "\n".join(lines)
+
+
+def check_centrifuge(jar):
+    """Compare the generated centrifuge rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const CENTRIFUGE_RECIPES")
+    rows_start = runtime.index("    CentrifugeRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_centrifuge(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("CENTRIFUGE_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in centrifuge_rows(jar))
+    print(f"CENTRIFUGE_RECIPES matches ({files} jar centrifuge files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+# Slice 39: the distillery. The jar's 24 distillery-type files, all carried:
+# every row is one MI fluid input (1,000 mB) to one certain MI fluid output,
+# no row names an item, and no eu is above the LV ceiling 32.
+DISTILLERY_SELECTED = [
+    "oil/distillation/ethanol_from_sugar.json",
+    "petrochem/distillation/crude_oil_0.json",
+    "petrochem/distillation/crude_oil_1.json",
+    "petrochem/distillation/crude_oil_2.json",
+    "petrochem/distillation/shale_oil_0.json",
+    "petrochem/distillation/shale_oil_1.json",
+    "petrochem/distillation/shale_oil_2.json",
+    "petrochem/distillation/steam_cracked_heavy_fuel_0.json",
+    "petrochem/distillation/steam_cracked_heavy_fuel_1.json",
+    "petrochem/distillation/steam_cracked_heavy_fuel_2.json",
+    "petrochem/distillation/steam_cracked_heavy_fuel_3.json",
+    "petrochem/distillation/steam_cracked_light_fuel_0.json",
+    "petrochem/distillation/steam_cracked_light_fuel_1.json",
+    "petrochem/distillation/steam_cracked_light_fuel_2.json",
+    "petrochem/distillation/steam_cracked_light_fuel_3.json",
+    "petrochem/distillation/steam_cracked_light_fuel_4.json",
+    "petrochem/distillation/steam_cracked_naphtha_0.json",
+    "petrochem/distillation/steam_cracked_naphtha_1.json",
+    "petrochem/distillation/steam_cracked_naphtha_2.json",
+    "petrochem/distillation/steam_cracked_naphtha_3.json",
+    "petrochem/distillation/steam_cracked_naphtha_4.json",
+    "petrochem/distillation/steam_cracked_naphtha_5.json",
+    "petrochem/distillation/steam_cracked_naphtha_6.json",
+    "petrochem/distillation/steam_cracked_naphtha_7.json",
+]
+
+
+def distillery_rows(jar):
+    with zipfile.ZipFile(jar) as archive:
+        for path in DISTILLERY_SELECTED:
+            data = json.loads(archive.read(RECIPES + path))
+            assert data["type"] == "modern_industrialization:distillery", path
+            assert "neoforge:conditions" not in data, path
+            assert "item_inputs" not in data and "item_outputs" not in data, path
+            inputs = data.get("fluid_inputs", [])
+            outputs = data.get("fluid_outputs", [])
+            assert len(inputs) == 1 and len(outputs) == 1, path
+            yield path, data, inputs[0], outputs[0]
+
+
+def rust_distillery(jar):
+    lines = []
+    for path, data, fluid_in, fluid_out in distillery_rows(jar):
+        stem = Path(path).stem
+        lines.append(
+            "    DistilleryRecipe {\n"
+            "        // %s\n"
+            '        id: "modern_industrialization:%s_distillery",\n'
+            '        fluid_input: FluidInput { fluid: "%s", amount: %d },\n'
+            '        fluid_output: FluidOutput { fluid: "%s", amount: %d, permille: %d },\n'
+            "        eu: %d,\n"
+            "        duration: %d,\n"
+            "    },"
+            % (
+                path,
+                stem,
+                fluid_in["fluid"],
+                fluid_in["amount"],
+                fluid_out["fluid"],
+                fluid_out["amount"],
+                round(fluid_out.get("probability", 1) * 10_000),
+                data["eu"],
+                data["duration"],
+            )
+        )
+    return "\n".join(lines)
+
+
+def check_distillery(jar):
+    """Compare the generated distillery rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const DISTILLERY_RECIPES")
+    rows_start = runtime.index("    DistilleryRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_distillery(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("DISTILLERY_RECIPES in runtime.rs differs from the jar selection", file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in distillery_rows(jar))
+    print(f"DISTILLERY_RECIPES matches ({files} jar distillery files selected)", file=__import__("sys").stderr)
+    return 0
+
+
+# Slice 40: the chemical reactor. The jar's 146 chemical_reactor-type files.
+# The per-file gate carries a file when every item input/output (tag-expanded
+# through TAG_ITEMS to this port's registered members) exists here or is
+# vanilla and it has no neoforge:conditions; the only files it leaves out are
+# the create compat pair, recorded here with their reason.
+CHEMICAL_REACTOR_BLOCKED = {
+    "compat/create/chemical_reactor/polished_rose_quartz.json":
+        "blocked(create:polished_rose_quartz, create:rose_quartz)",
+    "compat/create/chemical_reactor/rose_quartz.json":
+        "blocked(create:rose_quartz)",
+}
+
+
+def registered_items():
+    """The item ids this port declares (horizon/item plus every block's item)."""
+    items = set()
+    for folder in ("item", "block"):
+        for path in (ROOT / "data/modern_industrialization/horizon" / folder).glob("*.json"):
+            items.add("modern_industrialization:" + path.stem)
+    return items
+
+
+def _entry_items(entry):
+    """The item ids one recipe entry resolves to, or None when its tag is unknown."""
+    if "item" in entry:
+        return [entry["item"]]
+    members = TAG_ITEMS.get(entry["tag"])
+    return None if members is None else list(members)
+
+
+def _entry_problem(entry, registered):
+    items = _entry_items(entry)
+    if items is None:
+        # A tag the port's TAG_ITEMS does not know cannot be expanded to
+        # concrete items at run time: it is a problem, not a carry.
+        return entry.get("tag", "unknown tag")
+    for item in items:
+        if not item.startswith("minecraft:") and item not in registered:
+            return item
+    return None
+
+
+def _entries(data, key):
+    value = data.get(key, [])
+    return value if isinstance(value, list) else [value]
+
+
+def chemical_reactor_rows(jar):
+    """Every carried chemical_reactor-type file, with its resolved entries."""
+    registered = registered_items()
+    with zipfile.ZipFile(jar) as archive:
+        paths = sorted(
+            name[len(RECIPES):]
+            for name in archive.namelist()
+            if name.startswith(RECIPES) and name.endswith(".json")
+            and json.loads(archive.read(name)).get("type") == "modern_industrialization:chemical_reactor"
+        )
+        for path in paths:
+            data = json.loads(archive.read(RECIPES + path))
+            entries = {key: _entries(data, key)
+                       for key in ("item_inputs", "item_outputs", "fluid_inputs", "fluid_outputs")}
+            assert len(entries["item_inputs"]) <= 3, path
+            assert len(entries["item_outputs"]) <= 3, path
+            assert len(entries["fluid_inputs"]) <= 3, path
+            assert len(entries["fluid_outputs"]) <= 3, path
+            problems = [p for key in ("item_inputs", "item_outputs")
+                        for entry in entries[key]
+                        if (p := _entry_problem(entry, registered)) is not None]
+            if data.get("neoforge:conditions") or data.get("conditions"):
+                problems.append("conditions")
+            if path in CHEMICAL_REACTOR_BLOCKED:
+                assert problems, f"{path} is recorded blocked but resolves cleanly"
+                continue
+            assert not problems, f"{path} is not carried: {problems}"
+            yield path, data, entries
+
+
+def _item_out(entry):
+    return 'Output { item: "%s", amount: %d, permille: %d }' % (
+        entry["item"], entry.get("amount", 1), round(entry.get("probability", 1) * 10_000))
+
+
+def rust_chemical_reactor(jar):
+    import itertools
+
+    lines = []
+    seen_ids = {}
+    for path, data, entries in chemical_reactor_rows(jar):
+        per_input = []
+        for entry in entries["item_inputs"]:
+            permille = round(entry.get("probability", 1) * 10_000)
+            per_input.append(
+                [(item, entry.get("amount", 1), permille) for item in _entry_items(entry)])
+        fins = ", ".join(
+            'FluidInput { fluid: "%s", amount: %d }' % (entry["fluid"], entry["amount"])
+            for entry in entries["fluid_inputs"])
+        outs = ", ".join(_item_out(entry) for entry in entries["item_outputs"])
+        fouts = ", ".join(
+            'FluidOutput { fluid: "%s", amount: %d, permille: %d }'
+            % (entry["fluid"], entry["amount"], round(entry.get("probability", 1) * 10_000))
+            for entry in entries["fluid_outputs"])
+        base = "modern_industrialization:" + Path(path).stem + "_chemical_reactor"
+        for combo in itertools.product(*per_input) if per_input else [()]:
+            recipe_id = base
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (base, seen_ids[recipe_id])
+            else:
+                seen_ids[base] = 1
+            ins = ", ".join(
+                'ReactorInput { item: "%s", amount: %d, permille: %d }' % variant
+                for variant in combo)
+            lines.append(
+                "    ChemicalReactorRecipe {\n"
+                "        // %s\n"
+                '        id: "%s",\n'
+                "        inputs: &[%s],\n"
+                "        fluid_inputs: &[%s],\n"
+                "        outputs: &[%s],\n"
+                "        fluid_outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (path, recipe_id, ins, fins, outs, fouts,
+                   data["eu"], data["duration"]))
+    return "\n".join(lines)
+
+
+def check_chemical_reactor(jar):
+    """Compare the generated chemical reactor rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const CHEMICAL_REACTOR_RECIPES")
+    rows_start = runtime.index("    ChemicalReactorRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_chemical_reactor(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("CHEMICAL_REACTOR_RECIPES in runtime.rs differs from the jar selection",
+              file=__import__("sys").stderr)
+        return 1
+    files = sum(1 for _ in chemical_reactor_rows(jar))
+    rows = rust_chemical_reactor(jar).count("    ChemicalReactorRecipe {")
+    print(f"CHEMICAL_REACTOR_RECIPES matches ({files} jar chemical reactor files, {rows} rows)",
+          file=__import__("sys").stderr)
+    return 0
+
+
+# Slice 41: the assembler. The jar's 331 assembler-type files. Upstream
+# (SingleBlockCraftingMachines, tag 2.5.12): registerMachineTiers("Assembler",
+# "assembler", ASSEMBLER, 9, 3, 2, 0, ..., TIER_ELECTRIC, 16) -- nine item
+# inputs, three item outputs, two fluid inputs, no fluid outputs of 16 buckets,
+# electric LV only.
+#
+# The per-file gate carries a file when every item input/output (tag-expanded
+# through TAG_ITEMS to this port's registered members) exists here or is
+# vanilla, every fluid input resolves (a fluid tag through the jar's own c:
+# tag file), and it has no neoforge:conditions. Everything else is blocked per
+# symbol and counted -- the MI machine components (hulls, cables, circuits,
+# motors, pumps) are this port's unported machine-part items, not a handful.
+# Slice 42 registered the basic machine hull and the tin/electrum/aluminum
+# cables (gen_machine_components.py): 37 files carry (49 rows), the two basic
+# energy hatches and the six cable rows among them, and 294 stay blocked.
+# Slice 43 registered the next batch of the mod's own machine components (the
+# turbo/advanced machine hulls and steel machine casing blocks, the analog and
+# electronic circuits, the motor and the 17 fluid pipes): 64 files carry
+# (92 rows) and 267 stay blocked.
+# Slice 44 registered the highly advanced machine hull and the bronze machine
+# casing (blocks), the advanced pump, large motor, large pump, processing unit
+# and robot arm items and the annealed copper cable: 75 files carry (119 rows)
+# and 256 stay blocked. Re-derived one family at a time: the hull and the
+# advanced pump moved no file; the annealed copper cable 64->68 files
+# (92->96 rows); the large motor 68->69 (96->97); the bronze machine casing
+# 69->73 (97->117, the bronze macerator rows over the fluid-pipe tag);
+# the large pump 73->75 (117->119); the processing unit and the robot arm
+# moved no file (their rows need more components).
+# Slice 45 registered the quantum machine hull (a block), the advanced motor,
+# digital circuit, pump, quantum circuit and blastproof alloy curved plate
+# (items), the superconductor cable and the 17 items of the item pipes tag:
+# 84 files carry (736 rows) and 247 stay blocked. Re-derived one family at a
+# time: the advanced motor 75->77 files (119->137 rows); the digital circuit
+# moved nothing; the item pipes 77->80 (137->716: the steel packer and
+# unpacker rows expand over both pipe tags, 17 x 17 each); the pump 80->82
+# (716->734); the quantum machine hull moved nothing; the superconductor
+# cable 82->84 (734->736); the quantum circuit and the blastproof alloy
+# curved plate moved nothing (their rows need more components).
+# Slice 46 registered fire clay bricks and the steel tank (blocks) and the
+# conveyor, diode, large advanced pump, resistor and analog circuit board
+# (items): 89 files carry (741 rows) and 242 stay blocked. Re-derived one
+# family at a time: the conveyor 84->87 files (736->739 rows); the diode
+# moved nothing; the fire clay bricks 87->89 (739->741); the large advanced
+# pump, the resistor, the steel tank and the analog circuit board moved
+# nothing (their rows need more components).
+# Slice 47 registered the bronze and aluminum tanks (blocks) and the
+# electronic circuit board, electrum fine wire, large advanced motor,
+# transistor and cadmium battery (items): 97 files carry (749 rows) and 234
+# stay blocked. Re-derived one family at a time: the bronze tank 89->91 files
+# (741->743 rows, the two bronze fluid hatches); the electronic circuit board
+# moved nothing; the electrum fine wire moved nothing; the large advanced
+# motor 91->93 (743->745); the transistor 93->96 (745->748); the aluminum tank
+# moved nothing; the cadmium battery 96->97 (748->749).
+# Slice 48 registered seven items -- the digital circuit board, inductor,
+# invar rotary blade, op amp, piston, plutonium battery and processing unit
+# board: 105 files carry (757 rows) and 226 stay blocked. Re-derived one
+# family at a time: the digital circuit board moved nothing; the inductor
+# 97->98 files (749->750 rows); the invar rotary blade moved nothing; the op
+# amp 98->99 (750->751); the piston 99->103 (751->755, the piston, robot arm,
+# electric compressor and electric macerator rows); the plutonium battery
+# 103->104 (755->756); the processing unit board 104->105 (756->757).
+# Slice 49 registered the titanium tank and superconductor coil (blocks) and
+# the redstone battery, silicon battery, small heat exchanger, and gate and
+# arithmetic logic unit (items): 113 files carry (765 rows) and 218 stay
+# blocked. Re-derived one family at a time: the redstone battery 105->108
+# files (757->760, the LV battery, electronic circuit board and LV machine
+# hull rows); the silicon battery 108->110 (760->762); the small heat
+# exchanger 110->111 (762->763); the superconductor coil 111->112
+# (763->764); the titanium tank moved nothing; the and gate 112->113
+# (764->765); the arithmetic logic unit moved nothing.
+# Slice 50 registered the clean stainless steel and plasma handling iridium
+# machine casings and the stainless steel tank (blocks) and the capacitor,
+# cooling cell, not gate, or gate, quantum circuit board, rubber sheet,
+# singularity and sodium battery items plus the cupronickel and kanthal
+# cables: 133 files carry (801 rows) and 198 stay blocked. Re-derived one
+# family at a time: the capacitor 113->114 files (765->766, the LV circuit
+# row); the clean stainless steel machine casing 114->115 (766->767); the
+# cooling cell 115->117 (767->785, the cooling cell and superconductor cable
+# rows); the cupronickel cable 117->120 (785->788, its two cable rows and the
+# cupronickel coil row); the kanthal cable 120->123 (788->791, the same
+# three); the not gate 123->124 (791->792); the or gate 124->127 (792->795,
+# the digital circuit, arithmetic logic unit and or gate rows); the plasma
+# handling iridium machine casing 127->128 (795->796); the quantum circuit
+# board 128->129 (796->797); the rubber sheet 129->132 (797->800, the LV
+# circuit board, conveyor and capacitor rows); the singularity moved
+# nothing; the sodium battery 132->133 (800->801); the stainless steel tank
+# moved nothing.
+# Slice 52 registered the fusion chamber, frostproof, heatproof and nuclear
+# machine casings, the solid titanium machine casing and the stainless steel
+# and titanium machine casing pipes (blocks), the titanium barrel and the
+# forge hammer (blocks), the nuclear alloy large plate, the air intake and the
+# aluminum drill (items) and the advanced, turbo and highly advanced item and
+# fluid input hatches (blocks): 172 files carry (872 rows) and 159 stay
+# blocked. Re-derived one family at a time: the frostproof machine casing
+# 156->157 files (824->825 rows); the heatproof machine casing 157->158; the
+# solid titanium machine casing 158->159; the stainless steel casing pipe
+# 159->160; the titanium casing pipe 160->161; the forge hammer 161->163
+# (829->847: the bronze compressor row expands over the 17 fluid pipes and the
+# steel forge hammer row); the nuclear alloy large plate 163->164; the highly
+# advanced item and fluid input hatches 164->165->166; the advanced item and
+# fluid input hatches 166->167->168; the turbo item and fluid input hatches
+# 168->169->170; the air intake 170->171; the aluminum drill 171->172
+# (855->872, its quarry rows over the 17 drill heads). The fusion chamber, the
+# nuclear casing and the titanium barrel moved nothing (their rows need more
+# components).
+# Slice 53 registered the seven machine-loader machines (the bronze boiler, the
+# large steam, advanced large steam and high pressure large steam boilers, the
+# HV steam turbine, the HV diesel generator and the steam quarry): 179 files
+# carry (911 rows) and 152 stay blocked. Re-derived one family at a time from
+# the slice-52 base: the bronze boiler 172->173 files (872->873 rows); the
+# large steam, advanced large steam and high pressure large steam boilers
+# moved nothing alone (each row needs the previous boiler); the HV steam
+# turbine 172->173 files but 873->889 rows (its fluid pipe inputs expand over
+# the 17 pipes); the HV diesel generator 172->173 (873 rows); the steam quarry
+# 172->173 files but 873->889 rows (its item pipe input expands over the 17
+# pipes). Registered together they unblock exactly their seven own recipe
+# files (39 rows).
+# Slice 54 registered the steel boiler and the high pressure advanced large
+# steam boiler (machine blocks), ten steel/output hatches, seven transformers,
+# four storage units plus the portable storage unit item, the iron and quantum
+# tanks, the large and configurable tanks, six barrels, the six drills, the
+# nuclear alloy plate and the seventeen ME wires: 213 files carry (1,857 rows)
+# and 118 stay blocked. Re-derived one family at a time from the slice-53
+# base: the two boilers, the ten hatches, the seven transformers, the five
+# storage units and the six drills unblocked one file each (their own row; the
+# drills expand over the 17 item pipes x 17 fluid pipes: 289 rows for a drill
+# naming both tags, 17 for one); quantum_barrel, quantum_tank, large_tank and
+# configurable_tank unblocked one each; the other five barrels, iron_tank, the
+# nuclear alloy plate and every ME wire moved nothing (their rows need more
+# components).
+# Slice 55 registered the remaining machine-loader machines -- the steel
+# furnace, the bronze and electric water pumps, the electric quarry, the
+# distillation tower, the heat exchanger, the vacuum freezer, the electric
+# blast furnace, the fusion reactor, the large steam turbine, the large diesel
+# generator, the plasma turbine, the pressurizer, the nuclear reactor, the oil
+# drilling rig, the polarizer, the replicator, the configurable chest, the trash
+# can, the LV and MV steam turbines and diesel generators, the LV to MV
+# transformer and the LV storage unit -- 213 -> 238 files (1,857 -> 1,962 rows)
+# and 118 -> 93 blocked. Re-derived one family at a time from the slice-54 base,
+# every one unblocked exactly one file: steel_furnace 213->214 (1,857->1,858);
+# bronze_water_pump 214->215 (1,858->1,875); electric_water_pump 215->216
+# (1,875->1,892); electric_quarry 216->217 (1,892->1,893); distillation_tower
+# 217->218; heat_exchanger 218->219; vacuum_freezer 219->220; electric_blast_
+# furnace 220->221; fusion_reactor 221->222; large_steam_turbine 222->223;
+# large_diesel_generator 223->224; plasma_turbine 224->225; pressurizer
+# 225->226; nuclear_reactor 226->227; oil_drilling_rig 227->228 (1,903->1,920);
+# polarizer 228->229; replicator 229->230; configurable_chest 230->231;
+# trash_can 231->232; lv_steam_turbine 232->233 (1,924->1,941); mv_steam_turbine
+# 233->234 (1,941->1,958); lv_diesel_generator 234->235; mv_diesel_generator
+# 235->236; lv_mv_transformer 236->237; lv_storage_unit 237->238. The four
+# +17 jumps are the fluid-pipe/item-pipe tag expansions of a pump's or
+# turbine's row, as the slice-53 turbines did.
+# Slice 56 resolved the sixteen c:dyes/<colour> convention tags in TAG_ITEMS
+# (each is the vanilla <colour>_dye; the jar ships no c:dyes tag file): 238 ->
+# 254 files (1,962 -> 1,978 rows) and 93 -> 77 blocked. Each of the sixteen
+# dyes/<colour>/assembler/item_pipe_direct.json files is one carried row
+# (six bronze curved plates + one dye + two steel gears -> sixteen coloured
+# item pipes).
+# Slice 58 registered the nuclear components -- the nuclear alloy machine
+# casing pipe (a block), the nuclear item and fluid input hatches (blocks) and
+# the five fuel rods (uranium, LE uranium, HE uranium, LE MOX, HE MOX: items)
+# -- and the jar's c:plates/nuclear_alloy tag in TAG_ITEMS (one member, the
+# already registered nuclear alloy plate; its tag file is carried): 254 -> 263
+# files (1,978 -> 1,987 rows) and 77 -> 68 blocked. Re-derived one family at a
+# time from the slice-57 base: the nuclear alloy machine casing pipe 254->255
+# files (1,978->1,979; its pipe casing row); the nuclear item hatch and the
+# nuclear fluid hatch moved nothing alone (their rows also need the plate
+# tag); the five fuel rods one file each, 255->256->257->258->259->260
+# (1,979->1,984, one row each); the c:plates/nuclear_alloy tag 260->263
+# (1,984->1,987: the nuclear casing, nuclear item hatch and nuclear fluid
+# hatch rows).
+# Slice 59 registered the machine casing pipes (bronze, steel: blocks), the
+# blastproof casing (a block) and the blastproof alloy plate (an item), and
+# the jar's c:plates/blastproof_alloy tag in TAG_ITEMS (one member, that
+# plate; its tag file is carried): 263 -> 266 files (1,987 -> 1,990 rows) and
+# 68 -> 65 blocked. Re-derived one family at a time from the slice-58 base:
+# the bronze casing pipe 263->264 files (1,987->1,988); the steel casing pipe
+# is the same step from the base (263->264; the two rows are independent); the
+# blastproof casing and the blastproof alloy plate moved nothing alone (the
+# casing row also needs the plate tag); the four items together 263->265
+# (1,987->1,989); the c:plates/blastproof_alloy tag 265->266 (1,989->1,990:
+# the blastproof casing row).
+# Slice 60 registered the iridium machine casing pipe and the steel block
+# (blocks) and the copper and platinum fine wires, the blastproof alloy large
+# plate and the ultradense metal ball (items): 266 -> 271 files (1,990 ->
+# 1,995 rows) and 65 -> 60 blocked. Re-derived one family at a time from the
+# slice-59 base: the iridium casing pipe 266->267 files (1,990->1,991; its
+# casing pipe row); the steel block 266->267 (the steel anvil row); the copper
+# fine wire 266->267 (the resistor row); the platinum fine wire 266->267 (the
+# memory management unit row); the ultradense metal ball 266->267 (its own
+# row); the blastproof alloy large plate moved nothing (its row needs more
+# components).
+# Slice 61 resolved the remaining convention tags in TAG_ITEMS: 271 -> 291
+# files (1,995 -> 3,405 rows) and 60 -> 40 blocked. Re-derived one tag at a
+# time from the slice-60 base: c:stripped_logs and c:stripped_woods moved no
+# file (the six compat/create files that read them stay blocked by
+# neoforge:conditions and create's own items; the symbols leave the census);
+# c:glass_blocks (18 members) 271->285 files (1,995->3,399 rows; the six tank
+# rows, the diode rows and the machine rows with one or two glass inputs, whose
+# tag expansion is why the row count jumps); c:barrels/wooden (the vanilla
+# barrel) 285->291 (3,399->3,405: the six material barrel rows).
+# Slice 62 registered the last machine components the blocked assembler files
+# name -- the overdrive and redstone control modules and the steel upgrade
+# (items), the implosion compressor and large tank hatch (machine-loader
+# blocks) and the explosive blocks industrial TNT and the nuke -- and resolved
+# the last three tags in TAG_ITEMS (c:dusts/diamond from the jar's own tag file,
+# c:glass_panes and minecraft:wooden_slabs from the vanilla member sets):
+# 291 -> 300 files (3,405 -> 3,614 rows) and 40 -> 31 blocked. The row growth is
+# the tag expansion, measured from the table diff: the barrel 169 (13 planks x
+# 13 slabs), the qubit 17 (17 panes) and the steel upgrade 17 (17 fluid pipes);
+# the other six files carry one row each. Every one of the 31 still-blocked
+# files carries `neoforge:conditions` (create 10, ae2 3, MI's own
+# ae_compat_loaded 18) AND names the conditioned mod's items, so no condition
+# evaluation alone can carry one -- the reason line stays `conditions`. For the
+# record: the pin's content loader does evaluate `neoforge:conditions` in data
+# files (`horizon-client/src/game/modding/load_conditions.rs`), but this port's
+# recipes are the Rust table, not data files, and the conditioned mods' items
+# are absent anyway.
+ASSEMBLER_TYPE = "modern_industrialization:assembler"
+
+
+def _fluid_tags(jar):
+    """The jar's c: fluid tags, each as its member list."""
+    with zipfile.ZipFile(jar) as archive:
+        return {
+            "c:" + name[len("data/c/tags/fluid/"):-len(".json")]:
+                json.loads(archive.read(name))["values"]
+            for name in archive.namelist()
+            if name.startswith("data/c/tags/fluid/") and name.endswith(".json")
+        }
+
+
+def _fluid_id(entry, fluid_tags):
+    """The fluid id one fluid entry resolves to (a tag through its jar members)."""
+    if "fluid" in entry:
+        return entry["fluid"]
+    members = fluid_tags.get(entry["tag"])
+    if members is None:
+        raise SystemExit(f"fluid tag {entry['tag']} has no jar tag file")
+    if len(members) != 1:
+        raise SystemExit(f"fluid tag {entry['tag']} has {len(members)} members, expected one")
+    return members[0]
+
+
+def assembler_files(jar):
+    """Split the jar's assembler files: (carried, blocked).
+
+    `carried` is [(path, data, entries)] for every file that resolves cleanly;
+    `blocked` is {path: [problem, ...]} for every file the gate leaves out.
+    """
+    registered = registered_items()
+    fluid_tags = _fluid_tags(jar)
+    carried = []
+    blocked = {}
+    with zipfile.ZipFile(jar) as archive:
+        paths = sorted(
+            name[len(RECIPES):]
+            for name in archive.namelist()
+            if name.startswith(RECIPES) and name.endswith(".json")
+            and json.loads(archive.read(name)).get("type") == ASSEMBLER_TYPE
+        )
+        for path in paths:
+            data = json.loads(archive.read(RECIPES + path))
+            entries = {key: _entries(data, key)
+                       for key in ("item_inputs", "item_outputs", "fluid_inputs", "fluid_outputs")}
+            assert len(entries["item_inputs"]) <= 9, path
+            assert len(entries["item_outputs"]) <= 3, path
+            assert len(entries["fluid_inputs"]) <= 2, path
+            assert not entries["fluid_outputs"], path
+            problems = [p for key in ("item_inputs", "item_outputs")
+                        for entry in entries[key]
+                        if (p := _entry_problem(entry, registered)) is not None]
+            for entry in entries["fluid_inputs"]:
+                if "tag" in entry:
+                    try:
+                        _fluid_id(entry, fluid_tags)
+                    except SystemExit as error:
+                        problems.append(str(error))
+            if data.get("neoforge:conditions") or data.get("conditions"):
+                problems.append("conditions")
+            if problems:
+                blocked[path] = sorted(set(problems))
+            else:
+                carried.append((path, data, entries))
+    return carried, blocked
+
+
+def rust_assembler(jar):
+    import itertools
+
+    fluid_tags = _fluid_tags(jar)
+    carried, _ = assembler_files(jar)
+    lines = []
+    seen_ids = {}
+    for path, data, entries in carried:
+        per_input = []
+        for entry in entries["item_inputs"]:
+            permille = round(entry.get("probability", 1) * 10_000)
+            per_input.append(
+                [(item, entry.get("amount", 1), permille) for item in _entry_items(entry)])
+        fins = ", ".join(
+            'FluidInput { fluid: "%s", amount: %d }'
+            % (_fluid_id(entry, fluid_tags), entry["amount"])
+            for entry in entries["fluid_inputs"])
+        outs = ", ".join(_item_out(entry) for entry in entries["item_outputs"])
+        base = "modern_industrialization:" + path.removesuffix(".json").replace("/", "_")
+        for combo in itertools.product(*per_input) if per_input else [()]:
+            recipe_id = base
+            if recipe_id in seen_ids:
+                seen_ids[recipe_id] += 1
+                recipe_id = "%s_%d" % (base, seen_ids[recipe_id])
+            else:
+                seen_ids[base] = 1
+            ins = ", ".join(
+                'AssemblerInput { item: "%s", amount: %d, permille: %d }' % variant
+                for variant in combo)
+            lines.append(
+                "    AssemblerRecipe {\n"
+                "        // %s\n"
+                '        id: "%s",\n'
+                "        inputs: &[%s],\n"
+                "        fluid_inputs: &[%s],\n"
+                "        outputs: &[%s],\n"
+                "        eu: %d,\n"
+                "        duration: %d,\n"
+                "    },"
+                % (path, recipe_id, ins, fins, outs, data["eu"], data["duration"]))
+    return "\n".join(lines)
+
+
+def assembler_summary(jar):
+    """The census line: files, carried, rows, blocked, the top blocked symbols."""
+    carried, blocked = assembler_files(jar)
+    rows = rust_assembler(jar).count("    AssemblerRecipe {")
+    symbols = {}
+    for problems in blocked.values():
+        for problem in problems:
+            symbols[problem] = symbols.get(problem, 0) + 1
+    top = ", ".join("%s %d" % pair for pair in
+                    sorted(symbols.items(), key=lambda pair: (-pair[1], pair[0]))[:12])
+    return ("# %d jar assembler files: %d carried -> %d rows, %d blocked "
+            "(top: %s)" % (len(carried) + len(blocked), len(carried), rows, len(blocked), top))
+
+
+def check_assembler(jar):
+    """Compare the generated assembler rows with runtime.rs's table."""
+    runtime = (ROOT / "src/runtime.rs").read_text()
+    start = runtime.index("pub const ASSEMBLER_RECIPES")
+    rows_start = runtime.index("    AssemblerRecipe {", start)
+    rows_end = runtime.index("\n];", rows_start)
+    shipped = runtime[rows_start:rows_end]
+    generated = rust_assembler(jar)
+    if _normalised(shipped) != _normalised(generated):
+        print("ASSEMBLER_RECIPES in runtime.rs differs from the jar selection",
+              file=__import__("sys").stderr)
+        return 1
+    print("ASSEMBLER_RECIPES matches (%s)" % assembler_summary(jar).removeprefix("# "),
+          file=__import__("sys").stderr)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jar", type=Path, default=DEFAULT_JAR)
@@ -1350,9 +3288,98 @@ def main():
                         help="print the mixer's dye table instead of the macerator's")
     parser.add_argument("--compressor", action="store_true",
                         help="print the compressor table instead of the macerator's")
+    parser.add_argument("--packer", action="store_true",
+                        help="print the packer table instead of the macerator's")
+    parser.add_argument("--unpacker", action="store_true",
+                        help="print the unpacker table instead of the macerator's")
+    parser.add_argument("--cutting", action="store_true",
+                        help="print the cutting machine table instead of the macerator's")
+    parser.add_argument("--wiremill", action="store_true",
+                        help="print the wiremill table instead of the macerator's")
+    parser.add_argument("--polarizer", action="store_true",
+                        help="print the polarizer table instead of the macerator's")
+    parser.add_argument("--electrolyzer", action="store_true",
+                        help="print the electrolyzer table instead of the macerator's")
+    parser.add_argument("--chemical_reactor", action="store_true",
+                        help="print the chemical reactor table instead of the macerator's")
+    parser.add_argument("--assembler", action="store_true",
+                        help="print the assembler table instead of the macerator's")
+    parser.add_argument("--centrifuge", action="store_true",
+                        help="print the centrifuge table instead of the macerator's")
+    parser.add_argument("--distillery", action="store_true",
+                        help="print the distillery table instead of the macerator's")
     parser.add_argument("--check", action="store_true",
-                        help="with --compressor: compare with runtime.rs instead of printing")
+                        help="with --compressor/--wiremill/--cutting/--packer/--unpacker/--polarizer/--electrolyzer/--centrifuge: compare with runtime.rs instead of printing")
     args = parser.parse_args()
+    if args.distillery:
+        if args.check:
+            raise SystemExit(check_distillery(args.jar))
+        print(rust_distillery(args.jar))
+        count = sum(1 for _ in distillery_rows(args.jar))
+        print("# %d jar distillery recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.centrifuge:
+        if args.check:
+            raise SystemExit(check_centrifuge(args.jar))
+        print(rust_centrifuge(args.jar))
+        count = sum(1 for _ in centrifuge_rows(args.jar))
+        print("# %d jar centrifuge recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.electrolyzer:
+        if args.check:
+            raise SystemExit(check_electrolyzer(args.jar))
+        print(rust_electrolyzer(args.jar))
+        count = sum(1 for _ in electrolyzer_rows(args.jar))
+        print("# %d jar electrolyzer recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.chemical_reactor:
+        if args.check:
+            raise SystemExit(check_chemical_reactor(args.jar))
+        print(rust_chemical_reactor(args.jar))
+        count = sum(1 for _ in chemical_reactor_rows(args.jar))
+        print("# %d jar chemical reactor files selected" % count, file=__import__("sys").stderr)
+        return
+    if args.assembler:
+        if args.check:
+            raise SystemExit(check_assembler(args.jar))
+        print(rust_assembler(args.jar))
+        print(assembler_summary(args.jar), file=__import__("sys").stderr)
+        return
+    if args.polarizer:
+        if args.check:
+            raise SystemExit(check_polarizer(args.jar))
+        print(rust_polarizer(args.jar))
+        count = sum(1 for _ in polarizer_rows(args.jar))
+        print("# %d jar polarizer recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.unpacker:
+        if args.check:
+            raise SystemExit(check_unpacker(args.jar))
+        print(rust_unpacker(args.jar))
+        count = sum(1 for _ in unpacker_rows(args.jar))
+        print("# %d jar unpacker recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.packer:
+        if args.check:
+            raise SystemExit(check_packer(args.jar))
+        print(rust_packer(args.jar))
+        count = sum(1 for _ in packer_rows(args.jar))
+        print("# %d jar packer recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.cutting:
+        if args.check:
+            raise SystemExit(check_cutting(args.jar))
+        print(rust_cutting(args.jar))
+        count = sum(1 for _ in cutting_rows(args.jar))
+        print("# %d jar cutting-machine recipes selected" % count, file=__import__("sys").stderr)
+        return
+    if args.wiremill:
+        if args.check:
+            raise SystemExit(check_wiremill(args.jar))
+        print(rust_wiremill(args.jar))
+        count = sum(1 for _ in wiremill_rows(args.jar))
+        print("# %d jar wiremill recipes selected" % count, file=__import__("sys").stderr)
+        return
     if args.compressor:
         if args.check:
             raise SystemExit(check_compressor(args.jar))

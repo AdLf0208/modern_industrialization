@@ -58,13 +58,172 @@ for the multiblock its shell (`formed true|false, missing N, hatches N [kinds]`,
 for an energy hatch it reports that hatch's own buffer and its tier's capacity. `recipes` lists the
 coke oven kind's recipes as another mod reads them; `shape <pos>` matches the matcher's 3×3×4 harness
 fixture (the add-on's shell: 17 bronze-plated bricks and 16 coil positions, two holding hatches, also
-named); `energy` (which fills a machine's or a hatch's buffer) and `efficiency` are the harness
-controls.
+named); `energy` (which fills a machine's or a hatch's buffer), `efficiency` and
+`lock <recipe-id> <pos>` are the harness controls. The lock pins one assembler row (upstream's GUI
+recipe lock, which the pin has no menu for), so rows that overlap on their inputs -- the sixteen
+dyed item pipes against the plain item pipe row -- run when their row is locked, and the machine
+starts nothing else while the lock is set.
+
+The polarizer is registered too: the **electric polarizer** only (upstream registers no steam
+polarizer), **two item inputs and one item output** at the LV 32,000 FE buffer, over the jar's
+**3 polarizer rows** (2 eu-8 one-input rows at 200 ticks and one eu-16 two-input stainless row at
+400 ticks). It registers the items those rows read: the magnetic cupronickel wire, the magnetic
+steel rod, the magnetic stainless steel rod and neodymium dust.
+
+The **electric furnace** is registered too: the furnace row's electric tier, **one item input
+and one item output** at the LV 32,000 FE buffer, running the same merged table as the bronze
+furnace — the jar's carried dust rows under the vanilla smelting rows loaded at runtime from the
+player's own game data.
+
+The **electrolyzer** is registered too (`modern_industrialization:electrolyzer`, the jar's own id;
+electric LV only, as upstream has no steam electrolyzer): **one item input and four item outputs
+with one fluid input and four fluid output tanks** of 16,000 mB each at the LV 32,000 FE buffer,
+over the jar's **10 carried electrolyzer rows**. Item and fluid inputs are taken when a run starts
+and item and fluid outputs are given when it ends, each row for its `eu × duration` (the two rows
+the port does not carry are the ae2 compat one and uu_matter, blocked on their items). It registers
+the two items its rows read that were missing (sodium dust and manganese tiny dust) and the four
+`c:dusts/*` tags its rows name.
+
+The **centrifuge** is registered too (`modern_industrialization:centrifuge`, the jar's own id;
+electric LV only, as upstream has no steam centrifuge): **one item input and four item outputs
+with one fluid input and four fluid output tanks** of 16,000 mB each at the LV 32,000 FE buffer,
+over the jar's **15 carried centrifuge rows**. Item and fluid inputs are taken when a run starts
+and item and fluid outputs are given when it ends, each row for its `eu × duration`. Five
+nuclear-recycling rows are blocked on their depleted fuel rods (items of the unported reactor) and
+the uranium row is not carried because its eu 64 is above the LV ceiling of 32. It registers the
+six items its rows read or make that were missing (ruby dust, neodymium tiny dust, yttrium dust,
+yttrium tiny dust, monazite tiny dust and wax).
+
+The **distillery** is registered too (`modern_industrialization:distillery`, the jar's own id;
+electric LV only, as upstream has no steam distillery): **no item slots, one fluid input and one
+fluid output tank** of 16,000 mB each at the LV 32,000 FE buffer, over the jar's **24 distillery
+rows** (every one of its distillery-type files: one MI fluid in, one MI fluid out), each row for
+its `eu × duration`.
+
+The **chemical reactor** is registered too (`modern_industrialization:chemical_reactor`, the
+jar's own id; electric LV only, as upstream has no steam chemical reactor): **three item inputs
+and three item outputs with three fluid inputs and three fluid outputs** of 24,000 mB each at the
+LV 32,000 FE buffer, over the jar's **146 carried chemical reactor rows** (144 of its 146
+chemical-reactor-type files; the two create compat rows stay blocked on create's items), each row
+for its `eu × duration`. Item inputs are consumed when a run starts (a probability-0 catalyst is
+required but kept) and item and fluid outputs are given when it ends. It registers the four jar
+items its rows read or make that were missing (silicon wafer, random access memory, and the n- and
+p-doped silicon plates).
+
+The **assembler** is registered too (`modern_industrialization:assembler`, the jar's own id;
+electric LV only, as upstream has no steam assembler): **nine item inputs and three item
+outputs with two fluid input tanks and no fluid outputs** of 16,000 mB each at the LV
+32,000 FE buffer, over the jar's **3,614 carried assembler rows** (300 of its 331
+assembler-type files, 3,614 rows after tag expansion), each row for its `eu × duration`. Item
+inputs are consumed when a run starts (a probability-0 catalyst is required but kept),
+fluid inputs are taken from the two input tanks, and item outputs are given when it ends.
+The **basic machine hull** is a registered block (and its item) and the **tin, electrum and
+aluminum cables** are registered items, with the two rubber fluids their rows name declared;
+they unlock the assembler's two basic energy hatch rows (a hull and a tin cable make an LV
+energy hatch) and its six cable rows (three wires and rubber make three cables).
+The **turbo and advanced machine hulls** and the **steel machine casing** are registered
+blocks (and items), the **analog and electronic circuits** and the **motor** are registered
+items, and the 17 members of the jar's `#modern_industrialization:fluid_pipes` item tag are
+registered too; they unlock the assembler's advanced and turbo energy hatch rows, its motor
+and hopper rows and its pipe rows.
+The **highly advanced machine hull** and the **bronze machine casing** are registered blocks
+(and items), the **advanced pump**, **large motor**, **large pump**, **processing unit** and
+**robot arm** are registered items, and so is the **annealed copper cable**; they unlock the
+assembler's EV energy hatch row, its bronze machine casing row and its bronze macerator rows.
+The **quantum machine hull** is a registered block (and item), the **advanced motor**,
+**digital circuit**, **pump**, **quantum circuit** and **blastproof alloy curved plate** are
+registered items, the **superconductor cable** is registered, and so are the 17 members of
+the jar's `#modern_industrialization:item_pipes` item tag; they unlock the assembler's
+superconductor energy hatch rows, its advanced motor and pump rows, its item pipe row and the
+steel packer and unpacker rows (which expand over both pipe tags).
+The **fire clay bricks** and the **steel tank** are registered blocks (and items), and the
+**conveyor**, **diode**, **large advanced pump**, **resistor** and **analog circuit board**
+are registered items; they unlock the assembler's bronze furnace and assembler rows.
+The **bronze tank** and the **aluminum tank** are registered blocks (and items), and the
+**electronic circuit board**, **electrum fine wire**, **large advanced motor**,
+**transistor** and **cadmium battery** are registered items; they unlock the assembler's
+bronze fluid hatch, large advanced motor and pump, electronic circuit, transistor and
+cadmium battery rows.
+The **digital circuit board**, **inductor**, **invar rotary blade**, **op amp**,
+**piston**, **plutonium battery** and **processing unit board** are registered items; they
+unlock the assembler's inductor, op amp, piston, robot arm, electric compressor, electric
+macerator and plutonium battery rows, and the processing unit board row.
+The **titanium tank** and the **superconductor coil** are registered blocks (and items),
+and the **redstone battery**, **silicon battery**, **small heat exchanger**, **and gate**
+and **arithmetic logic unit** are registered items; they unlock the assembler's LV
+battery, electronic circuit board, LV machine hull, silicon battery and digital circuit
+board rows.
+The **clean stainless steel machine casing** and the **plasma handling iridium machine
+casing** are registered blocks (and items), the **stainless steel tank** is a registered
+block (and item), and the **capacitor**, **cooling cell**, **not gate**, **or gate**,
+**quantum circuit board**, **rubber sheet**, **singularity** and **sodium battery** are
+registered items, as are the **cupronickel cable** and the **kanthal cable**; they unlock
+the assembler's capacitor, LV circuit, not gate, or gate, digital circuit, arithmetic
+logic unit, conveyor, LV circuit board, sodium battery, cupronickel coil and kanthal coil
+rows.
+The **advanced**, **highly advanced**, **quantum** and **turbo machine casings** are
+registered blocks (and items), and the **basic**, **advanced**, **highly advanced**,
+**turbo** and **quantum upgrades**, the **memory management unit**, the **qubit**, the
+**cadmium control rod** and the **large heat exchanger** are registered items, as are the
+**copper cable**, the **platinum cable** and the **silver cable**; they unlock the
+assembler's casing, hull, upgrade, processing unit, quantum circuit and cable rows.
+The **fusion chamber**, **frostproof**, **heatproof**, **nuclear** and **solid titanium machine
+casings**, the **stainless steel** and **titanium machine casing pipes**, the **titanium barrel**
+and the **forge hammer** are registered blocks (and items), the **nuclear alloy large plate**,
+**air intake** and **aluminum drill** are registered items, and the **advanced**, **turbo** and
+**highly advanced item and fluid input hatches** are registered blocks (and items); they unlock
+the assembler's casing, hatch, compressor and quarry rows.
+The **bronze boiler**, the **large**, **advanced large** and **high pressure large steam
+boilers**, the **HV steam turbine**, the **HV diesel generator** and the **steam quarry**
+are registered blocks (and items), each drawn as a casing cube with the jar's front
+overlay (the diesel generator also with its top overlay); they unlock the assembler's
+boiler, turbine, generator and quarry rows.
+The **steel boiler** and the **high pressure advanced large steam boiler** are registered
+blocks (and items), the ten **steel and output item and fluid hatches**, the seven
+**transformers**, the four **storage units**, the **iron and quantum tanks**, the **large and
+configurable tanks** and the six **barrels** are registered blocks too, and the **portable
+storage unit**, the six **drills**, the **nuclear alloy plate** and the seventeen **ME wires**
+are registered items; they unlock the assembler's steel boiler, transformer, storage and
+drill rows.
+The remaining **machine-loader machines** are registered blocks (and items) too: the **steel
+furnace**, the **bronze** and **electric water pumps**, the **electric quarry**, the
+**distillation tower**, the **heat exchanger**, the **vacuum freezer**, the **electric blast
+furnace**, the **fusion reactor**, the **large steam turbine**, the **large diesel generator**,
+the **plasma turbine**, the **pressurizer**, the **nuclear reactor**, the **oil drilling rig**,
+the **polarizer**, the **replicator**, the **configurable chest**, the **trash can**, the **LV
+and MV steam turbines**, the **LV and MV diesel generators**, the **LV to MV transformer** and
+the **LV storage unit**; each is drawn as its casing cube with the jar's front overlay (and
+top overlay where the jar declares one), and each unlocks one more assembler row file.
+The sixteen **`c:dyes/<colour>` convention tags** resolve to the vanilla dyes (the jar
+ships no `c:dyes` tag file), so the sixteen coloured item pipe rows are carried too: six
+bronze curved plates, one dye and two steel gears make sixteen coloured item pipes, and
+the `lock` command runs a named row even when an earlier row overlaps it.
+The **nuclear components** are registered too: the **nuclear alloy machine casing pipe**
+and the **nuclear item and fluid hatches** are blocks (and items), the five **fuel rods**
+(uranium, LE/HE uranium, LE/HE MOX) are items, and the **`c:plates/nuclear_alloy`** tag
+names the already carried nuclear alloy plate; they unlock the assembler's nuclear casing,
+nuclear hatch and fuel rod rows.
+The **machine casing pipes** and the **blastproof casing** are registered too: the bronze
+and steel casing pipes and the blastproof casing are blocks (and items), the **blastproof
+alloy plate** is an item, and the **`c:plates/blastproof_alloy`** tag names it; they unlock
+the assembler's two casing pipe rows and its blastproof casing row.
+The **iridium machine casing pipe** (the last casing pipe) and the **steel block** are
+registered too, as blocks (and items), and the **copper and platinum fine wires**, the
+**blastproof alloy large plate** and the **ultradense metal ball** as items; they unlock
+the assembler's iridium casing pipe row, its steel anvil row, its resistor row, its memory
+management unit row and its ultradense metal ball row.
+The **c:glass_blocks, c:barrels/wooden, c:stripped_logs and c:stripped_woods** convention
+tags are resolved too (the 18 vanilla glass blocks, the vanilla barrel, and the 12 stripped
+logs / 12 stripped woods the prepared game names), so the assembler's tank, barrel, diode and
+machine rows over them run.
+The remaining 40 assembler files are blocked on unregistered items (the mod's own machine
+components such as the other hulls, cables, circuits, motors and pumps, plus create and ae2
+items), tags this port does not carry, or on `neoforge:conditions`; `notes.md` reports the census.
 
 Everything else in the mod (the other machine families, the blast furnace and the rest of the
-multiblocks, the item/fluid hatches' other tiers, the cable tiers themselves, the generators, the
-pipes, the material part system, the tools and the GuideME book) is not ported; `notes.md` has the
-complete gap list.
+multiblocks, the item/fluid hatches' other tiers, the other cable tiers, the generators, the
+pipe mechanics, the material part system, the tools and the GuideME book) is not ported;
+`notes.md` has the complete gap list.
 
 ## The package
 
@@ -72,12 +231,12 @@ One flat `.hmod`, built by the pinned SDK's tool:
 
 ```text
 modern_industrialization.hmod
-  horizon-mod.toml   the only manifest: id, api = "0.2", [native] pinned to 0a875da/e59da90
+  horizon-mod.toml   the only manifest: id, api = "0.2", [native] pinned to 7ec3f5b/e59da90
   Cargo.toml         horizon-mod-api from .horizon/sdk/ (fetched, never packed in the sources)
   src/lib.rs         the one #[mod_api::horizon_mod] impl Hooks: the two block entity types and
                      their Parts, the shape match (block_changed + level_tick_post), the
                      container and energy declarations, and the commands
-  src/runtime.rs     the port's pure logic, the shell template, the hatch flags and its 59 tests
+  src/runtime.rs     the port's pure logic, the shell template, the hatch flags and its tests
   assets/ data/      the carried content (blocks, items, models, textures, lang, loot, tags)
   LICENSE, LICENSE-NOTICE.md, data/modern_industrialization/license/
 ```
@@ -92,10 +251,10 @@ cargo horizon-mod fits <file>.hmod      # whether another build can still load i
 cargo test --offline                    # the pure core's tests
 ```
 
-Compile steps in this campaign run through `ports/tools/build-slot.sh`
-(`run --job W1-modern_industrialization --port ports/modern_industrialization --step check -- …`),
-and the in-game leg through the launcher-built game (`ports/tools/launcher-game.sh build
-modern_industrialization`, then `tools/e2e.sh`).
+Compile steps in this campaign run on the GitHub-hosted pipeline (Tier G primary,
+`ports/tools/gh-slice.sh` on the port's `test/github-actions-*` branch, see the campaign's
+`AGENTS.md`); local and remote build slots are fallback only. The in-game leg is `tools/e2e.sh`
+against the launcher-built game.
 
 **Local-only** until the maintainer approves publishing (ARCHITECTURE.md §8). The original mod is
 MIT (rank 0); this port is MIT, © 2026 the Horizon port authors. `LICENSE-NOTICE.md` carries the

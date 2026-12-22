@@ -443,6 +443,34 @@ ITEMS = [
     # lignite_coal, lignite_coal_dust, brick_dust and lapis_dust
     # already exist here.
     ("wood_pulp", "Wood Pulp"),
+    # Slice 35: the polarizer's items -- the three magnetic outputs and
+    # neodymium_dust, the stainless row's second input. Each has its
+    # item model, texture and lang key in the jar.
+    ("cupronickel_wire_magnetic", "Magnetic Cupronickel Wire"),
+    ("steel_rod_magnetic", "Magnetic Steel Rod"),
+    ("stainless_steel_rod_magnetic", "Magnetic Stainless Steel Rod"),
+    ("neodymium_dust", "Neodymium Dust"),
+    # Slice 37: the electrolyzer's items -- the salt and lapis rows' sodium
+    # output and the manganese solution row's tiny dust. Each has its item
+    # model, texture and lang key in the jar.
+    ("sodium_dust", "Sodium Dust"),
+    ("manganese_tiny_dust", "Manganese Tiny Dust"),
+    # Slice 38: the centrifuge's items -- its ruby, monazite and wax rows'
+    # inputs and outputs. Each has its item model, texture and lang key in
+    # the jar.
+    ("ruby_dust", "Ruby Dust"),
+    ("neodymium_tiny_dust", "Neodymium Tiny Dust"),
+    ("yttrium_dust", "Yttrium Dust"),
+    ("yttrium_tiny_dust", "Yttrium Tiny Dust"),
+    ("monazite_tiny_dust", "Monazite Tiny Dust"),
+    ("wax", "Wax"),
+    # Slice 40: the chemical reactor's items -- the silicon wafer chain's
+    # wafer, its two doped plates and the random access memory they make.
+    # Each has its item model, texture and lang key in the jar.
+    ("silicon_wafer", "Silicon Wafer"),
+    ("silicon_n_doped_plate", "N-Doped Silicon Plate"),
+    ("silicon_p_doped_plate", "P-Doped Silicon Plate"),
+    ("random_access_memory", "Random Access Memory"),
 ]
 
 # Slice 8: the MI ore blocks the `c:ores/<mat>` tags name (jar
@@ -492,7 +520,10 @@ ORE_MATERIALS = ["bauxite", "lignite_coal", "monazite", "salt", "quartz", "antim
 # naming the dust, raw_materials/<mat>.json naming raw_<mat>). Chromium's
 # dust tag is included with its ingot's; chromium_dust itself was slice 7.
 INGOT_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
-DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'carbon', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238']
+DUST_TAG_MATERIALS = ['aluminum', 'annealed_copper', 'antimony', 'battery_alloy', 'beryllium', 'bronze', 'cadmium', 'carbon', 'chromium', 'cupronickel', 'electrum', 'he_mox', 'he_uranium', 'invar', 'iridium', 'kanthal', 'le_mox', 'le_uranium', 'lead', 'nickel', 'platinum', 'plutonium', 'silicon', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'tungsten', 'uranium', 'uranium_235', 'uranium_238', 'neodymium', 'ruby', 'yttrium']
+# Slice 37: the four single-member c:dusts tags the electrolyzer rows read
+# (bauxite, emerald, lapis, salt); each names the one dust above.
+ELECTROLYZER_DUST_TAG_MATERIALS = ['bauxite', 'emerald', 'lapis', 'salt']
 # Slice 12: the per-material c:plates/<mat> tags the jar ships for the 29
 # plain plates registered here (data/c/tags/item/plates/<mat>.json naming
 # the plate alone; blastproof_alloy/nuclear_alloy excluded with their items).
@@ -505,7 +536,7 @@ GEAR_MATERIALS = ['aluminum', 'bronze', 'copper', 'gold', 'invar', 'iron', 'stai
 # the 10 tiny dusts registered here (data/c/tags/item/tiny_dusts/<mat>.json
 # naming the tiny dust alone). The jar ships no c:bolts tag. Slice 15
 # added six more (its rod rows) and slice 17 seven more (its wire rows).
-TINY_DUST_MATERIALS = ['aluminum', 'annealed_copper', 'bronze', 'cadmium', 'copper', 'cupronickel', 'electrum', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'kanthal', 'le_mox', 'le_uranium', 'platinum', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'uranium', 'antimony', 'battery_alloy', 'beryllium', 'chromium', 'iridium', 'lead', 'nickel', 'plutonium', 'silicon', 'tungsten', 'uranium_235', 'uranium_238']
+TINY_DUST_MATERIALS = ['aluminum', 'annealed_copper', 'bronze', 'cadmium', 'copper', 'cupronickel', 'electrum', 'gold', 'he_mox', 'he_uranium', 'invar', 'iron', 'kanthal', 'le_mox', 'le_uranium', 'platinum', 'silver', 'stainless_steel', 'steel', 'superconductor', 'tin', 'titanium', 'uranium', 'antimony', 'battery_alloy', 'beryllium', 'chromium', 'iridium', 'lead', 'nickel', 'plutonium', 'silicon', 'tungsten', 'uranium_235', 'uranium_238', 'neodymium', 'yttrium', 'monazite']
 # Slice 19: the per-material c:nuggets/<mat> tags the jar ships for the
 # 32 MI nuggets registered here (data/c/tags/item/nuggets/<mat>.json
 # naming the nugget alone). Iron and gold ship no such tag in the jar
@@ -631,6 +662,9 @@ def per_tag_files() -> dict[Path, str]:
     for mat in DUST_TAG_MATERIALS:
         path = PORT / f"data/c/tags/item/dusts/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_dust"]})
+    for mat in ELECTROLYZER_DUST_TAG_MATERIALS:
+        path = PORT / f"data/c/tags/item/dusts/{mat}.json"
+        files[path] = dump({"values": [f"{NS}:{mat}_dust"]})
     for mat in RAW_MATERIALS:
         path = PORT / f"data/c/tags/item/raw_materials/{mat}.json"
         files[path] = dump({"values": [f"{NS}:raw_{mat}"]})
@@ -649,6 +683,18 @@ def per_tag_files() -> dict[Path, str]:
     for mat in NUGGET_MATERIALS:
         path = PORT / f"data/c/tags/item/nuggets/{mat}.json"
         files[path] = dump({"values": [f"{NS}:{mat}_nugget"]})
+    # Slice 59: the jar's c:plates/blastproof_alloy tag (one member, the
+    # blastproof alloy plate registered by gen_machine_components.py), carried
+    # byte-identically (the jar file has no trailing newline, unlike the other
+    # plate tags, so it is read from the jar instead of re-serialised).
+    path = PORT / "data/c/tags/item/plates/blastproof_alloy.json"
+    with zipfile.ZipFile(JAR) as jar:
+        files[path] = jar.read("data/c/tags/item/plates/blastproof_alloy.json").decode()
+    # Slice 62: the jar's c:dusts/diamond tag (one member, this port's
+    # diamond_dust), carried byte-identically for the same reason.
+    path = PORT / "data/c/tags/item/dusts/diamond.json"
+    with zipfile.ZipFile(JAR) as jar:
+        files[path] = jar.read("data/c/tags/item/dusts/diamond.json").decode()
     return files
 
 
